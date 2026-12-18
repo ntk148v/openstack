@@ -1,0 +1,23 @@
+// Capture review screenshots of the main figures. Usage: node tools/screens.mjs [outdir] [width]
+import {open} from './cdp.mjs';import {resolve} from 'node:path';import {mkdirSync} from 'node:fs';
+const out=process.argv[2]||'docs/screens',w=+(process.argv[3]||1280);mkdirSync(out,{recursive:true});
+const p=await open('file://'+resolve('neutron.html'),{width:w,height:900,mobile:w<600});
+const sleep=t=>new Promise(r=>setTimeout(r,t));
+const click=async(sel,i)=>{await p.eval(`document.querySelectorAll(${JSON.stringify(sel)})[${i}].click()`);await sleep(250)};
+const tag=w<600?'-mobile':'';
+await click('#lgCases button',2);await p.shot(`${out}/after-logical-topology${tag}.png`,'#logicalFigure');
+await click('#archPick button',0);await click('#phCases button',1);await p.shot(`${out}/after-physical-ovs-route${tag}.png`,'#architecture figure.diagram:nth-of-type(2)');
+await click('#archPick button',1);await click('#phCases button',2);await p.shot(`${out}/after-physical-dvr-snat${tag}.png`,'#architecture figure.diagram:nth-of-type(2)');
+await click('#archPick button',3);await click('#phCases button',3);await p.shot(`${out}/after-physical-ovn-dfip${tag}.png`,'#architecture figure.diagram:nth-of-type(2)');
+await click('#ctlPick button',1);await p.shot(`${out}/after-control-ovn${tag}.png`,'#architecture figure.diagram:nth-of-type(3)');
+await p.eval(`document.getElementById('backend').value='ovs';document.getElementById('scenario').value='near';document.getElementById('backend').onchange();show(8,false)`);await sleep(300);
+await p.shot(`${out}/after-explorer-ovs-samehost${tag}.png`,'#sim');
+await p.eval(`document.getElementById('backend').value='ovs';document.getElementById('scenario').value='snat';document.querySelectorAll('#direction button')[1].click();show(5,false)`);await sleep(300);
+await p.shot(`${out}/after-explorer-snat-reply${tag}.png`,'#sim');
+await p.eval(`document.getElementById('fault').value='ct';document.getElementById('fault').onchange();show(99,false)`);await sleep(300);
+await p.shot(`${out}/after-explorer-snat-fault${tag}.png`,'#sim');
+await p.shot(`${out}/after-firstpacket${tag}.png`,'#firstpacket figure.diagram');
+await p.shot(`${out}/after-binding${tag}.png`,'#binding figure.diagram');
+await p.shot(`${out}/after-firewall${tag}.png`,'#fwFigure');
+await p.shot(`${out}/after-incident${tag}.png`,'#incident');
+if(p.errors.length)console.log('ERRORS',p.errors);await p.close();console.log('done');
