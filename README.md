@@ -12,7 +12,6 @@ Published layout (GitHub Pages): `/openstack/` → `index.html`, `/openstack/neu
 | `neutron/index.html` | The Neutron guide. Authoritative for its prose, CSS and page scripts. Also works as a standalone download. |
 | `src/diagram-lib.js` | Authoritative diagram library: data models for the logical, physical, control-plane and sequence views, the renderer and the packet-walk engine `trace()`. |
 | `neutron/diagrams/*.svg`, `cloud-overview.svg` | Standalone SVGs exported from the same models. |
-| `docs/` | Audit, test report, backlog and before/after screenshots. |
 | `tools/` | Build, export, test and screenshot scripts (Node 18+ and Google Chrome, no npm packages). |
 
 ## Commands
@@ -23,7 +22,7 @@ Run from the repository root.
 node tools/build.mjs        # inline src/diagram-lib.js into index.html and neutron/index.html
 node tools/export-svg.mjs   # regenerate the SVG files
 node tools/test.mjs         # browser tests: home page, links, every scenario, direction and fault, invariants, phone width
-node tools/screens.mjs docs/screens 1280   # review screenshots (use 390 for phone width)
+node tools/screens.mjs screens 1280        # review screenshots into ./screens (ignored; use 390 for phone width)
 ```
 
 Set `CHROME=/path/to/chrome` if `google-chrome` is not on the PATH.
