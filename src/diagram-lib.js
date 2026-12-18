@@ -101,15 +101,19 @@ function topoSVG(m,o={}){
   let s='<svg xmlns="http://www.w3.org/2000/svg" class="topo" viewBox="'+(o.viewBox||'0 0 '+m.w+' '+m.h)+'" role="img" aria-labelledby="'+id+'-t '+id+'-d"><title id="'+id+'-t">'+xesc(o.title||m.title||'Topology')+'</title><desc id="'+id+'-d">'+xesc(o.desc||m.desc||'')+'</desc>';
   s+='<defs>'+Object.entries({...NC,plan:'#94a3b8',drop:'#dc2626',cur:'#f59e0b'}).map(([k,c])=>'<marker id="'+id+'-ah-'+k+'" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="'+c+'"/></marker>').join('')+'</defs>';
   /* groups: hosts, namespaces, zones */
+  let late='';
   for(const g of m.groups||[]){
     const on=!mute||g.keep||Object.entries(N).some(([k,n])=>used.has(k)&&n.x>=g.x&&n.x<=g.x+g.w&&n.y>=g.y&&n.y<=g.y+g.h&&n.t!=='bar');
-    s+='<g class="grp '+(g.cls||'host')+(on?'':' mut')+'"><rect x="'+g.x+'" y="'+g.y+'" width="'+g.w+'" height="'+g.h+'" rx="'+(g.cls==='ns'?6:10)+'"/>';
-    if(g.label)s+='<text x="'+(g.x+(g.cls==='ns'?6:10))+'" y="'+(g.y+(g.cls==='ns'?13:19))+'" class="'+(g.cls==='ns'?'gn':'gl')+'">'+xesc(g.label)+'</text>';
-    if(g.sub)s+='<text x="'+(g.x+g.w-10)+'" y="'+(g.y+19)+'" class="gs" text-anchor="end">'+xesc(g.sub)+'</text>';
-    s+='</g>';
+    s+='<g class="grp '+(g.cls||'host')+(on?'':' mut')+'"><rect x="'+g.x+'" y="'+g.y+'" width="'+g.w+'" height="'+g.h+'" rx="'+(g.cls==='ns'?6:10)+'"/></g>';
+    /* labels are drawn after the links (see late), so no line crosses them */
+    late+='<g class="grp lab'+(on?'':' mut')+'">';
+    if(g.label)late+='<text x="'+(g.x+(g.cls==='ns'?6:10))+'" y="'+(g.y+(g.cls==='ns'?13:19))+'" class="'+(g.cls==='ns'?'gn':'gl')+'">'+xesc(g.label)+'</text>';
+    if(g.sub)late+='<text x="'+(g.x+g.w-10)+'" y="'+(g.y+19)+'" class="gs" text-anchor="end">'+xesc(g.sub)+'</text>';
+    late+='</g>';
   }
   /* bars first so links sit on top of them */
-  for(const [k,n] of Object.entries(N))if(n.t==='bar')s+=nodeSVG(n,k,mute&&!used.has(k)?'mut':'');
+  for(const [k,n] of Object.entries(N))if(n.t==='bar'){const c=mute&&!used.has(k)?'mut':'',b=nodeSVG(n,k,c),i=b.indexOf('<text');
+    if(i<0){s+=b;continue}s+=b.slice(0,i)+'</g>';late+='<g class="lab '+c+'">'+b.slice(i,-4)+'</g>'}
   /* static links */
   for(const e of Object.values(m.E)){
     const p=edgePts(m,e.a,e.b),on=!mute||usedE.has([e.a,e.b].sort().join('|'));
@@ -128,6 +132,7 @@ function topoSVG(m,o={}){
     s+='<path d="'+dOf(L.pts)+'" class="'+cls+(h.gap?' gap':'')+'" stroke="'+(done?(NC[col]||'#dc2626'):'#94a3b8')+'" marker-end="url(#'+id+'-ah-'+(done?col:'plan')+')" data-leg="'+i+'"/>';
     if(h.gap&&done){const mp=L.pts[Math.floor(L.pts.length/2)],mq=L.pts[Math.floor(L.pts.length/2)-1]||mp;s+='<g class="gapmark"><rect x="'+((mp[0]+mq[0])/2-58)+'" y="'+((mp[1]+mq[1])/2-24)+'" width="116" height="17" rx="8"/><text x="'+((mp[0]+mq[0])/2)+'" y="'+((mp[1]+mq[1])/2-12)+'" text-anchor="middle">? loss somewhere here</text></g>'}
   });
+  s+=late;
   /* nodes */
   for(const [k,n] of Object.entries(N))if(n.t!=='bar')s+=nodeSVG(n,k,mute&&!used.has(k)&&!n.keep?'mut':'');
   /* hop badges */
@@ -138,7 +143,7 @@ function topoSVG(m,o={}){
     else{x=n.x+n.w/2-2;y=n.y-n.h/2-1}
     let key=Math.round(x/6)+','+Math.round(y/6);while(taken[key]){x+=19;key=Math.round(x/6)+','+Math.round(y/6)}taken[key]=1;
     const st=h.drop&&i<=at?'drop':i===at?'cur':i<at?'done':'plan';
-    s+='<g class="badge '+st+'" data-hop="'+i+'" role="button" tabindex="0" aria-label="Hop '+(i+1)+': '+xesc(h.title||h.n)+'"><circle cx="'+x+'" cy="'+y+'" r="'+(st==='cur'?11:9)+'"'+(st==='done'?' style="fill:'+(NC[h.net]||'#334155')+'"':'')+'/><text x="'+x+'" y="'+(y+3.6)+'" text-anchor="middle">'+(st==='drop'?'✕':i+1)+'</text></g>';
+    s+='<g class="badge '+st+'" data-hop="'+i+'" role="button" tabindex="0" aria-label="Hop '+(i+1)+': '+xesc(h.title||h.n)+'"><circle cx="'+x+'" cy="'+y+'" r="'+(st==='cur'?11:9)+'"'+(st==='done'?' data-net="'+(NC[h.net]?h.net:'')+'"':'')+'/><text x="'+x+'" y="'+(y+3.6)+'" text-anchor="middle">'+(st==='drop'?'✕':i+1)+'</text></g>';
   });
   /* moving packet on the current leg */
   if(legs[at]&&legs[at].pts&&!rm&&o.animate!==false){s+='<circle r="5" class="pkt"><animateMotion dur="0.9s" fill="freeze" path="'+dOf(legs[at].pts)+'"/></circle>'}

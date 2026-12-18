@@ -1,0 +1,31 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "site",
+  "shape": "Index-First",
+  "theme": "almanac",
+  "axes": "mid/grotesk-sans/chromatic-magenta",
+  "hero": "Banner",
+  "nav": "edge-aligned",
+  "footer": "statement",
+  "imagery": "product",
+  "photos": [],
+  "entry": "none",
+  "fingerprint": "index-first/banner/edge/statement/almanac/product",
+  "sections": [
+   "Banner",
+   "Showcase",
+   "Rows",
+   "Band",
+   "Index"
+  ],
+  "signature": "the first-packet figure on the ink band",
+  "waived": [
+   "74",
+   "8"
+  ],
+  "prompt": "technical field manual guide to OpenStack Neutron networking, packet paths, diagrams",
+  "date": "2026-12-18"
+ }
+]
