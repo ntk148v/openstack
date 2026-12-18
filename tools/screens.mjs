@@ -1,7 +1,7 @@
 // Capture review screenshots of the main figures. Usage: node tools/screens.mjs [outdir] [width]
 import {open} from './cdp.mjs';import {resolve} from 'node:path';import {mkdirSync} from 'node:fs';
 const out=process.argv[2]||'docs/screens',w=+(process.argv[3]||1280);mkdirSync(out,{recursive:true});
-const p=await open('file://'+resolve('neutron.html'),{width:w,height:900,mobile:w<600});
+const p=await open('file://'+resolve('neutron/index.html'),{width:w,height:900,mobile:w<600});
 const sleep=t=>new Promise(r=>setTimeout(r,t));
 const click=async(sel,i)=>{await p.eval(`document.querySelectorAll(${JSON.stringify(sel)})[${i}].click()`);await sleep(250)};
 const tag=w<600?'-mobile':'';

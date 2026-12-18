@@ -27,9 +27,8 @@ jobs:
       - name: Assemble the site (only published files)
         run: |
           mkdir -p _site
-          cp neutron.html _site/index.html
-          cp neutron.html _site/neutron.html
-          cp -r diagrams _site/diagrams
+          cp index.html cloud-overview.svg _site/
+          cp -r neutron _site/neutron
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:

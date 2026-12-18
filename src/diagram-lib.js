@@ -96,7 +96,8 @@ function topoSVG(m,o={}){
     /* continue along a bar from the point where the previous leg reached it */
     const pv=legs[i-1];if(pts&&N[route[i-1].n].t==='bar'&&pv&&pv.pts)pts=[pv.pts[pv.pts.length-1],...pts];
     legs[i]={ids,pts}});
-  const mute=o.mute!==false&&route.length>0;
+  if(o.focus){o.focus.forEach(x=>used.add(x));for(const e of Object.values(m.E))if(used.has(e.a)&&used.has(e.b))usedE.add([e.a,e.b].sort().join('|'))}
+  const mute=o.mute!==false&&(route.length>0||!!o.focus);
   let s='<svg xmlns="http://www.w3.org/2000/svg" class="topo" viewBox="'+(o.viewBox||'0 0 '+m.w+' '+m.h)+'" role="img" aria-labelledby="'+id+'-t '+id+'-d"><title id="'+id+'-t">'+xesc(o.title||m.title||'Topology')+'</title><desc id="'+id+'-d">'+xesc(o.desc||m.desc||'')+'</desc>';
   s+='<defs>'+Object.entries({...NC,plan:'#94a3b8',drop:'#dc2626',cur:'#f59e0b'}).map(([k,c])=>'<marker id="'+id+'-ah-'+k+'" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="'+c+'"/></marker>').join('')+'</defs>';
   /* groups: hosts, namespaces, zones */
@@ -517,4 +518,28 @@ function trace(dep,sc,reply=false,fault='none'){
   for(const x of hops){const k=x.n.split('.').pop();x.kind=k}
   return {hops,meaning,slot,tunnels:hops.filter(x=>x.n==='und').length,halted:halt};
 }
-if(typeof module!=='undefined')module.exports={trace,physModel,logicalModel,ctlModel,fwModel,topoSVG,seqSVG,prepModel,bfs,FOCUS,NC,NET_NAME};
+/* the whole cloud: services, shared infrastructure and hosts (home page) */
+function cloudModel(){
+  const N={},E=[],p=(i,x,y,w,label,sub,o={})=>{N[i]={t:'proc',x,y,w,h:42,label,sub,...o}},e=(a,b,o={})=>E.push([a,b,o]);
+  const G=[{x:10,y:100,w:980,h:150,label:'Controller roles · often three nodes for HA'},{x:10,y:280,w:230,h:160,label:'Compute 01'},{x:255,y:280,w:230,h:160,label:'Compute 02'},{x:500,y:280,w:200,h:160,label:'Network node / gateway'},{x:715,y:280,w:275,h:160,label:'Storage'}];
+  p('cli',150,34,220,'Users · CLI · Horizon','REST over HTTPS',{h:40});
+  N.api={t:'bar',x1:20,x2:980,y:78,label:'Public API endpoints · Keystone token on every request',net:'ext',lx:300};
+  [['ks',90,'Keystone','identity, tokens, catalog'],['nova',250,'Nova','API, scheduler, conductor'],['plc',410,'Placement','inventory, allocations'],['neu',570,'Neutron server','ML2, L3, IPAM'],['gl',730,'Glance','image API'],['ci',890,'Cinder','API, scheduler']].forEach(([i,x,l,s])=>{p(i,x,152,140,l,s);e(i,'api',{net:'ext'});e(i,'inf',{net:'ctl'})});
+  N.inf={t:'bar',x1:20,x2:980,y:222,label:'MariaDB (state) · RabbitMQ (RPC) · memcached',net:'ctl',lx:300};
+  p('nc1',68,322,100,'nova-compute','libvirt');N.vmA={t:'vm',x:180,y:322,w:90,h:42,label:'VM A',sub:'QEMU/KVM',net:'lan1'};
+  p('ovs1',95,398,140,'Open vSwitch','agent or ovn-controller');p('io1',200,398,56,'disk','I/O');
+  p('nc2',313,322,100,'nova-compute','libvirt');N.vmC={t:'vm',x:425,y:322,w:90,h:42,label:'VM C',sub:'QEMU/KVM',net:'lan2'};
+  p('ovs2',340,398,140,'Open vSwitch','agent or ovn-controller');p('io2',445,398,56,'disk','I/O');
+  p('l3',600,322,170,'L3 agent or OVN gateway','routing, SNAT, FIP');p('ex',600,398,170,'br-ex','external uplink');
+  p('cv',785,322,130,'cinder-volume','volume driver');p('gs',920,322,120,'Glance store','file, Ceph, Swift');p('be',850,398,200,'Ceph or LVM backend','block and image data');
+  N.data={t:'bar',x1:20,x2:980,y:470,label:'Data networks · tenant overlay · provider / external · storage',net:'tun',lx:300};
+  e('cli','api',{net:'ext'});
+  e('nc1','inf',{net:'ctl'});e('nc2','inf',{net:'ctl'});e('l3','inf',{net:'ctl'});e('cv','inf',{net:'ctl'});
+  e('ovs1','inf',{net:'ctl',pts:[[122,377],[122,222]]});e('ovs2','inf',{net:'ctl',pts:[[367,377],[367,222]]});
+  e('nc1','vmA');e('nc2','vmC');
+  e('vmA','ovs1',{net:'lan1',label:'tap'});e('vmA','io1');e('vmC','ovs2',{net:'lan2',label:'tap'});e('vmC','io2');
+  e('ovs1','data',{net:'tun'});e('io1','data',{net:'tun'});e('ovs2','data',{net:'tun'});e('io2','data',{net:'tun'});
+  e('l3','ex');e('ex','data',{net:'tun'});e('cv','be',{pts:[[785,343],[785,377]]});e('gs','be',{dash:true,pts:[[920,343],[920,377]]});e('be','data',{net:'tun'});
+  return {w:1000,h:500,nodes:N,edges:E,groups:G,title:'An OpenStack cloud: services, shared infrastructure and hosts',desc:'Clients call public API endpoints with a Keystone token. Keystone, Nova, Placement, Neutron, Glance and Cinder run on controller roles and share MariaDB and RabbitMQ. Compute hosts run nova-compute, QEMU/KVM guests and Open vSwitch. A network node or gateway provides routing and the external uplink. Storage hosts run cinder-volume and a Ceph or LVM backend. Data networks connect guests, gateways and storage.'};
+}
+if(typeof module!=='undefined')module.exports={cloudModel,trace,physModel,logicalModel,ctlModel,fwModel,topoSVG,seqSVG,prepModel,bfs,FOCUS,NC,NET_NAME};

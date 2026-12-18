@@ -4,7 +4,7 @@ Date: 2026-12-18. Environment: Linux, Node 24, Google Chrome headless (CDP), no 
 
 ## Automated (`node tools/test.mjs`)
 
-Result: **882 passed, 0 failed.**
+Result: **895 passed, 0 failed** (after the home page was added).
 
 Coverage:
 - Offline: no external scripts, stylesheets or images.
@@ -12,6 +12,7 @@ Coverage:
 - Every deployment × connection × direction × available fault (114 combinations) is driven through the real UI. Each one renders one badge per hop. Healthy paths end at an endpoint. Faulted paths stop and name the last confirmed hop. A tunnel loss is drawn as an uncertain span.
 - Invariants: the underlay never changes inner TTL or MAC. Same-host L2 uses no tunnel. Cross-host L2 uses one tunnel and keeps MAC and TTL. Routed paths decrement TTL once. OVS centralized uses two tunnel legs for routed traffic, including same host. DVR and OVN same-host routing uses none. Provider VLAN uses no overlay and no Neutron router. SNAT creates 203.0.113.2:62001, and the reply restores 10.10.1.11:51000. Inbound FIP lands on the correct uplink for each design. DVR SNAT routes twice on the request and once on the reply. The OVN path never uses br-tun or qrouter. Request and reply use the same layout.
 - Figures and interactions: logical path highlight, physical path and summary, the deep link to the explorer, control-plane switch, firewall and sequence figures, glossary search, quiz feedback, staged incident to its conclusion, keyboard selection of a hop.
+- Home page: the architecture diagram renders, the data-plane view mutes the control plane, anchors and local links resolve, no errors, no phone overflow. The Neutron page links back to the home page.
 - Phone (390 px): no page-level horizontal overflow. The explorer follows the packet with a focused host view.
 
 ## Manual visual inspection
