@@ -331,12 +331,12 @@ svg.topo .pkt { display: none; }
 </style></head>
 <body>
 <header class="top"><div class="container"><a class="brand" href="./"><svg class="mark" width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect class="m-bg" width="36" height="36"/><path class="m-line" d="M10 23V12L26 23V12" fill="none" stroke-width="2.6"/><g class="m-dot"><circle cx="10" cy="12" r="3.3"/><circle cx="26" cy="23" r="3.3"/></g><g class="m-sig"><circle cx="10" cy="24" r="3"/><circle cx="26" cy="11" r="3"/></g></svg><span><b>OpenStack</b><small>A visual field guide</small></span></a>
-<nav aria-label="Sections"><a href="#architecture">Architecture</a><a href="#what">What it is</a><a href="#lab">Example cloud</a><a href="#curriculum">Curriculum</a><a class="go" href="neutron/">Neutron guide</a></nav></div></header>
+<nav aria-label="Sections"><a href="#architecture">Architecture</a><a href="#what">What it is</a><a href="#lab">Example cloud</a><a class="go" href="#curriculum">Guides</a></nav></div></header>
 <main>
 <section class="hero"><div class="container cols">
 <h1>You type <code>openstack server create</code>.<br>Who does the work?</h1>
 <p class="lead">Which service answers the request? Which host starts the VM? Which components still matter after the VM runs? This guide follows one small example cloud from the API to the packet, and from a symptom back to the evidence.</p>
-<div class="cta"><a class="btn btn--primary" href="neutron/">Open the Neutron guide</a><a class="btn" href="#architecture">See the architecture</a></div></div></section>
+<div class="cta"><a class="btn btn--primary" href="#curriculum">Choose a guide</a><a class="btn" href="#architecture">See the architecture</a></div></div></section>
 
 <section id="architecture" class="sect"><div class="container">
 <div class="head cols"><h2>One cloud, three questions</h2>
@@ -348,12 +348,12 @@ svg.topo .pkt { display: none; }
 <figcaption>Original drawing. Roles are not machines: a small cloud can put all controller roles on one server, and a gateway role can run on a compute host. The names are the same as in the <a href="neutron/#architecture">Neutron guide</a>.</figcaption></figure>
 <div class="tbl"><table>
 <tr><th>Service</th><th>Owns</th><th>Main state</th><th>On the steady-state data path?</th></tr>
-<tr><td>Keystone</td><td>Users, projects, roles, tokens, service catalog</td><td>SQL database</td><td>No</td></tr>
-<tr><td>Nova</td><td>Servers (VMs): scheduling, lifecycle, migration</td><td>SQL databases per cell, RPC to nova-compute</td><td>No. QEMU/KVM on the compute host runs the guest.</td></tr>
+<tr><td><a href="keystone/">Keystone</a></td><td>Users, projects, roles, tokens, service catalog</td><td>SQL database</td><td>No</td></tr>
+<tr><td><a href="nova/">Nova</a></td><td>Servers (VMs): scheduling, lifecycle, migration</td><td>SQL databases per cell, RPC to nova-compute</td><td>No. QEMU/KVM on the compute host runs the guest.</td></tr>
 <tr><td>Placement</td><td>Resource inventories, traits and allocations</td><td>SQL database</td><td>No</td></tr>
-<tr><td>Neutron</td><td>Networks, subnets, ports, routers, security groups, floating IPs</td><td>SQL database, RPC agents or the OVN databases</td><td>No. Open vSwitch or OVN flows on each host forward the packets.</td></tr>
+<tr><td><a href="neutron/">Neutron</a></td><td>Networks, subnets, ports, routers, security groups, floating IPs</td><td>SQL database, RPC agents or the OVN databases</td><td>No. Open vSwitch or OVN flows on each host forward the packets.</td></tr>
 <tr><td>Glance</td><td>Images</td><td>SQL database and an image store</td><td>Only while the image is copied or cloned at boot</td></tr>
-<tr><td>Cinder</td><td>Volumes, snapshots, backups, attachments</td><td>SQL database, RPC to cinder-volume</td><td>No. Guest I/O goes from QEMU to the storage backend.</td></tr>
+<tr><td><a href="cinder/">Cinder</a></td><td>Volumes, snapshots, backups, attachments</td><td>SQL database, RPC to cinder-volume</td><td>No. Guest I/O goes from QEMU to the storage backend.</td></tr>
 </table></div>
 <p class="note">Optional projects build on these core services. Examples: Octavia (load balancers), Designate (DNS), Barbican (secrets), Heat (orchestration), Ironic (bare metal), Swift (object storage) and Manila (shared file systems). Horizon is the web dashboard.</p></div></section>
 
@@ -384,15 +384,17 @@ svg.topo .pkt { display: none; }
 <div class="head cols"><h2>Curriculum</h2>
 <p>Read from top to bottom, or start at a symptom and jump to the module that owns it. The status is honest: only available modules have a link.</p></div>
 <ol class="index">
+<li class="ok cols"><h3><a href="keystone/">Identity (Keystone)</a></h3><p>Users, projects, domains and roles, token scopes, Fernet and JWS keys, the service catalog, default roles and policy, federation, a token request explorer, staged incidents.</p><span class="state"><a class="btn" href="keystone/">Open</a></span></li>
+<li class="ok cols"><h3><a href="nova/">Compute (Nova)</a></h3><p>Nova API, conductor, scheduler and Cells v2, Placement claims, server states, migrations, NUMA and devices, a request explorer for create, migrate and evacuate, staged incidents.</p><span class="state"><a class="btn" href="nova/">Open</a></span></li>
 <li class="ok cols"><h3><a href="neutron/">Networking (Neutron)</a></h3><p>Basic networking, overlays, ML2, OVS and OVN, routing and NAT, DHCP and metadata, MTU, an interactive packet explorer for 8 connections × 4 deployments, staged incidents.</p><span class="state"><a class="btn" href="neutron/">Open</a></span></li>
+<li class="ok cols"><h3><a href="cinder/">Block storage (Cinder)</a></h3><p>Volumes, back ends and volume types, scheduling, attachments and os-brick, iSCSI, Ceph RBD and NFS, snapshots, backups, migration and retype, a request explorer, staged incidents.</p><span class="state"><a class="btn" href="cinder/">Open</a></span></li>
 <li class="cols"><h3>Foundations</h3><p>Linux namespaces and virtual devices, KVM/QEMU/libvirt, Ethernet and IP, storage types, HTTP/TLS, messaging, replication and quorum.</p><span class="state">Planned</span></li>
 <li class="cols"><h3>Cloud architecture</h3><p>Regions, availability zones, cells, the service catalog, API workers, RPC, databases and HA. This page is the introduction.</p><span class="state">Planned</span></li>
-<li class="cols"><h3>Identity and access (Keystone)</h3><p>Authentication, scopes, roles, tokens, policy and service users.</p><span class="state">Planned</span></li>
-<li class="cols"><h3>Images, compute and placement</h3><p>Glance, Nova API, scheduler, conductor, Cells v2, Placement claims, the compute service and guest boot.</p><span class="state">Planned</span></li>
-<li class="cols"><h3>Storage (Cinder, Swift, Manila)</h3><p>Volumes, attachments, connectors, Ceph RBD, multipath, snapshots and backups.</p><span class="state">Planned</span></li>
+<li class="cols"><h3>Images and placement (Glance, Placement)</h3><p>Image formats and stores, image import, resource providers, inventories, traits and allocation candidates.</p><span class="state">Planned</span></li>
+<li class="cols"><h3>Object and file storage (Swift, Manila)</h3><p>Rings, replicas and erasure coding, share types, share networks and access rules.</p><span class="state">Planned</span></li>
 <li class="cols"><h3>Service delivery</h3><p>Octavia, Designate, Barbican, Heat and Ironic.</p><span class="state">Planned</span></li>
 <li class="cols"><h3>Operations and reliability</h3><p>Request IDs, logs and metrics, capacity, migration, upgrades and recovery.</p><span class="state">Planned</span></li>
-<li class="cols"><h3>Walkthrough: what happens when I launch a VM?</h3><p>From the token to the first packet, linked into the Neutron packet explorer.</p><span class="state">Planned</span></li>
+<li class="cols"><h3>Walkthrough: what happens when I launch a VM?</h3><p>From the token to the first packet, linked into the Keystone, Nova, Neutron and Cinder explorers.</p><span class="state">Planned</span></li>
 </ol></div></section>
 </main>
 <footer><div class="container cols">

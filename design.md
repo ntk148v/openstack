@@ -4,7 +4,7 @@ The locked system. Every Hallmark run reads this first and pages share it. Chang
 
 ## System
 - Genre: editorial
-- Shape of the first page: Index-First (`/`); the Neutron guide is a Long Document with a side index (`/neutron/`)
+- Shape of the first page: Index-First (`/`); each guide is a Long Document with a side index (`/keystone/`, `/nova/`, `/neutron/`, `/cinder/`). The guides share `src/guide.css`.
 - Theme: Almanac
 - Axes: mid/grotesk-sans/chromatic-magenta · posture: restrained
 
@@ -28,7 +28,7 @@ The diagram palette (`--net-lan1` and the other `--net-*` tokens) must match `NC
 
 ## Surfaces
 - Figures and labs sit on the sheet (`--color-sheet`) under a 2px ink rule. Notes and hints are paper-2 wells. No cards, no shadows, square corners.
-- At most two ink bands a page (the example cloud on `/`, the first-packet figure on `/neutron/`).
+- At most two ink bands a page (the example cloud on `/`, the opening figure of each guide).
 - Chapter numbers hang in the left margin beside the `h2` (`data-no`); never a label above a heading.
 
 ## Controls

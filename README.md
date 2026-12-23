@@ -1,19 +1,23 @@
 # OpenStack learning guide
 
-An offline, interactive English guide to how an OpenStack cloud works. Open `index.html` (home: OpenStack overview and curriculum) or `neutron/index.html` (the Neutron guide) in a browser. No external runtime dependencies.
+An offline, interactive English guide to how an OpenStack cloud works. Open `index.html` (home: OpenStack overview and curriculum) or one of the guides in a browser: `keystone/index.html`, `nova/index.html`, `neutron/index.html` and `cinder/index.html`. No external runtime dependencies.
 
-Published layout (GitHub Pages): `/openstack/` → `index.html`, `/openstack/neutron/` → `neutron/index.html`.
+Published layout (GitHub Pages): `/openstack/` → `index.html`, `/openstack/<guide>/` → `<guide>/index.html` for `keystone`, `nova`, `neutron` and `cinder`.
 
 ## Layout
 
 | Path | Purpose |
 |---|---|
 | `index.html` | Home page: what OpenStack is, the architecture diagram, the example cloud and the curriculum. |
-| `neutron/index.html` | The Neutron guide. Authoritative for its prose, CSS and page scripts. Also works as a standalone download. |
-| `src/system.css` | Authoritative shared design system for both pages: tokens, fonts, base rules, controls, tables, figures and the diagram styles. See `design.md`. |
+| `neutron/index.html` | The Neutron guide. Authoritative for its prose, page-only CSS and page scripts. Also works as a standalone download. |
+| `keystone/index.html`, `nova/index.html`, `cinder/index.html` | The Keystone, Nova and Cinder guides. Authoritative for their prose, page-only CSS and page data (explorer walks, incidents, quiz). |
+| `src/guide.css` | Authoritative layout for all guide pages: side index, chapters, figures, explorer, notes, tables, quiz, glossary and sources. |
+| `src/guide.js` | Authoritative shared behaviour for the Keystone, Nova and Cinder guides: side index, chips, the request explorer, staged incidents, symptom finder, quiz, glossary and sources filter. |
+| `src/models-<guide>.js` | Diagram models and sequence data for the Keystone, Nova and Cinder guides. `FIGURES` lists the figures that `export-svg` writes. |
+| `src/system.css` | Authoritative shared design system for all pages: tokens, fonts, base rules, controls, tables, figures and the diagram styles. See `design.md`. |
 | `fonts/` | Hanken Grotesk, Newsreader and IBM Plex Mono (SIL Open Font License), served with the pages so they work offline. A standalone copy of a page falls back to system fonts. |
 | `src/diagram-lib.js` | Authoritative diagram library: data models for the logical, physical, control-plane and sequence views, the renderer and the packet-walk engine `trace()`. |
-| `neutron/diagrams/*.svg`, `cloud-overview.svg` | Standalone SVGs exported from the same models. |
+| `<guide>/diagrams/*.svg`, `cloud-overview.svg` | Standalone SVGs exported from the same models. |
 | `tools/` | Build, export, test and screenshot scripts (Node 18+ and Google Chrome, no npm packages). |
 
 ## Commands
@@ -21,9 +25,10 @@ Published layout (GitHub Pages): `/openstack/` → `index.html`, `/openstack/neu
 Run from the repository root.
 
 ```sh
-node tools/build.mjs        # inline src/system.css and src/diagram-lib.js into index.html and neutron/index.html
+node tools/build.mjs        # inline src/system.css, src/guide.css, src/diagram-lib.js, src/models-*.js and src/guide.js into the pages (add a guide name to build one page)
 node tools/export-svg.mjs   # regenerate the SVG files
-node tools/test.mjs         # browser tests: home page, links, every scenario, direction and fault, invariants, phone width
+node tools/test.mjs         # browser tests: home page, links, every Neutron scenario, direction and fault, every guide explorer path and fault, invariants, phone width
+node tools/test-guides.mjs nova   # the generic guide checks for one guide
 node tools/screens.mjs screens 1280        # review screenshots into ./screens (ignored; use 390 for phone width)
 ```
 
@@ -31,8 +36,8 @@ Set `CHROME=/path/to/chrome` if `google-chrome` is not on the PATH.
 
 ## Publish
 
-`.github/workflows/pages.yml` runs the test suite, then publishes `index.html`, `cloud-overview.svg`, `fonts/` and `neutron/` to GitHub Pages on every push to `main`. Nothing else in the repository is published. Enable it once in the repository settings: Pages → Source → GitHub Actions.
+`.github/workflows/pages.yml` runs the test suite, then publishes `index.html`, `cloud-overview.svg`, `fonts/` and the `neutron/`, `keystone/`, `nova/` and `cinder/` directories to GitHub Pages on every push to `main`. Nothing else in the repository is published. Enable it once in the repository settings: Pages → Source → GitHub Actions.
 
 ## Edit a diagram
 
-Change the model in `src/diagram-lib.js` (`cloudModel`, `logicalModel`, `physModel`, `ctlModel`, `fwModel`) or a packet walk in `trace()`. Then run `build`, `export-svg` and `test`.
+Change the model in `src/diagram-lib.js` (`cloudModel`, `logicalModel`, `physModel`, `ctlModel`, `fwModel`), a packet walk in `trace()`, or a model in `src/models-<guide>.js`. Then run `build`, `export-svg` and `test`.
