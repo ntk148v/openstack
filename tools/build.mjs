@@ -1,12 +1,23 @@
-// Inline src/diagram-lib.js and src/system.css into every page that has their markers.
-// Usage: node tools/build.mjs   (run from the repository root)
+// Inline the shared sources into every page that has their markers.
+// Usage: node tools/build.mjs [dir ...]   (run from the repository root; dirs limit the build, for example: keystone)
+//   <style id="system">      src/system.css      every page
+//   <style id="guide">       src/guide.css       guide pages
+//   <script id="diagram-lib"> src/diagram-lib.js every page
+//   <script id="models">     src/models-<dir>.js guide pages with their own diagram models
+//   <script id="guide-js">   src/guide.js        guide pages that use the shared page behaviour
 import {readFileSync,writeFileSync} from 'node:fs';
-const lib=readFileSync('src/diagram-lib.js','utf8'),sys=readFileSync('src/system.css','utf8');
-const inline=(html,start,end,body,page)=>{const i=html.indexOf(start);if(i<0)throw new Error(start+' marker missing in '+page);
+const src=f=>readFileSync('src/'+f,'utf8');
+const inline=(html,start,end,body,page,optional)=>{const i=html.indexOf(start);if(i<0){if(optional)return html;throw new Error(start+' marker missing in '+page)}
   const j=html.indexOf(end,i);return html.slice(0,i+start.length)+'\n'+body+'\n'+html.slice(j)};
-for(const [page,fonts] of [['index.html','fonts'],['neutron/index.html','../fonts']]){
-  let html=readFileSync(page,'utf8');
-  html=inline(html,'<style id="system">','</style>',sys.trim().replaceAll('__FONTS__',fonts),page);
-  html=inline(html,'<script id="diagram-lib">','</script>',lib,page);
+const PAGES=[['index.html','fonts',null],['neutron/index.html','../fonts',null],['keystone/index.html','../fonts','keystone'],['nova/index.html','../fonts','nova'],['cinder/index.html','../fonts','cinder']];
+const only=process.argv.slice(2);
+for(const [page,fonts,svc] of PAGES){
+  if(only.length&&!only.some(d=>page.startsWith(d+'/')))continue;
+  let html;try{html=readFileSync(page,'utf8')}catch{console.log('skip (missing)',page);continue}
+  html=inline(html,'<style id="system">','</style>',src('system.css').trim().replaceAll('__FONTS__',fonts),page);
+  html=inline(html,'<style id="guide">','</style>',src('guide.css').trim(),page,true);
+  html=inline(html,'<script id="diagram-lib">','</script>',src('diagram-lib.js'),page);
+  if(svc)html=inline(html,'<script id="models">','</script>',src('models-'+svc+'.js'),page,true);
+  html=inline(html,'<script id="guide-js">','</script>',src('guide.js'),page,true);
   writeFileSync(page,html);console.log('inlined into',page);
 }

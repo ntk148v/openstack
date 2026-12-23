@@ -1,7 +1,7 @@
-// Export the guide's diagrams as standalone, editable SVG files into neutron/diagrams/.
+// Export the guides' diagrams as standalone, editable SVG files into <guide>/diagrams/.
 // The SVGs come from the same models as the pages (src/diagram-lib.js) and the diagram rules in src/system.css.
-import {createRequire} from 'node:module';import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
-const L=createRequire(import.meta.url)('../src/diagram-lib.js');
+import {createRequire} from 'node:module';import {readFileSync,writeFileSync,mkdirSync,existsSync} from 'node:fs';
+const req=createRequire(import.meta.url),L=req('../src/diagram-lib.js');
 const sys=readFileSync('src/system.css','utf8');
 // Resolve var(--token) from the :root block, so the SVG files need no page around them.
 const tokens=Object.fromEntries([...sys.slice(sys.indexOf(':root')).matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(m=>[m[1],m[2].trim()]));
@@ -14,7 +14,7 @@ const resolve=s=>{for(let k=0;k<5&&s.includes('var(--');k++)s=s.replace(/var\((-
   return s.replace(/oklch\(([\d.]+)%\s+([\d.]+)\s+([\d.]+)\)/g,(m,L,C,H)=>hex(L/100,+C,+H))};
 const css=resolve((sys.match(/svg\.(topo|seq)[^{]*\{[^}]*\}/g)||[]).filter(r=>!r.includes(':focus-visible')).join('\n'));
 const wrap=svg=>svg.replace(/^<svg([^>]*)>/,(m,a)=>'<svg'+a+' font-family="'+resolve('var(--font-display)').replace(/"/g,"'")+'"><style>\n'+css+'\n</style><rect width="100%" height="100%" fill="'+resolve('var(--color-sheet)')+'"/>');
-const D='neutron/diagrams/';mkdirSync(D,{recursive:true});
+let D='neutron/diagrams/';mkdirSync(D,{recursive:true});
 const out=(f,svg)=>{writeFileSync(D+f,'<?xml version="1.0" encoding="UTF-8"?>\n'+wrap(svg)+'\n');console.log(D+f)};
 out('logical-topology.svg',L.topoSVG(L.logicalModel(),{id:'lg'}));
 const sc={ovs:'route',ovsd:'snat',ovn:'route',ovnd:'in'};
@@ -25,3 +25,9 @@ for(const d of ['ovs','ovsd','ovn','ovnd']){
 out('control-ovs.svg',L.topoSVG(L.ctlModel('ovs'),{id:'c1'}));out('control-ovn.svg',L.topoSVG(L.ctlModel('ovn'),{id:'c2'}));
 out('firewall-native-vs-hybrid.svg',L.topoSVG(L.fwModel(),{id:'fw'}));
 out('../../cloud-overview.svg',L.topoSVG(L.cloudModel(),{id:'cl'}));
+// Keystone, Nova and Cinder: each src/models-<dir>.js lists its exported figures in FIGURES.
+for(const dir of ['keystone','nova','cinder']){
+  if(!existsSync('src/models-'+dir+'.js'))continue;
+  const M=req('../src/models-'+dir+'.js');D=dir+'/diagrams/';mkdirSync(D,{recursive:true});
+  for(const f of M.FIGURES||[])out(f.file,L.topoSVG(f.model(),{animate:false,...f.opts}));
+}

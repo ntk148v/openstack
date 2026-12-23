@@ -226,8 +226,9 @@ svg.seq .snote { fill: var(--dg-note-fill); stroke: var(--dg-note-line); }
 @media (max-width: 40rem) { :root { --gutter: 16px; --section-gap-s: 56px; --section-gap: 72px; --section-gap-l: 96px; --gap-columns: 16px; } body { font-size: var(--text-md); } }
 @media (prefers-reduced-motion: reduce) { *:not(.keep-motion), *:not(.keep-motion)::before, *:not(.keep-motion)::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } svg.topo .pkt { display: none; } }
 </style>
-<style>
-/* Neutron guide (/neutron/). The shared system is in src/system.css. */
+<style id="guide">
+/* Long-document guide pages (/neutron/, /keystone/, /nova/, /cinder/). The shared system is in src/system.css.
+   tools/build.mjs inlines this file into <style id="guide"> in every guide page. Page-only rules stay in each page. */
 :root { --aside: 272px; --margin-col: 120px; }
 html { scroll-padding-top: var(--space-lg); }
 body { line-height: 1.65; }
@@ -267,8 +268,8 @@ h3 { margin: var(--space-2xl) 0 var(--space-sm); }
 h4 { margin: var(--space-lg) 0 var(--space-xs); }
 
 /* Opening chapter */
-#basic h1 { max-width: none; font-size: var(--text-display); margin-bottom: var(--space-lg); }
-#basic > .lead { max-width: 56ch; }
+article > section:first-child > h1 { max-width: none; font-size: var(--text-display); margin-bottom: var(--space-lg); }
+article > section:first-child > .lead { max-width: 56ch; }
 .quick { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-xl); margin: 0 0 var(--space-xl); padding-block: var(--space-sm); border-block: var(--rule-hair) solid var(--color-rule-2); font: 500 var(--text-md)/1.4 var(--font-display); }
 .quick a { color: var(--color-ink); text-decoration: underline; text-decoration-color: var(--color-accent); white-space: nowrap; }
 
@@ -502,7 +503,7 @@ button[data-case] { margin: var(--space-xs) var(--space-2xs) 0 0; background: va
 @media (max-width: 730px) {
   article { padding-inline: var(--space-md); }
   section { padding-top: var(--space-2xl); margin-top: var(--space-2xl); }
-  #basic h1 { font-size: var(--text-display-s); }
+  article > section:first-child > h1 { font-size: var(--text-display-s); }
   .grid, .inspector { grid-template-columns: minmax(0, 1fr); gap: var(--space-sm); }
   .tools { gap: var(--space-xs); padding: var(--space-sm); }
   .tools > label, .opts > label { min-width: 100%; max-width: 100%; }
