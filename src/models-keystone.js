@@ -89,10 +89,53 @@ const KS_SEQ={
   ]
 };
 
+/* 01.1 Who owns what, and where can a token act? A containment picture, not a topology.
+   o.focus: 'domain' | 'project' | 'user' | 'assign' highlights one kind of object.
+   o.hl: ids that answer a request (users, groups, projects, targets, assignment tags); the rest is muted. o.bad: ids drawn as the failing target. */
+const KS_ROLE={reader:'#0d8a5a',member:'#2563eb',manager:'#b06a00',admin:'#7c3aed',service:'#475569'};
+function ksOwnSVG(o={}){
+  const id=o.id||'ko',INK='#1b2430',MUT='#56606c',ACC='#a0186a',WASH='#f4e2ec',ERR='#c0392b',ERRW='#fbe4e1',hl=o.hl?new Set(o.hl):null,bad=new Set(o.bad||[]);
+  const T=(x,y,t,st,a='')=>'<text x="'+x+'" y="'+y+'"'+a+' style="'+st+'">'+t+'</text>';
+  const H='fill:'+INK+';font-size:17px;font-weight:600',S='fill:'+MUT+';font-size:13px',B='fill:'+INK+';font-size:22px;font-weight:600';
+  const op=(k,i)=>{if(hl)return hl.has(i)||bad.has(i)?'':' opacity="0.3"';return o.focus&&o.focus!==k?' opacity="0.28"':''};
+  const mark=i=>bad.has(i)?[ERR,ERRW,3]:hl&&hl.has(i)?[ACC,WASH,3]:[INK,'#fbfcfd',1.5];
+  const user=(i,x,y,name,sub,h=46,sub2)=>{const [c,f,w]=mark(i);return '<g data-id="'+i+'"'+op('user',i)+'><rect x="'+x+'" y="'+y+'" width="200" height="'+h+'" fill="'+f+'" stroke="'+c+'" stroke-width="'+w+'"/>'+
+    '<rect x="'+(x+13)+'" y="'+(y+9)+'" width="11" height="11" fill="'+MUT+'"/><rect x="'+(x+9)+'" y="'+(y+23)+'" width="19" height="13" fill="'+MUT+'"/>'+T(x+38,y+20,name,H)+T(x+38,y+38,sub,S)+(sub2?T(x+38,y+54,sub2,S):'')+'</g>'};
+  const tag=(i,x,y,who,role)=>{const c=KS_ROLE[role.split(',')[0]];return '<g data-id="'+i+'"'+op('assign',i)+'><rect x="'+x+'" y="'+y+'" width="9" height="24" fill="'+c+'"/>'+T(x+16,y+18,who+' · <tspan style="fill:'+c+';font-weight:600">'+role+'</tspan>','fill:'+INK+';font-size:15px')+'</g>'};
+  const proj=(i,x,y,h,name,tags)=>{const [c,f,w]=mark(i);let s='<g data-id="'+i+'"'+op('project',i)+'><rect x="'+x+'" y="'+y+'" width="394" height="'+h+'" fill="'+f+'" stroke="'+c+'" stroke-width="'+w+'"/>'+
+    '<path d="M'+(x+12)+' '+(y+12)+'h13l4 5h15v15h-32z" fill="none" stroke="'+MUT+'" stroke-width="1.5"/>'+T(x+54,y+29,'project '+name,H)+'</g>';
+    tags.forEach((t,k)=>{s+=tag(t[0],x+16,y+44+k*30,t[1],t[2])});return s};
+  let s='<svg xmlns="http://www.w3.org/2000/svg" class="topo ksown" viewBox="0 0 1000 612" role="img" aria-labelledby="'+id+'-t '+id+'-d"><title id="'+id+'-t">Domains, projects, users and role assignments</title><desc id="'+id+'-d">The system box is the whole deployment. It contains two domains. Domain Default contains the users alice, bob, carol, dave and admin, the service users, the group demo-operators with bob, and the projects demo, admin and service. Domain corp reads its users from LDAP and contains another user named alice. Role assignments: alice has member on demo. bob has reader on demo. The group demo-operators has member on demo. carol has manager on domain Default. dave has member on domain Default, inherited to its projects. admin has admin on project admin and on the system. The service users have service on project service.</desc>';
+  const [sc,,sw]=mark('system');
+  s+='<g'+op('domain','system')+'><rect x="10" y="10" width="980" height="552" fill="none" stroke="'+sc+'" stroke-width="'+(sw>2?3:2.5)+'"/>'+T(26,44,'System',B)+T(116,43,'the whole deployment: services, endpoints, hypervisors',S)+'</g>';
+  s+=tag('a-sys',760,24,'admin','admin');
+  const [dc,,dw]=mark('dDefault');
+  s+='<g'+op('domain','dDefault')+'><rect x="30" y="62" width="676" height="486" fill="none" stroke="'+dc+'" stroke-width="'+(dw>2?3:2)+'"/>'+T(44,92,'Domain Default',B)+T(46,112,'SQL identity backend',S)+'</g>';
+  s+=tag('a-carol',290,76,'carol','manager')+tag('a-dave',466,76,'dave','member, inherited');
+  s+='<g'+op('user','')+'>'+T(46,140,'Users and groups',H)+'</g><g'+op('project','')+'>'+T(290,140,'Projects',H)+'</g>';
+  s+=user('alice',46,150,'alice','member of no group');
+  s+='<g data-id="grp"'+op('user','grp')+'><rect x="38" y="204" width="216" height="88" fill="none" stroke="'+(hl&&hl.has('grp')?ACC:'#0d8a5a')+'" stroke-width="2.5" stroke-dasharray="7 5"/>'+T(48,284,'group demo-operators','fill:#0d8a5a;font-size:14px;font-weight:600')+'</g>';
+  s+=user('bob',46,212,'bob','in demo-operators');
+  s+=user('carol',46,302,'carol','domain manager')+user('dave',46,356,'dave','extra example user')+user('admin',46,410,'admin','created by bootstrap');
+  s+=user('svc',46,464,'service users','nova, neutron, cinder,',62,'glance, placement');
+  s+=proj('demo',290,150,140,'demo',[['a-alice','alice','member'],['a-bob','bob','reader'],['a-grp','group demo-operators','member']]);
+  s+=proj('padmin',290,304,80,'admin',[['a-admin','admin','admin']]);
+  s+=proj('psvc',290,398,80,'service',[['a-svc','service users','service']]);
+  s+='<g'+op('domain','dDefault')+'>'+T(290,504,'dave’s inherited member applies to demo, admin',S)+T(290,522,'and service, not to the domain itself.',S)+'</g>';
+  const [cc,,cw]=mark('dcorp');
+  s+='<g'+op('domain','dcorp')+'><rect x="722" y="62" width="252" height="486" fill="none" stroke="'+cc+'" stroke-width="'+(cw>2?3:2)+'"/>'+T(736,92,'Domain corp',B)+T(738,112,'LDAP identity backend',S)+'</g>';
+  s+=user('alicecorp',738,150,'alice','another user: alice@corp');
+  s+='<g'+op('user','alicecorp')+'>'+T(738,222,'Same name, different user ID.',S)+T(738,240,'No assignment in this figure.',S)+'</g>';
+  s+='<g>';Object.keys(KS_ROLE).forEach((r,i)=>{const x=20+i*140;s+='<rect x="'+x+'" y="580" width="9" height="22" fill="'+KS_ROLE[r]+'"/>'+T(x+16,597,r,'fill:'+INK+';font-size:15px;font-weight:600')});
+  s+='<line x1="740" y1="591" x2="780" y2="591" stroke="#0d8a5a" stroke-width="2.5" stroke-dasharray="7 5"/>'+T(788,597,'group membership','fill:'+INK+';font-size:15px')+'</g>';
+  return s+'</svg>';
+}
+
 const FIGURES=[
+  {file:'keystone-domains-projects-roles.svg',svg:()=>ksOwnSVG({id:'kz'})},
   {file:'keystone-place.svg',model:()=>ksPlaceModel(),opts:{id:'kp'}},
   {file:'keystone-catalog.svg',model:()=>ksCatalogModel(),opts:{id:'kc'}},
   {file:'keystone-explorer-sql.svg',model:()=>ksModel('sql'),opts:{id:'kx'}},
   {file:'keystone-explorer-oidc.svg',model:()=>ksModel('oidc'),opts:{id:'ko'}}
 ];
-if(typeof module!=='undefined')module.exports={ksModel,ksCatalogModel,ksPlaceModel,KS_SEQ,FIGURES};
+if(typeof module!=='undefined')module.exports={ksModel,ksCatalogModel,ksPlaceModel,ksOwnSVG,KS_SEQ,FIGURES};
