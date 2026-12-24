@@ -25,8 +25,8 @@ for(const d of ['ovs','ovsd','ovn','ovnd']){
 out('control-ovs.svg',L.topoSVG(L.ctlModel('ovs'),{id:'c1'}));out('control-ovn.svg',L.topoSVG(L.ctlModel('ovn'),{id:'c2'}));
 out('firewall-native-vs-hybrid.svg',L.topoSVG(L.fwModel(),{id:'fw'}));
 out('../../cloud-overview.svg',L.topoSVG(L.cloudModel(),{id:'cl'}));
-// Keystone, Nova and Cinder: each src/models-<dir>.js lists its exported figures in FIGURES.
-for(const dir of ['keystone','nova','cinder']){
+// Keystone, Nova, Cinder, Glance, Placement and Octavia: each src/models-<dir>.js lists its exported figures in FIGURES.
+for(const dir of ['keystone','nova','cinder','glance','placement','octavia']){
   if(!existsSync('src/models-'+dir+'.js'))continue;
   const M=req('../src/models-'+dir+'.js');D=dir+'/diagrams/';mkdirSync(D,{recursive:true});
   for(const f of M.FIGURES||[])out(f.file,L.topoSVG(f.model(),{animate:false,...f.opts}));

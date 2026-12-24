@@ -9,7 +9,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 const src=f=>readFileSync('src/'+f,'utf8');
 const inline=(html,start,end,body,page,optional)=>{const i=html.indexOf(start);if(i<0){if(optional)return html;throw new Error(start+' marker missing in '+page)}
   const j=html.indexOf(end,i);return html.slice(0,i+start.length)+'\n'+body+'\n'+html.slice(j)};
-const PAGES=[['index.html','fonts',null],['neutron/index.html','../fonts',null],['keystone/index.html','../fonts','keystone'],['nova/index.html','../fonts','nova'],['cinder/index.html','../fonts','cinder']];
+const PAGES=[['index.html','fonts',null],['neutron/index.html','../fonts',null],['keystone/index.html','../fonts','keystone'],['nova/index.html','../fonts','nova'],['cinder/index.html','../fonts','cinder'],['glance/index.html','../fonts','glance'],['placement/index.html','../fonts','placement'],['octavia/index.html','../fonts','octavia']];
 const only=process.argv.slice(2);
 for(const [page,fonts,svc] of PAGES){
   if(only.length&&!only.some(d=>page.startsWith(d+'/')))continue;

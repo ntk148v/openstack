@@ -1,8 +1,8 @@
-// Generic browser checks for the guide pages that use src/guide.js (/keystone/, /nova/, /cinder/).
+// Generic browser checks for the guide pages that use src/guide.js (every guide except /neutron/).
 // A page can add its own checks in tools/test-<dir>.mjs: export default async function(page, ok){...}
 import {open} from './cdp.mjs';import {resolve} from 'node:path';import {readFileSync,existsSync} from 'node:fs';
 const sleep=t=>new Promise(r=>setTimeout(r,t));
-export async function testGuides(ok,dirs=['keystone','nova','cinder']){
+export async function testGuides(ok,dirs=['keystone','nova','cinder','glance','placement','octavia']){
   for(const dir of dirs){
     const file=dir+'/index.html';if(!existsSync(file)){ok(false,dir+': page missing');continue}
     const T=s=>dir+': '+s,html=readFileSync(file,'utf8');

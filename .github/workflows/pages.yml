@@ -28,7 +28,7 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html cloud-overview.svg _site/
-          for d in neutron keystone nova cinder; do cp -r "$d" "_site/$d"; done
+          for d in neutron keystone nova cinder glance placement octavia; do cp -r "$d" "_site/$d"; done
           cp -r fonts _site/fonts
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
