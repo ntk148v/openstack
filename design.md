@@ -4,7 +4,7 @@ The locked system. Every Hallmark run reads this first and pages share it. Chang
 
 ## System
 - Genre: editorial
-- Shape of the first page: Index-First (`/`); each guide is a Long Document with a side index (`/keystone/`, `/nova/`, `/neutron/`, `/cinder/`). The guides share `src/guide.css`.
+- Shape of the first page: Index-First (`/`); each guide is a Long Document with a side index (`/keystone/`, `/nova/`, `/placement/`, `/glance/`, `/neutron/`, `/cinder/`, `/octavia/`). The guides share `src/guide.css`.
 - Theme: Almanac
 - Axes: mid/grotesk-sans/chromatic-magenta · posture: restrained
 

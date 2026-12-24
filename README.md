@@ -1,8 +1,8 @@
 # OpenStack learning guide
 
-An offline, interactive English guide to how an OpenStack cloud works. Open `index.html` (home: OpenStack overview and curriculum) or one of the guides in a browser: `keystone/index.html`, `nova/index.html`, `neutron/index.html` and `cinder/index.html`. No external runtime dependencies.
+An offline, interactive English guide to how an OpenStack cloud works. Open `index.html` (home: OpenStack overview and curriculum) or one of the guides in a browser: `keystone/index.html`, `nova/index.html`, `placement/index.html`, `glance/index.html`, `neutron/index.html`, `cinder/index.html` and `octavia/index.html`. No external runtime dependencies.
 
-Published layout (GitHub Pages): `/openstack/` → `index.html`, `/openstack/<guide>/` → `<guide>/index.html` for `keystone`, `nova`, `neutron` and `cinder`.
+Published layout (GitHub Pages): `/openstack/` → `index.html`, `/openstack/<guide>/` → `<guide>/index.html` for `keystone`, `nova`, `placement`, `glance`, `neutron`, `cinder` and `octavia`.
 
 ## Layout
 
@@ -10,10 +10,10 @@ Published layout (GitHub Pages): `/openstack/` → `index.html`, `/openstack/<gu
 |---|---|
 | `index.html` | Home page: what OpenStack is, the architecture diagram, the example cloud and the curriculum. |
 | `neutron/index.html` | The Neutron guide. Authoritative for its prose, page-only CSS and page scripts. Also works as a standalone download. |
-| `keystone/index.html`, `nova/index.html`, `cinder/index.html` | The Keystone, Nova and Cinder guides. Authoritative for their prose, page-only CSS and page data (explorer walks, incidents, quiz). |
+| `keystone/`, `nova/`, `placement/`, `glance/`, `cinder/`, `octavia/` `index.html` | The Keystone, Nova, Placement, Glance, Cinder and Octavia guides. Authoritative for their prose, page-only CSS and page data (explorer walks, incidents, quiz). |
 | `src/guide.css` | Authoritative layout for all guide pages: side index, chapters, figures, explorer, notes, tables, quiz, glossary and sources. |
-| `src/guide.js` | Authoritative shared behaviour for the Keystone, Nova and Cinder guides: side index, chips, the request explorer, staged incidents, symptom finder, quiz, glossary and sources filter. |
-| `src/models-<guide>.js` | Diagram models and sequence data for the Keystone, Nova and Cinder guides. `FIGURES` lists the figures that `export-svg` writes. |
+| `src/guide.js` | Authoritative shared behaviour for every guide except Neutron: side index, chips, the request explorer, staged incidents, symptom finder, quiz, glossary and sources filter. |
+| `src/models-<guide>.js` | Diagram models and sequence data for every guide except Neutron. `FIGURES` lists the figures that `export-svg` writes. |
 | `src/system.css` | Authoritative shared design system for all pages: tokens, fonts, base rules, controls, tables, figures and the diagram styles. See `design.md`. |
 | `fonts/` | Hanken Grotesk, Newsreader and IBM Plex Mono (SIL Open Font License), served with the pages so they work offline. A standalone copy of a page falls back to system fonts. |
 | `src/diagram-lib.js` | Authoritative diagram library: data models for the logical, physical, control-plane and sequence views, the renderer and the packet-walk engine `trace()`. |
@@ -36,7 +36,7 @@ Set `CHROME=/path/to/chrome` if `google-chrome` is not on the PATH.
 
 ## Publish
 
-`.github/workflows/pages.yml` runs the test suite, then publishes `index.html`, `cloud-overview.svg`, `fonts/` and the `neutron/`, `keystone/`, `nova/` and `cinder/` directories to GitHub Pages on every push to `main`. Nothing else in the repository is published. Enable it once in the repository settings: Pages → Source → GitHub Actions.
+`.github/workflows/pages.yml` runs the test suite, then publishes `index.html`, `cloud-overview.svg`, `fonts/` and the `keystone/`, `nova/`, `placement/`, `glance/`, `neutron/`, `cinder/` and `octavia/` directories to GitHub Pages on every push to `main`. Nothing else in the repository is published. Enable it once in the repository settings: Pages → Source → GitHub Actions.
 
 ## Edit a diagram
 
