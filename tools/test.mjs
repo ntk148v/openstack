@@ -1,4 +1,4 @@
-// Browser test suite for index.html and neutron/index.html. Usage: node tools/test.mjs  (needs google-chrome or $CHROME)
+// Browser test suite for index.html, neutron/index.html and the guides in tools/test-guides.mjs. Usage: node tools/test.mjs  (needs google-chrome or $CHROME)
 import {open} from './cdp.mjs';import {resolve} from 'node:path';import {readFileSync} from 'node:fs';
 const url='file://'+resolve('neutron/index.html'),home='file://'+resolve('index.html');let fails=0,passes=0;
 const ok=(c,msg)=>{if(c)passes++;else{fails++;console.log('FAIL',msg)}};
@@ -94,9 +94,11 @@ const h=await open(home,{width:1280,height:900});
 const hr=await h.eval(`(()=>{const r={};r.svg=!!document.querySelector('#cloudView svg');document.querySelectorAll('#cloudPick button')[2].click();r.mut=document.querySelectorAll('#cloudView .mut').length;
  r.links=[...document.querySelectorAll('a[href]')].map(a=>a.getAttribute('href')).filter(x=>!/^https?:/.test(x));r.bad=r.links.filter(x=>x.startsWith('#')&&x.length>1&&!document.getElementById(x.slice(1)));return r})()`);
 ok(hr.svg,'home: architecture diagram renders');ok(hr.mut>5,'home: data-plane view mutes the control plane');ok(hr.bad.length===0,'home: anchors resolve '+hr.bad);
-ok(hr.links.includes('neutron/'),'home links to the Neutron sub page');
+for(const g of ['keystone/','nova/','placement/','glance/','neutron/','cinder/','octavia/'])ok(hr.links.includes(g),'home links to the guide '+g);
 const {existsSync}=await import('node:fs');for(const l of hr.links.filter(x=>!x.startsWith('#')))ok(existsSync(resolve(l.split('#')[0].replace(/\/$/,'/index.html')||'index.html')),'home: local link target exists '+l);
 ok(h.errors.length===0,'home: no errors '+h.errors.join(' | '));await h.close();
 const hm=await open(home,{width:390,height:844,mobile:true});ok(await hm.eval('document.documentElement.scrollWidth-innerWidth<=1'),'home: no horizontal overflow on a phone');ok(hm.errors.length===0,'home phone: no errors');await hm.close();
 ok(html.includes('href="../"'),'Neutron page links back to the home page');
+/* the other guide pages */
+const {testGuides}=await import('./test-guides.mjs');await testGuides(ok);
 console.log(`${passes} passed, ${fails} failed`);process.exit(fails?1:0);
