@@ -202,12 +202,76 @@ const CSEQ={
     {title:'Attached volume: Nova copies the data',lanes:['cinder-api','source cinder-volume','destination cinder-volume','nova-compute (compute01)'],msgs:[[0,1,'migrate_volume (RPC)','rpc'],[1,2,'create_volume on destination','rpc'],[1,3,'Nova API: swap volume','api'],[3,3,'libvirt copies the disk while VM A runs','pkt'],[3,1,'migrate_volume_completion','api'],[1,1,'swap name_id, delete source','db']]}
   ]
 };
+/* 02.1 Where does a volume live? A containment picture: volume types select back ends, back ends hold pools,
+   pools hold the volume records, and the back-end systems hold the bytes.
+   o.focus: 'type' | 'be' | 'data' highlights one kind of object. o.on: keys that answer a request (others are muted).
+   o.add: 'new' (vol-d in the ceph pool) | 'retype' (vol-a moved to the lvm pool) | 'snap' (a snapshot of vol-a) */
+function cinderMapSVG(o={}){
+  const id=o.id||'cm',INK='#1b2430',MUT='#56606c',ACC='#a0186a',WASH='#f4e2ec',PAPER='#fbfcfd',DATA='#b06a00',on=o.on?new Set(o.on):null;
+  const grp=k=>k.startsWith('t-')?'type':k.startsWith('d-')?'data':'be';
+  const dim=k=>on?(on.has(k)?'':' opacity="0.3"'):(o.focus&&grp(k)!==o.focus?' opacity="0.28"':'');
+  const hl=k=>!!(on&&on.has(k));
+  const TB=(x,y,t,sz,fill,anchor)=>'<text x="'+x+'" y="'+y+'"'+(anchor?' text-anchor="'+anchor+'"':'')+' style="fill:'+fill+';font-size:'+sz+'px;font-weight:600">'+t+'</text>';
+  const TS=(x,y,t,sz,fill,anchor,mono)=>'<text x="'+x+'" y="'+y+'"'+(anchor?' text-anchor="'+anchor+'"':'')+' style="fill:'+fill+';font-size:'+sz+'px'+(mono?';font-family:var(--font-outlier,monospace)':'')+'">'+t+'</text>';
+  const cyl=(x,y,label,st)=>{const w=70,h=54,f=st==='on'?WASH:st==='ghost'?'none':PAPER,c=st==='on'?ACC:INK,sw=st==='on'?2.5:1.5,da=st==='ghost'?' stroke-dasharray="5 4"':'';
+    return '<path d="M'+x+' '+(y+7)+' v'+(h-14)+' a'+(w/2)+' 7 0 0 0 '+w+' 0 v'+(-(h-14))+'" fill="'+f+'" stroke="'+c+'" stroke-width="'+sw+'"'+da+'/><ellipse cx="'+(x+w/2)+'" cy="'+(y+7)+'" rx="'+(w/2)+'" ry="7" fill="'+f+'" stroke="'+c+'" stroke-width="'+sw+'"'+da+'/>'+TB(x+w/2,y+38,label,13,st==='ghost'?MUT:INK,'middle')};
+  const obj=(x,y,w,label,st,sub)=>{const c=st==='on'?ACC:INK,f=st==='on'?WASH:st==='ghost'?'none':PAPER,da=st==='ghost'?' stroke-dasharray="5 4"':'';
+    let s='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="30" fill="'+f+'" stroke="'+c+'" stroke-width="'+(st==='on'?2.5:1.5)+'"'+da+'/>';
+    for(let i=0;i<3;i++)s+='<rect x="'+(x+8+i*9)+'" y="'+(y+8)+'" width="5" height="14" fill="'+(st==='ghost'?'#b9c0c8':MUT)+'"/>';
+    s+=TS(x+36,y+20,label,12,st==='ghost'?MUT:INK,null,true);if(sub)s+=TS(x,y+48,sub,12,st==='on'?ACC:MUT);return s};
+  const arrow=(x1,y,x2,c,dash)=>'<line x1="'+x1+'" y1="'+y+'" x2="'+(x2-9)+'" y2="'+y+'" stroke="'+c+'" stroke-width="2"'+(dash?' stroke-dasharray="6 4"':'')+'/><path d="M'+(x2-10)+' '+(y-6)+' L'+x2+' '+y+' L'+(x2-10)+' '+(y+6)+' Z" fill="'+c+'"/>';
+  const R=[160,315,470],BE=[
+    {k:'lvm',name:'lvm-1',drv:'LVMVolumeDriver',pool:'storage01@lvm-1#lvm',vols:['vol-c'],more:'+ 11 more',type:['fast-lvm','volume_backend_name=lvm']},
+    {k:'ceph',name:'ceph',drv:'RBDDriver',pool:'storage01@ceph#ceph',vols:['vol-a'],more:'+ 339 more',type:['standard · default','volume_backend_name=ceph']},
+    {k:'nfs',name:'nfs-1',drv:'NfsDriver',pool:'storage01@nfs-1#nfs',vols:[],more:'25 volumes',type:['nfs','volume_backend_name=nfs']}];
+  let s='<svg xmlns="http://www.w3.org/2000/svg" class="topo cindermap" viewBox="0 0 1000 750" role="img" aria-labelledby="'+id+'-t '+id+'-d"><title id="'+id+'-t">Where does a volume live?</title><desc id="'+id+'-d">Four volume types on the left. fast-lvm selects the back end lvm-1, standard (the default) selects ceph, nfs selects nfs-1, and fast-ssd selects nothing because no back end reports volume_backend_name ssd. The host storage01 runs cinder-volume with three back ends. Each back end has one pool: storage01@lvm-1#lvm holds vol-c and 11 more volumes, storage01@ceph#ceph holds vol-a and 339 more, storage01@nfs-1#nfs holds 25 volumes. The bytes are elsewhere: LVM logical volumes in the volume group cinder-volumes on the local disks of storage01, RBD images in the Ceph pool volumes, and files in the export /srv/cinder on nfs01.</desc>';
+  /* column heads */
+  s+=TB(20,62,'Volume types',16,INK)+TB(730,62,'Where the bytes are',16,INK);
+  /* host */
+  s+='<g'+dim('host')+'><rect x="230" y="78" width="470" height="545" fill="none" stroke="'+INK+'" stroke-width="2.5"/>';
+  for(const dy of [0,8,16])s+='<rect x="246" y="'+(90+dy)+'" width="30" height="5" fill="'+MUT+'"/>';
+  s+=TB(286,107,'storage01',20,INK)+TS(686,106,'10.30.0.50 · cinder-volume host',13,MUT,'end')+'<rect x="245" y="120" width="440" height="30" fill="'+INK+'"/>'+TB(465,141,'cinder-volume · enabled_backends = lvm-1,ceph,nfs-1',14,'#eef1f4','middle')+'</g>';
+  BE.forEach((b,i)=>{const r=R[i],bk='be-'+b.k,tk='t-'+b.k;
+    /* type tag and its arrow */
+    s+='<g'+dim(tk)+'><rect x="20" y="'+(r+46)+'" width="185" height="48" fill="'+(hl(tk)?WASH:'#e3e7ec')+'" stroke="'+(hl(tk)?ACC:INK)+'" stroke-width="'+(hl(tk)?2.5:1.5)+'"/>'+TB(30,r+66,b.type[0],15,INK)+TS(30,r+84,b.type[1],12,MUT)+arrow(205,r+70,245,hl(tk)?ACC:INK)+'</g>';
+    /* back end, pool and volume records */
+    s+='<g'+dim(bk)+'><rect x="245" y="'+r+'" width="260" height="140" fill="none" stroke="'+(hl(bk)?ACC:INK)+'" stroke-width="'+(hl(bk)?2.5:1.75)+'"/>'+TB(257,r+22,b.name,16,INK)+TS(495,r+21,b.drv,12,MUT,'end');
+    s+='<rect x="257" y="'+(r+32)+'" width="236" height="98" fill="none" stroke="'+INK+'" stroke-width="1.25"/>'+TS(267,r+50,'pool '+b.pool,13,INK,null,true);
+    let vx=269;const vs=b.vols.slice();
+    if(b.k==='ceph'&&o.add==='new')vs.push('vol-d');
+    if(b.k==='lvm'&&o.add==='retype')vs.push('vol-a');
+    vs.forEach(v=>{const st=b.k==='ceph'&&v==='vol-a'&&o.add==='retype'?'ghost':hl('v-'+v)?'on':'';s+=cyl(vx,r+62,v,st);vx+=80});
+    if(!vs.length)s+=cyl(vx,r+62,'',''),vx+=80;
+    s+=TS(vx+4,r+96,b.more,12,MUT)+'</g>';
+  });
+  /* the data: VG on storage01, the Ceph pool, the NFS export */
+  const D=[{k:'lvm',x:522,w:172,head:'VG cinder-volumes',sub:'local disks of storage01',line:null},
+    {k:'ceph',x:730,w:250,head:'Ceph · pool volumes',sub:'MON .61–.63',line:'RBD · librados'},
+    {k:'nfs',x:730,w:250,head:'nfs01 · /srv/cinder',sub:'10.30.0.70 · NFS export',line:'NFS mount'}];
+  D.forEach((d,i)=>{const r=R[i],dk='d-'+d.k;
+    s+='<g'+dim(dk)+'><line x1="505" y1="'+(r+70)+'" x2="'+d.x+'" y2="'+(r+70)+'" stroke="'+DATA+'" stroke-width="2.5"/>'+(d.line?TS(612,r+62,d.line,12,DATA,'middle'):'');
+    s+='<rect x="'+d.x+'" y="'+r+'" width="'+d.w+'" height="140" fill="none" stroke="'+(hl(dk)?ACC:INK)+'" stroke-width="'+(hl(dk)?2.5:1.75)+'"/>'+TB(d.x+10,r+22,d.head,15,INK)+TS(d.x+10,r+40,d.sub,12,MUT);
+    const w=d.w-20;
+    if(d.k==='lvm'){const st=o.add==='retype'?'on':'';s+=obj(d.x+10,r+56,w,o.add==='retype'?'volume-&lt;name_id&gt;':'volume-&lt;id&gt;',st,o.add==='retype'?'vol-a after the retype':'vol-c')}
+    if(d.k==='ceph'){const st=o.add==='retype'?'ghost':(hl('v-vol-a')||hl('v-vol-d'))?'on':'';
+      s+=obj(d.x+10,r+56,w,o.add==='new'?'volume-&lt;vol-d id&gt;':'volume-&lt;vol-a id&gt;',st,o.add==='retype'?'deleted after the copy':o.add==='snap'?'@snapshot-&lt;id&gt; · same pool':o.add==='new'?'a new RBD image':'vol-a')}
+    if(d.k==='nfs')s+=obj(d.x+10,r+56,w,'volume-&lt;id&gt;','','a file on the share');
+    s+='</g>';
+  });
+  /* a type that matches no back end */
+  s+='<g'+dim('t-ssd')+'><rect x="20" y="640" width="185" height="48" fill="'+(hl('t-ssd')?WASH:'#e3e7ec')+'" stroke="'+(hl('t-ssd')?ACC:INK)+'" stroke-width="'+(hl('t-ssd')?2.5:1.5)+'" stroke-dasharray="6 4"/>'+TB(30,660,'fast-ssd',15,INK)+TS(30,678,'volume_backend_name=ssd',12,MUT)+arrow(205,664,262,hl('t-ssd')?ACC:MUT,true)+TB(270,669,'×',20,hl('t-ssd')?ACC:MUT)+TS(290,669,'no pool reports volume_backend_name=ssd',14,hl('t-ssd')?ACC:MUT)+'</g>';
+  /* legend */
+  s+='<g><rect x="20" y="718" width="30" height="18" fill="none" stroke="'+INK+'" stroke-width="1.5"/>'+TS(58,732,'contains',14,INK)+arrow(200,727,240,INK)+TS(248,732,'the type selects a back end',14,INK)+'<line x1="520" y1="727" x2="560" y2="727" stroke="'+DATA+'" stroke-width="2.5"/>'+TS(568,732,'where the pool keeps the bytes',14,INK)+'</g>';
+  return s+'</svg>';
+}
+
 /* standalone SVG exports (tools/export-svg.mjs) */
 const FIGURES=[
+  {file:'cinder-volume-map.svg',svg:()=>cinderMapSVG({id:'cmx'})},
   {file:'cinder-architecture.svg',model:()=>cinderModel('ceph'),opts:{id:'ca'}},
   {file:'attach-lvm-iscsi.svg',model:()=>cinderModel('lvm'),opts:{id:'al',route:cinderWalk('lvm','attach').hops,animate:false}},
   {file:'attach-ceph-rbd.svg',model:()=>cinderModel('ceph'),opts:{id:'ar',route:cinderWalk('ceph','attach').hops,animate:false}},
   {file:'attach-nfs.svg',model:()=>cinderModel('nfs'),opts:{id:'an',route:cinderWalk('nfs','attach').hops,animate:false}},
   {file:'create-from-image-ceph.svg',model:()=>cinderModel('ceph'),opts:{id:'ci',route:cinderWalk('ceph','image').hops,animate:false}}
 ];
-if(typeof module!=='undefined')module.exports={CV,cinderModel,CFOCUS,CSTATE,CSC,cinderFaults,cinderWalk,CSEQ,FIGURES};
+if(typeof module!=='undefined')module.exports={CV,cinderModel,CFOCUS,CSTATE,CSC,cinderFaults,cinderWalk,CSEQ,cinderMapSVG,FIGURES};

@@ -180,12 +180,57 @@ const GSEQ={
     [3,2,'select pending_delete older than scrub_time','db'],[3,4,'delete data (RBD: unprotect snap, remove)','pkt'],[3,2,'status deleted','db']]}
 };
 
+/* 03.1 One image, how many copies? A containment picture: the record, its locations in two stores, and the copies
+   outside Glance (the compute image cache and the RBD clones).
+   o.focus: 'rec' | 'store' | 'copy' highlights one kind of object. o.on: keys that answer a request (others are muted).
+   o.status / o.stores replace the record values. */
+function glanceMapSVG(o={}){
+  const id=o.id||'gm',INK='#1b2430',MUT='#56606c',ACC='#a0186a',WASH='#f4e2ec',PAPER='#fbfcfd',DATA='#b06a00',on=o.on?new Set(o.on):null;
+  const grp=k=>k==='rec'?'rec':/^(s-|l-)/.test(k)?'store':'copy';
+  const dim=k=>on?(on.has(k)?'':' opacity="0.3"'):(o.focus&&grp(k)!==o.focus?' opacity="0.28"':'');
+  const hl=k=>!!(on&&on.has(k)),stroke=k=>hl(k)?' stroke="'+ACC+'" stroke-width="2.5"':' stroke="'+INK+'" stroke-width="1.75"';
+  const TB=(x,y,t,sz,fill,anchor)=>'<text x="'+x+'" y="'+y+'"'+(anchor?' text-anchor="'+anchor+'"':'')+' style="fill:'+fill+';font-size:'+sz+'px;font-weight:600">'+t+'</text>';
+  const TS=(x,y,t,sz,fill,anchor,mono)=>'<text x="'+x+'" y="'+y+'"'+(anchor?' text-anchor="'+anchor+'"':'')+' style="fill:'+fill+';font-size:'+sz+'px'+(mono?';font-family:var(--font-outlier,monospace)':'')+'">'+t+'</text>';
+  /* pictograms: an RBD image (a block strip) and a file (a page with a folded corner) */
+  const rbd=(x,y,w,label,k)=>{const c=hl(k)?ACC:INK;let s='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="30" fill="'+(hl(k)?WASH:PAPER)+'" stroke="'+c+'" stroke-width="'+(hl(k)?2.5:1.5)+'"/>';
+    for(let i=0;i<3;i++)s+='<rect x="'+(x+8+i*9)+'" y="'+(y+8)+'" width="5" height="14" fill="'+MUT+'"/>';return s+TS(x+36,y+20,label,12,INK,null,true)};
+  const file=(x,y,w,label,k)=>{const c=hl(k)?ACC:INK;return '<path d="M'+x+' '+y+' h'+(w-12)+' l12 12 v18 h'+(-w)+' Z" fill="'+(hl(k)?WASH:PAPER)+'" stroke="'+c+'" stroke-width="'+(hl(k)?2.5:1.5)+'"/>'+TS(x+10,y+20,label,12,INK,null,true)};
+  const line=(d,c,dash,k)=>'<path d="'+d+'" fill="none" stroke="'+(hl(k)?ACC:c)+'" stroke-width="2.5"'+(dash?' stroke-dasharray="7 5"':'')+'/>';
+  let s='<svg xmlns="http://www.w3.org/2000/svg" class="topo glancemap" viewBox="0 0 1000 560" role="img" aria-labelledby="'+id+'-t '+id+'-d"><title id="'+id+'-t">One image, how many copies?</title><desc id="'+id+'-d">The record of ubuntu-24.04 in the glance database has two locations. One points to the RBD image images/ID with its protected snapshot snap in the Ceph pool images, the Glance store ceph. The other points to the file ID in the Glance store file, an NFS export of nfs01 mounted on every controller. Outside Glance, Ceph holds two clones of images/ID@snap: the root disk of vm-a in the pool vms and a bootable volume in the pool volumes. compute01 with local disks holds a downloaded copy in its image cache _base.</desc>';
+  /* Ceph cluster: pool images (Glance store ceph), pool vms (Nova), pool volumes (Cinder) */
+  s+='<rect x="20" y="20" width="960" height="190" fill="none" stroke="'+INK+'" stroke-width="2.5"/>'+TB(34,46,'Ceph cluster',18,INK)+TS(966,44,'MON .61–.63',13,MUT,'end');
+  s+='<g'+dim('s-ceph')+'><rect x="36" y="60" width="300" height="136" fill="none"'+stroke('s-ceph')+'/>'+TB(48,82,'pool images',15,INK)+TS(324,81,'Glance store ceph',12,MUT,'end')+rbd(48,96,276,'images/&lt;id&gt;','s-ceph')+'<rect x="48" y="140" width="190" height="28" fill="'+(hl('s-ceph')?WASH:'#e3e7ec')+'" stroke="'+(hl('s-ceph')?ACC:INK)+'" stroke-width="1.25"/>'+TS(58,159,'@snap · protected',12,INK,null,true)+'</g>';
+  s+='<g'+dim('vms')+'><rect x="352" y="60" width="300" height="136" fill="none"'+stroke('vms')+'/>'+TB(364,82,'pool vms',15,INK)+TS(640,81,'Nova, Ceph layout',12,MUT,'end')+rbd(364,96,276,'vms/&lt;vm-a uuid&gt;_disk','vms')+TS(364,150,'parent: images/&lt;id&gt;@snap',12,MUT,null,true)+TS(364,170,'root disk of vm-a',12,MUT)+'</g>';
+  s+='<g'+dim('vol')+'><rect x="668" y="60" width="296" height="136" fill="none"'+stroke('vol')+'/>'+TB(680,82,'pool volumes',15,INK)+TS(952,81,'Cinder',12,MUT,'end')+rbd(680,96,272,'volumes/volume-&lt;id&gt;','vol')+TS(680,150,'parent: images/&lt;id&gt;@snap',12,MUT,null,true)+TS(680,170,'a bootable volume',12,MUT)+'</g>';
+  /* clone lines from the snapshot */
+  s+='<g'+dim('c-vms')+'>'+line('M238 154 H344 V203 H500 V196',DATA,false,'c-vms')+'</g><g'+dim('c-vol')+'>'+line('M500 203 H816 V196',DATA,false,'c-vol')+'</g>';
+  /* the record */
+  const rows=[['name','ubuntu-24.04'],['id','&lt;id&gt;'],['status',o.status||'active'],['disk_format','raw'],['os_hash_value','9f86d0…'],['stores',o.stores||'ceph,file']];
+  s+='<g'+dim('rec')+'><rect x="340" y="250" width="320" height="226" fill="'+(hl('rec')?WASH:PAPER)+'"'+stroke('rec')+'/><rect x="340" y="250" width="320" height="34" fill="'+INK+'"/>'+TB(500,273,'Image record · glance database',15,'#eef1f4','middle');
+  rows.forEach(([k,v],i)=>{const y=310+i*27,ch=(k==='status'&&o.status)||(k==='stores'&&o.stores);s+=TS(356,y,k,13,MUT)+TS(644,y,v,13,ch?ACC:INK,'end',true)});
+  s+=TS(500,466,'Read with glance-api over HTTPS :9292',12,MUT,'middle')+'</g>';
+  /* locations */
+  s+='<g'+dim('l-ceph')+'>'+line('M400 250 V228 H186 V196',INK,false,'l-ceph')+TS(410,243,'location rbd://…/images/&lt;id&gt;/snap',12,hl('l-ceph')?ACC:INK)+'</g>';
+  s+='<g'+dim('l-file')+'>'+line('M340 380 H300',INK,false,'l-file')+'</g>';
+  /* file store */
+  s+='<g'+dim('s-file')+'><rect x="20" y="290" width="280" height="150" fill="none"'+stroke('s-file')+'/>'+TB(32,313,'Glance store file',15,INK)+TS(32,333,'/var/lib/glance/images',12,MUT,null,true)+TS(32,351,'NFS from nfs01:/srv/glance',12,MUT)+file(32,366,256,'&lt;id&gt;','s-file')+TS(32,424,'location file:///var/lib/…/&lt;id&gt;',12,hl('l-file')?ACC:INK)+'</g>';
+  /* compute01 with local disks */
+  s+='<g'+dim('cmp')+'><rect x="700" y="250" width="280" height="190" fill="none"'+stroke('cmp')+'/>';
+  for(const dy of [0,8,16])s+='<rect x="714" y="'+(262+dy)+'" width="30" height="5" fill="'+MUT+'"/>';
+  s+=TB(754,279,'compute01',17,INK)+TS(968,278,'local disks',12,MUT,'end')+TS(714,308,'/var/lib/nova/instances',12,MUT,null,true)+file(714,320,252,'_base/&lt;sha1 of id&gt;','cmp')+'<rect x="714" y="374" width="252" height="30" fill="'+PAPER+'" stroke="'+INK+'" stroke-width="1.25"/><rect x="714" y="374" width="252" height="8" fill="'+MUT+'"/>'+TS(724,398,'vm-a disk: qcow2 overlay',12,INK)+TS(714,428,'the overlay points to the _base file',12,MUT)+'</g>';
+  s+='<g'+dim('dl')+'>'+line('M660 340 H700',DATA,true,'dl')+TS(680,332,'GET',12,hl('dl')?ACC:DATA,'middle')+'</g>';
+  /* legend */
+  s+='<g>'+line('M20 520 H60',INK,false,'')+TS(68,525,'location in the record',14,INK)+line('M280 520 H320',DATA,false,'')+TS(328,525,'clone: shares data, copies nothing',14,INK)+line('M620 520 H660',DATA,true,'')+TS(668,525,'download through glance-api',14,INK)+'</g>';
+  return s+'</svg>';
+}
+
 /* standalone SVG exports (tools/export-svg.mjs) */
 const FIGURES=[
+  {file:'glance-image-copies.svg',svg:()=>glanceMapSVG({id:'gmx'})},
   {file:'glance-architecture.svg',model:()=>glanceModel('file'),opts:{id:'ga'}},
   {file:'import-glance-direct.svg',model:()=>glanceModel('file'),opts:{id:'gd',route:glanceWalk('file','direct').hops,animate:false}},
   {file:'boot-from-file-store.svg',model:()=>glanceModel('file'),opts:{id:'bf',route:glanceWalk('file','boot').hops,animate:false}},
   {file:'boot-rbd-clone.svg',model:()=>glanceModel('ceph'),opts:{id:'br',route:glanceWalk('ceph','boot').hops,animate:false}},
   {file:'copy-image.svg',model:()=>glanceModel('file'),opts:{id:'gc',route:glanceWalk('file','copy').hops,animate:false}}
 ];
-if(typeof module!=='undefined')module.exports={GV,glanceModel,GFOCUS,GSTATE,GSC,glanceFaults,glanceWalk,GSEQ,FIGURES};
+if(typeof module!=='undefined')module.exports={GV,glanceModel,GFOCUS,GSTATE,GSC,glanceFaults,glanceWalk,GSEQ,glanceMapSVG,FIGURES};

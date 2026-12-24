@@ -29,5 +29,5 @@ out('../../cloud-overview.svg',L.topoSVG(L.cloudModel(),{id:'cl'}));
 for(const dir of ['keystone','nova','cinder','glance','placement','octavia']){
   if(!existsSync('src/models-'+dir+'.js'))continue;
   const M=req('../src/models-'+dir+'.js');D=dir+'/diagrams/';mkdirSync(D,{recursive:true});
-  for(const f of M.FIGURES||[])out(f.file,L.topoSVG(f.model(),{animate:false,...f.opts}));
+  for(const f of M.FIGURES||[])out(f.file,f.svg?f.svg():L.topoSVG(f.model(),{animate:false,...f.opts}));
 }

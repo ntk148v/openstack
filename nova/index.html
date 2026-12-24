@@ -691,6 +691,12 @@ $ nova-manage cell_v2 list_hosts | grep compute03
 <div class="ref"><span>Further reading</span><a href="#s6">Cells (v2)</a><a href="#s7">nova-manage reference</a></div></section>
 
 <section id="zones"><h2 data-no="02.2">Availability zones and host aggregates</h2><p class="lead">An aggregate is an administrator's group of hosts with metadata. An availability zone is an aggregate with an <code>availability_zone</code> key that users can see and request.</p>
+<figure class="diagram"><div class="letter">Regions, zones and aggregates: choose a view or a request</div>
+<div class="chips" id="zonePick"><button aria-pressed="true">Everything</button><button aria-pressed="false">Regions</button><button aria-pressed="false">Availability zones</button><button aria-pressed="false">Host aggregates</button><button aria-pressed="false">--availability-zone az2</button><button aria-pressed="false">Flavor disk=ssd</button><button aria-pressed="false">VGPU flavor in az1</button><button aria-pressed="false">az3 on RegionOne</button></div>
+<div class="mapwide"><div id="zoneView" aria-live="polite"></div></div>
+<div id="zoneFields"></div>
+<p id="zoneSummary" class="interpret" aria-live="polite"></p>
+<figcaption>Original drawing. A larger version of the lab: RegionOne has six hosts in two zones, and a second region exists. The lab itself has compute01 and compute02 in RegionOne. Solid boxes contain: a host is in exactly one zone, a zone is in exactly one region. Dashed outlines only group: they can overlap and cross zones, but never regions. Requests use the RegionOne endpoint unless the row says otherwise.</figcaption></figure>
 <div class="tbl"><table>
 <tr><th>Object</th><th>Visible to users?</th><th>Used by</th><th>Example in the lab</th></tr>
 <tr><td>Host aggregate</td><td>No</td><td>Scheduler filters, Placement prefilters, image pre-caching</td><td><code>ssd</code> with compute01 and compute02, metadata <code>disk=ssd</code></td></tr>
@@ -1775,14 +1781,56 @@ const NOVA_SEQ={
     [6,6,'later: compute01 starts and deletes the evacuated guest','note'],[6,3,'remove the compute01 allocation','api']]}
 };
 
+/* 02.2 Regions, availability zones and host aggregates: a containment picture, not a topology.
+   o.focus: 'region' | 'az' | 'agg' highlights one kind of object. o.ok: host names that can take the request (others are muted). */
+const ZONES={
+  regions:[
+    {id:'r1',name:'RegionOne',sub:'the lab, extended to six hosts',x:20,azs:[['az1',['compute01','compute02','compute03']],['az2',['compute04','compute05','compute06']]],
+      aggs:[['ssd',['compute01','compute02']],['fast-cpu',['compute02','compute05']],['gpu',['compute03','compute06']]]},
+    {id:'r2',name:'RegionTwo',sub:'a second deployment',x:510,azs:[['az3',['compute11','compute12','compute13']],['az4',['compute14','compute15','compute16']]],
+      aggs:[['ssd',['compute11','compute12']]]}],
+  colour:{ssd:'#0d8a5a','fast-cpu':'#b06a00',gpu:'#7c3aed'},
+  meta:{ssd:'disk=ssd','fast-cpu':'cpu=fast',gpu:'gpu=true'}
+};
+function zonesSVG(o={}){
+  const id=o.id||'zn',INK='#1b2430',MUT='#56606c',ACC='#a0186a',WASH='#f4e2ec',ok=o.ok?new Set(o.ok):null;
+  const op=k=>o.focus&&o.focus!==k||ok&&k!=='host'?' opacity="'+(ok?0.45:0.28)+'"':'';
+  const pos={};let s='<svg xmlns="http://www.w3.org/2000/svg" class="topo zones" viewBox="0 0 1000 610" role="img" aria-labelledby="'+id+'-t '+id+'-d"><title id="'+id+'-t">Regions, availability zones and host aggregates</title><desc id="'+id+'-d">Two regions share Keystone and Horizon. Each region has its own Nova, Placement, Neutron, Glance and Cinder and two availability zones with three hosts each. Dashed outlines are host aggregates: in RegionOne, ssd holds compute01 and compute02, fast-cpu holds compute02 and compute05, gpu holds compute03 and compute06. In RegionTwo, a different aggregate named ssd holds compute11 and compute12.</desc>';
+  /* shared services */
+  s+='<g'+op('region')+'><rect x="20" y="14" width="960" height="54" fill="none" stroke="'+INK+'" stroke-width="1.5"/><text x="34" y="46" class="nl" style="font-size:15px">Shared by both regions</text>';
+  [['Keystone','identity · catalog of both regions',330,250],['Horizon','dashboard',590,150]].forEach(([n,d,x,w])=>{s+='<rect x="'+x+'" y="24" width="'+w+'" height="34" fill="'+INK+'"/><text x="'+(x+w/2)+'" y="39" text-anchor="middle" class="nl" style="fill:#eef1f4;font-size:15px">'+n+'</text><text x="'+(x+w/2)+'" y="52" text-anchor="middle" class="ns" style="fill:#c3cad2;font-size:12px">'+d+'</text>'});
+  s+='</g>';
+  for(const R of ZONES.regions){
+    s+='<g'+op('region')+'><rect x="'+R.x+'" y="86" width="470" height="474" fill="none" stroke="'+INK+'" stroke-width="2.5"/><text x="'+(R.x+14)+'" y="114" font-size="24" font-weight="600" fill="'+INK+'">'+R.name+'</text><text x="'+(R.x+456)+'" y="112" text-anchor="end" class="ns" style="font-size:13px">'+R.sub+'</text>';
+    ['Nova','Placement','Neutron','Glance','Cinder'].forEach((n,i)=>{const x=R.x+14+i*90;s+='<rect x="'+x+'" y="128" width="82" height="28" fill="'+INK+'"/><text x="'+(x+41)+'" y="146" text-anchor="middle" class="nl" style="fill:#eef1f4;font-size:15px">'+n+'</text>'});
+    s+='</g>';
+    R.azs.forEach(([az,hosts],j)=>{const ax=R.x+14+j*229;
+      s+='<g'+op('az')+'><rect x="'+ax+'" y="172" width="213" height="374" fill="none" stroke="'+INK+'" stroke-width="1.75"/><text x="'+(ax+12)+'" y="196" font-size="20" font-weight="600" fill="'+INK+'">'+az+'</text><text x="'+(ax+201)+'" y="195" text-anchor="end" class="ns" style="font-size:13px">availability zone</text></g>';
+      hosts.forEach((h,k)=>{const x=ax+26,y=230+k*104;pos[h]={x,y};
+        const on=ok&&ok.has(h),off=ok&&!ok.has(h);
+        s+='<g data-host="'+h+'"'+(off?' opacity="0.3"':'')+'><rect x="'+x+'" y="'+y+'" width="161" height="50" fill="'+(on?WASH:'#fbfcfd')+'" stroke="'+(on?ACC:INK)+'" stroke-width="'+(on?3:1.5)+'"/>';
+        for(const dy of [12,25,38])s+='<line x1="'+(x+10)+'" y1="'+(y+dy)+'" x2="'+(x+42)+'" y2="'+(y+dy)+'" stroke="'+MUT+'" stroke-width="5"/>';
+        s+='<circle cx="'+(x+52)+'" cy="'+(y+12)+'" r="3" fill="'+(off?MUT:'#0d8a5a')+'"/><text x="'+(x+62)+'" y="'+(y+31)+'" class="nl" style="font-size:17px">'+h+'</text></g>'});
+    });
+    R.aggs.forEach(([a,hosts],k)=>{const c=ZONES.colour[a],p=2+k*4,xs=hosts.map(h=>pos[h].x),ys=hosts.map(h=>pos[h].y);
+      const x0=Math.min(...xs)-10-p,y0=Math.min(...ys)-10-p,x1=Math.max(...xs)+161+10+p,y1=Math.max(...ys)+50+10+p;
+      s+='<rect'+op('agg')+' x="'+x0+'" y="'+y0+'" width="'+(x1-x0)+'" height="'+(y1-y0)+'" fill="none" stroke="'+c+'" stroke-width="2.5" stroke-dasharray="7 5"/>'});
+  }
+  /* legend */
+  s+='<g'+op('agg')+'>';['ssd','fast-cpu','gpu'].forEach((a,i)=>{const x=20+i*330;
+    s+='<line x1="'+x+'" y1="590" x2="'+(x+40)+'" y2="590" stroke="'+ZONES.colour[a]+'" stroke-width="2.5" stroke-dasharray="7 5"/><text x="'+(x+48)+'" y="594" class="pl" style="font-size:15px">'+a+'</text><text x="'+(x+48+a.length*9+10)+'" y="594" class="ns" style="font-size:14px">'+'metadata '+ZONES.meta[a]+'</text>'});
+  return s+'</g></svg>';
+}
+
 /* Standalone SVG exports (tools/export-svg.mjs) */
 const FIGURES=[
+  {file:'nova-regions-zones-aggregates.svg',svg:()=>zonesSVG({id:'zx'})},
   {file:'nova-lab-local.svg',model:()=>novaModel('local'),opts:{id:'nl'}},
   {file:'nova-lab-ceph.svg',model:()=>novaModel('ceph'),opts:{id:'nc'}},
   {file:'nova-cells-one.svg',model:()=>cellsModel(false),opts:{id:'c1'}},
   {file:'nova-cells-two.svg',model:()=>cellsModel(true),opts:{id:'c2'}}
 ];
-if(typeof module!=='undefined')module.exports={novaModel,cellsModel,NOVA_SEQ,FIGURES};
+if(typeof module!=='undefined')module.exports={novaModel,cellsModel,NOVA_SEQ,zonesSVG,FIGURES};
 
 </script>
 <script id="guide-js">
@@ -1948,6 +1996,18 @@ const PH=[
 choose('phase',0,i=>{const p=PH[i];$('buildView').innerHTML='<div class="sheetwrap">'+topoSVG(novaModel('local'),{id:'bv',focus:p.f,title:'Build phase '+(i+1),desc:p.t})+'</div>'+fields(p.rows)+'<p class="summary">'+p.t+'</p>'});
 
 /* ---- 01.2 cells ---- */
+/* ---- 02.2 regions, zones and aggregates ---- */
+const ZV=[
+ {t:'Two regions share Keystone and Horizon. Each region has its own endpoints, Nova, Placement, Neutron, Glance and Cinder. Each host is in one zone. Each zone is in one region. The dashed outlines are host aggregates.'},
+ {f:'region',t:'A region is a separate deployment with its own API endpoints. The Keystone catalog lists every endpoint with its region, and the client selects one with --os-region-name. Nova cannot move a server from one region to another.'},
+ {f:'az',t:'An availability zone is a host aggregate with the availability_zone key. Users see its name and can request it. A host can be in only one zone. Zone names belong to the Nova deployment of one region: RegionOne does not know az3.'},
+ {f:'agg',t:'A host aggregate is a group of hosts with key-value metadata. Only administrators see it. A host can be in several aggregates: compute02 is in ssd and fast-cpu. An aggregate can cross zones: gpu holds compute03 in az1 and compute06 in az2. The aggregate ssd of RegionTwo is a different object with the same name.'},
+ {ok:['compute04','compute05','compute06'],r:[['Request','openstack server create --availability-zone az2 …'],['Who limits the hosts','The Placement prefilter for the zone, before any filter runs'],['Hosts left','compute04, compute05, compute06'],['What proves it','openstack server show vm-x -c OS-EXT-AZ:availability_zone']],t:'The zone removes every host of az1 before any filter runs. The scheduler then filters and weighs the three hosts of az2.'},
+ {ok:['compute01','compute02'],r:[['Request','a flavor with aggregate_instance_extra_specs:disk=ssd'],['Who limits the hosts','AggregateInstanceExtraSpecsFilter, only if it is in [filter_scheduler] enabled_filters'],['Hosts left','compute01, compute02 (the hosts of the aggregate ssd with disk=ssd)'],['What proves it','openstack aggregate show ssd -c hosts -c properties']],t:'The filter compares the flavor extra spec with the aggregate metadata. Without the filter in enabled_filters, the extra spec does nothing and every host stays.'},
+ {ok:['compute03'],r:[['Request','a flavor with resources:VGPU=1, --availability-zone az1'],['Who limits the hosts','Placement: only compute03 and compute06 have VGPU inventory. The zone keeps compute03.'],['Hosts left','compute03'],['What proves it','openstack allocation candidate list --resource VGPU=1']],t:'The resource request and the zone each remove hosts. The aggregate gpu does not choose the hosts. It only groups them for the administrator.'},
+ {ok:[],r:[['Request','openstack --os-region-name RegionOne server create --availability-zone az3 …'],['Who rejects it','nova-api of RegionOne, before scheduling'],['Hosts left','none: HTTP 400, the requested availability zone is not available'],['What proves it','openstack --os-region-name RegionOne availability zone list']],t:'az3 exists only in RegionTwo. The client sent the request to the RegionOne endpoint, so nova-api rejects the zone name. Select the region first, then the zone.'}
+];
+choose('zonePick',0,i=>{const z=ZV[i];$('zoneView').innerHTML=zonesSVG({id:'zv',focus:z.f,ok:z.ok});$('zoneFields').innerHTML=z.r?fields(z.r):'';$('zoneSummary').textContent=z.t});
 choose('cellPick',0,i=>{
   const two=i>0,m=cellsModel(two);
   const focus=i===2?['napi','sch','sc','c0','amq','apidb','plc','note','cc1','db1','mq1','compute01','compute02']:null;

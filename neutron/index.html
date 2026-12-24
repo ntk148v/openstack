@@ -849,6 +849,14 @@ tcpdump -eni tapA arp                   <span># the reply arrives without a tunn
 <tr><td>Security group</td><td>An additive set of allow rules applied at eligible ports. Unmatched protected traffic is normally denied, subject to implicit system rules.</td><td>Review all groups on both ends. Inspect direction, protocol, remote member or prefix, and address family.</td></tr>
 <tr><td>Extension</td><td>An optional API capability, such as trunks or QoS, supplied through a plug-in or driver.</td><td>Confirm API exposure, driver support and actual enforcement at the selected attachment.</td></tr>
 </table></div>
+<h3>Where does a network actually exist?</h3>
+<p>A network is one object in the API, but it has no single place on the hosts. It exists inside br-int on each host that has a port on it. The tunnels join those copies.</p>
+<figure class="diagram"><div class="letter">Choose a view or a case: which hosts hold which network?</div>
+<div class="chips" id="nwPick"><button aria-pressed="true">Networks and subnets</button><button aria-pressed="false">Ports</button><button aria-pressed="false">Router</button><button aria-pressed="false">VM A to VM C</button><button aria-pressed="false">New LAN 2 port on compute 01</button><button aria-pressed="false">DHCP for LAN 2</button></div>
+<div class="mapwide"><div id="nwView" aria-live="polite"></div></div>
+<div id="nwFields"></div>
+<p id="nwSummary" class="interpret" aria-live="polite"></p>
+<figcaption>Original drawing. ML2/OVS without DVR, the first deployment of the packet explorer. DHCP is enabled on both subnets, with one DHCP agent on the network node. Solid boxes contain. A coloured line inside br-int is a network that exists on that host. With OVN, the network node is a gateway chassis, and ovn-controller on each host answers DHCP locally.</figcaption></figure>
 <h3>Service and component hierarchy</h3>
 <figure class="arch">
 <div class="layer">
@@ -2379,4 +2387,59 @@ $('termSearch').oninput=()=>{
  all('#definitions details').forEach(el=>{let found=el.textContent.toLowerCase().includes(q);el.hidden=!found;el.open=!!q&&found;if(found)n++});
  $('matches').textContent=n+' matching terms';
 };$('termSearch').oninput();
+
+/* ---- 01.8 where does a network exist? A containment picture: hosts contain br-int, br-int contains one local network per attached network ---- */
+function netWhereSVG(o={}){
+  const id=o.id||'nw',m=o.mode||'nets',INK='#1b2430',MUT='#56606c',ACC='#a0186a',
+    C={lan1:'#2563eb',lan2:'#0d8a5a',vlan:'#d6336c',ext:'#7c3aed',tun:'#b06a00'},Y={lan1:224,lan2:252,vlan:280,ext:308},NM={lan1:'LAN 1',lan2:'LAN 2',vlan:'VLAN 120',ext:'external'};
+  const H=[{k:'c1',x:20,name:'compute 01',tep:'192.0.2.11'},{k:'nn',x:345,name:'network node',tep:'192.0.2.20'},{k:'c2',x:670,name:'compute 02',tep:'192.0.2.12'}],W=310;
+  const BANDS={c1:['lan1','vlan'].concat(m==='newport'?['lan2']:[]),nn:['lan1','lan2','ext'],c2:['lan1','lan2']};
+  const PATH={ac:['vmA','p-A','b-c1-lan1','i-c1','t-c1','ovl','t-nn','i-nn','b-nn-lan1','p-qr1','qr','p-qr2','b-nn-lan2','t-c2','i-c2','b-c2-lan2','p-C','vmC'],
+    newport:['vmN','p-N','b-c1-lan2','i-c1','t-c1','ovl','t-nn','t-c2','i-nn','i-c2','b-nn-lan2','b-c2-lan2'],
+    dhcp2:['vmC','p-C','b-c2-lan2','i-c2','t-c2','ovl','t-nn','i-nn','b-nn-lan2','p-d2','d2']};
+  const HI={nets:['b-c1-lan1','b-c1-vlan','b-nn-lan1','b-nn-lan2','b-nn-ext','b-c2-lan1','b-c2-lan2','i-c1','i-nn','i-c2'],
+    ports:['vmA','vmP','vmB','vmC','qr','d1','d2','p-A','p-P','p-B','p-C','p-qr1','p-qr2','p-qg','p-d1','p-d2'],
+    router:['qr','p-qr1','p-qr2','p-qg','b-nn-lan1','b-nn-lan2','b-nn-ext','i-nn','x-nn','phy'],...PATH}[m];
+  const hot=k=>PATH[m]&&PATH[m].includes(k);
+  const t=(x,y,s,sz=15,fill=INK,a='')=>'<text x="'+x+'" y="'+y+'"'+a+' style="fill:'+fill+';font-size:'+sz+'px">'+s+'</text>';
+  const B=' font-weight="600"',E=' text-anchor="end"',MID=' text-anchor="middle"';
+  const g=(k,inner)=>'<g data-k="'+k+'"'+(HI&&!HI.includes(k)?' opacity="0.3"':'')+'>'+inner+'</g>',LBL=[];
+  const box=(k,x,y,w,h,title,lines,dash)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+(dash?'none':'#fbfcfd')+'" stroke="'+(hot(k)?ACC:INK)+'" stroke-width="'+(hot(k)?3:1.5)+'"'+(dash?' stroke-dasharray="6 4"':'')+'/>'
+    +'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="22" fill="'+(dash?'#c3cad2':INK)+'"/>'+t(x+8,y+16,title,15,dash?INK:'#eef1f4',B)+lines.map((l,i)=>t(x+8,y+40+i*18,l,13)).join('');
+  const port=(k,x,net,label)=>g(k,'<line x1="'+x+'" y1="135" x2="'+x+'" y2="'+Y[net]+'" stroke="'+C[net]+'" stroke-width="2"'+(k==='p-N'?' stroke-dasharray="5 3"':'')+'/><circle cx="'+x+'" cy="'+Y[net]+'" r="4" fill="'+C[net]+'"/><rect x="'+(x-5)+'" y="125" width="10" height="10" fill="'+C[net]+'"/>'+t(x+5,178,label,12,C[net],B));
+  let s='<svg xmlns="http://www.w3.org/2000/svg" class="topo netwhere" viewBox="0 0 1000 580" role="img" aria-labelledby="'+id+'-t '+id+'-d"><title id="'+id+'-t">Where each network exists</title><desc id="'+id+'-d">ML2/OVS without DVR. Three hosts each contain br-int, br-tun and br-ex. compute 01 runs VM A on LAN 1 and VM P on VLAN 120, so its br-int holds LAN 1 and VLAN 120 only. compute 02 runs VM B on LAN 1 and VM C on LAN 2, so its br-int holds LAN 1 and LAN 2. The network node runs qrouter-R with ports qr-1 on LAN 1, qr-2 on LAN 2 and qg on the external network, and one qdhcp namespace for each LAN. VXLAN tunnels between the tunnel endpoints 192.0.2.11, 192.0.2.20 and 192.0.2.12 join the copies of LAN 1 and LAN 2. VLAN 120 and the external network leave through br-ex on physnet1.</desc>';
+  for(const h of H){const x=h.x;
+    s+='<rect x="'+x+'" y="20" width="'+W+'" height="400" fill="none" stroke="'+INK+'" stroke-width="2"/>'+t(x+12,44,h.name,17,INK,B)+t(x+W-12,44,'TEP '+h.tep,13,MUT,E);
+    s+=g('i-'+h.k,'<rect x="'+(x+12)+'" y="196" width="'+(W-24)+'" height="128" fill="#eef1f4" stroke="'+(hot('i-'+h.k)?ACC:INK)+'" stroke-width="'+(hot('i-'+h.k)?2.5:1.5)+'"/>'+t(x+20,213,'br-int',14,INK,B));
+    for(const n of BANDS[h.k]){s+=g('b-'+h.k+'-'+n,'<line x1="'+(x+24)+'" y1="'+Y[n]+'" x2="'+(x+W-24)+'" y2="'+Y[n]+'" stroke="'+C[n]+'" stroke-width="5"'+(m==='newport'&&h.k==='c1'&&n==='lan2'?' stroke-dasharray="10 5"':'')+'/>');LBL.push(g('b-'+h.k+'-'+n,t(x+W-26,Y[n]-6,NM[n],12,C[n],E+B+' paint-order="stroke" stroke="#eef1f4" stroke-width="5"')))}
+    s+=g('t-'+h.k,'<line x1="'+(x+80)+'" y1="324" x2="'+(x+80)+'" y2="344" stroke="'+INK+'" stroke-width="1.5"/><rect x="'+(x+14)+'" y="344" width="132" height="32" fill="#fbfcfd" stroke="'+(hot('t-'+h.k)?ACC:INK)+'" stroke-width="'+(hot('t-'+h.k)?2.5:1.5)+'"/>'+t(x+80,365,'br-tun · VXLAN',14,INK,MID)+'<line x1="'+(x+80)+'" y1="376" x2="'+(x+80)+'" y2="470" stroke="'+C.tun+'" stroke-width="2"/><circle cx="'+(x+80)+'" cy="470" r="4" fill="'+C.tun+'"/>');
+    s+=g('x-'+h.k,'<line x1="'+(x+W-80)+'" y1="324" x2="'+(x+W-80)+'" y2="344" stroke="'+INK+'" stroke-width="1.5"/><rect x="'+(x+W-146)+'" y="344" width="132" height="32" fill="#fbfcfd" stroke="'+INK+'" stroke-width="1.5"/>'+t(x+W-80,365,'br-ex · physnet1',14,INK,MID)+'<line x1="'+(x+W-80)+'" y1="376" x2="'+(x+W-80)+'" y2="500" stroke="'+C.ext+'" stroke-width="2"/><circle cx="'+(x+W-80)+'" cy="500" r="4" fill="'+C.ext+'"/>');
+  }
+  /* workloads: VMs, the router and the DHCP namespaces */
+  s+=g('vmA',box('vmA',32,60,92,70,'VM A',['10.10.1.11']))+port('p-A',78,'lan1','tapA');
+  s+=g('vmP',box('vmP',130,60,92,70,'VM P',['10.120.0.11']))+port('p-P',176,'vlan','tapP');
+  if(m==='newport')s+=g('vmN',box('vmN',228,60,92,70,'new VM',['LAN 2'],true))+port('p-N',274,'lan2','new tap');
+  s+=g('vmB',box('vmB',682,60,92,70,'VM B',['10.10.1.22']))+port('p-B',728,'lan1','tapB');
+  s+=g('vmC',box('vmC',780,60,92,70,'VM C',['10.10.2.33']))+port('p-C',826,'lan2','tapC');
+  s+=g('qr',box('qr',357,60,170,70,'qrouter-R',['router R · route, NAT','qg 203.0.113.2']))+port('p-qr1',380,'lan1','qr-1 .1')+port('p-qr2',434,'lan2','qr-2 .1')+port('p-qg',488,'ext','qg');
+  s+=g('d1',box('d1',533,60,56,70,'qdhcp',['LAN 1']))+port('p-d1',561,'lan1','tap');
+  s+=g('d2',box('d2',593,60,56,70,'qdhcp',['LAN 2']))+port('p-d2',621,'lan2','tap');
+  s+=LBL.join('');
+  /* the wires between hosts */
+  s+=g('ovl','<line x1="100" y1="470" x2="770" y2="470" stroke="'+C.tun+'" stroke-width="4"/>'+t(785,474,'VXLAN tunnels on eth1',13,C.tun,B));
+  s+=g('phy','<line x1="250" y1="500" x2="920" y2="500" stroke="'+C.ext+'" stroke-width="4"/>'+t(240,504,'physnet1 on eth2',13,C.ext,E+B));
+  /* legend */
+  s+=t(20,552,'Solid box: contains',13)+'<line x1="160" y1="548" x2="200" y2="548" stroke="'+C.lan1+'" stroke-width="5"/>'+t(206,552,'a network inside br-int: it exists on this host',13)
+    +'<rect x="560" y="542" width="10" height="10" fill="'+C.lan1+'"/>'+t(576,552,'a Neutron port, plugged into br-int',13);
+  return s+'</svg>';
+}
+const NWV=[
+ {m:'nets',t:'A network exists on a host only when the host has a port on it. br-int on compute 01 holds LAN 1 and VLAN 120. br-int on compute 02 holds LAN 1 and LAN 2. The network node holds both LANs and the external network, because the router and the DHCP namespaces have ports there. The OVS agent gives each network a local VLAN tag inside br-int.'},
+ {m:'ports',t:'Every attachment is a Neutron port: the tap device of each VM, qr-1 and qr-2 of the router (network:router_interface), qg (network:router_gateway) and one tap per DHCP namespace (network:dhcp). The binding host of each port decides on which host its network must exist.'},
+ {m:'router',t:'Without DVR, router R exists only on the network node. qr-1 and qr-2 put both LANs on the network node, and qg connects it to the external network through br-ex. With DVR, each compute host with a port on a routed network gets its own copy of qrouter-R.'},
+ {m:'ac',r:[['What decides','router R in qrouter-R on the network node (no DVR)'],['Hosts that carry the packet','compute 01 → network node → compute 02'],['Tunnels','two VXLAN legs: LAN 1 from 192.0.2.11 to .20, then LAN 2 from .20 to 192.0.2.12'],['What proves it','tcpdump -ni eth1 udp port 4789 on the network node']],t:'VM A and VM C are on different networks, so the packet goes to router R first. Without DVR, router R is on the network node, so the packet crosses the overlay twice, even if both VMs were on the same host.'},
+ {m:'newport',r:[['What decides','the OVS agent on compute 01, when the port binds to compute 01'],['Result','LAN 2 now exists on compute 01: a local VLAN tag in br-int and flows for its VXLAN ID in br-tun'],['Peers','with L2 population, compute 02 and the network node add compute 01 to the flood list of LAN 2'],['What proves it','ovs-vsctl --columns=name,tag list Port (on compute 01)']],t:'Before the port, compute 01 had no LAN 2. Binding the first LAN 2 port on compute 01 makes the agent create the network there. When the last LAN 2 port leaves compute 01, the network disappears from the host again.'},
+ {m:'dhcp2',r:[['What decides','dnsmasq in the qdhcp namespace of LAN 2 on the network node'],['Path of the DISCOVER','tapC → br-int → br-tun on compute 02 → VXLAN → network node → qdhcp tap'],['Result','the OFFER returns on the same path and VM C gets 10.10.2.33'],['What proves it','openstack network agent list --network lan-2']],t:'The DHCP server for LAN 2 runs on the DHCP agent host, not next to VM C. If the overlay between compute 02 and the network node fails, VM C gets no address, even though its own host is healthy.'}
+];
+choose('nwPick',0,i=>{const z=NWV[i];$('nwView').innerHTML=netWhereSVG({id:'nw',mode:z.m});$('nwFields').innerHTML=z.r?fields(z.r):'';$('nwSummary').textContent=z.t});
 </script></body></html>
