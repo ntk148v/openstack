@@ -619,6 +619,12 @@ button[data-case] { margin: var(--space-xs) var(--space-2xs) 0 0; background: va
 <div class="chips" id="objPick"><button aria-pressed="true">Load balancer</button><button aria-pressed="false">Listener</button><button aria-pressed="false">Pool</button><button aria-pressed="false">Member</button><button aria-pressed="false">Health monitor</button><button aria-pressed="false">L7 policy</button><button aria-pressed="false">L7 rule</button></div>
 <div aria-live="polite" id="objView"></div>
 <figcaption>The lab tree: lb-web has listener-http (HTTP 80) and listener-https (TERMINATED_HTTPS 443). Both use pool-web with ROUND_ROBIN, the members VM A and VM C, and the health monitor hm-web.</figcaption></figure>
+<figure class="diagram"><div class="letter">What is inside lb-web, and where does each part run?</div>
+<div class="chips" id="lbtPick"><button aria-pressed="true">Objects</button><button aria-pressed="false">Where they run</button><button aria-pressed="false">Statuses</button><button aria-pressed="false">vm-c fails its health check</button><button aria-pressed="false">GET /static/app.css</button><button aria-pressed="false">ACTIVE_STANDBY</button></div>
+<div class="mapwide"><div id="lbtView" aria-live="polite"></div></div>
+<div id="lbtFields"></div>
+<p id="lbtSummary" class="interpret" aria-live="polite"></p>
+<figcaption>Original drawing. The top half is the object tree that octavia-api stores. Solid boxes contain. Dashed arrows refer: a listener names its default pool, an L7 policy names its redirect pool, a member names an address. The bottom half is where the objects run with the amphora provider: Nova servers and Neutron ports on the lab networks. The statuses are illustrative values.</figcaption></figure>
 <h3>Provisioning status and operating status</h3>
 <p>The <strong>provisioning status</strong> tells whether the control plane applied the last change: ACTIVE, PENDING_CREATE, PENDING_UPDATE, PENDING_DELETE, ERROR or DELETED. The <strong>operating status</strong> tells whether the object carries traffic: ONLINE, DRAINING, OFFLINE, DEGRADED, ERROR or NO_MONITOR. The two are independent. A load balancer can be ERROR and ONLINE: its last update failed, and it still forwards traffic with the previous configuration.</p>
 <div class="tbl"><table>
@@ -1855,15 +1861,63 @@ const OSEQ={
   ]
 };
 
+/* 01.3 What is inside lb-web? A containment picture: the object tree on top, the hosts and networks below.
+   o.mode: 'objects' | 'run' | 'status' | 'fail' | 'l7' | 'as'. */
+function lbTreeSVG(o={}){
+  const id=o.id||'lbt',m=o.mode||'objects',as=m==='as',INK='#1b2430',MUT='#56606c',ACC='#a0186a',RED='#c0262d',AMB='#b06a00',GRN='#0d8a5a',
+    C={mgmt:'#475569',lan1:'#2563eb',lan2:'#0d8a5a'},Y={mgmt:352,lan1:382,lan2:412};
+  const HI={objects:['lb','lh','lhs','l7','pw','hm','ma','mc','ps','ref'],run:['bands','c1','c2','amp1','vma','vmc','links','ma','mc'],status:null,
+    fail:['lb','lh','lhs','pw','hm','ma','mc','amp1','vmc','c1','c2','bands','links'],l7:['lb','lh','l7','ps','ref7','amp1','c1','bands'],as:['lb','bands','c1','c2','amp1','amp2']}[m];
+  const MARK={fail:{mc:RED,vmc:RED},l7:{l7:ACC,ps:ACC},as:{amp1:ACC,amp2:ACC}}[m]||{};
+  const TAG=m==='status'?{lb:['ACTIVE · ONLINE',GRN],lh:['ACTIVE · ONLINE',GRN],lhs:['ACTIVE · ONLINE',GRN],pw:['ACTIVE · ONLINE',GRN],ma:['ACTIVE · ONLINE',GRN],mc:['ACTIVE · ONLINE',GRN]}
+    :m==='fail'?{lb:['ACTIVE · DEGRADED',AMB],lh:['ACTIVE · DEGRADED',AMB],lhs:['ACTIVE · DEGRADED',AMB],pw:['ACTIVE · DEGRADED',AMB],ma:['ACTIVE · ONLINE',GRN],mc:['ACTIVE · ERROR',RED]}:{};
+  const t=(x,y,s,sz=15,fill=INK,a='')=>'<text x="'+x+'" y="'+y+'"'+a+' style="fill:'+fill+';font-size:'+sz+'px">'+s+'</text>';
+  const B='font-weight="600"',E=' text-anchor="end"';
+  const g=(k,inner)=>'<g data-k="'+k+'"'+(HI&&!HI.includes(k)?' opacity="0.3"':'')+'>'+inner+'</g>';
+  const box=(k,x,y,w,h,fill='none',dash='')=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+fill+'" stroke="'+(MARK[k]||INK)+'" stroke-width="'+(MARK[k]?3:1.5)+'"'+(dash?' stroke-dasharray="'+dash+'"':'')+'/>';
+  const tag=(k,x,y)=>TAG[k]?t(x,y,TAG[k][0],13,TAG[k][1],E+' '+B):'';
+  const ref=(pts,label,lx,ly)=>'<path d="M'+pts.map(p=>p.join(',')).join(' L')+'" fill="none" stroke="'+MUT+'" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#'+id+'-a)"/>'+(label?t(lx,ly,label,12,MUT):'');
+  const port=(x,top,net,label)=>'<line x1="'+x+'" y1="'+(top-5)+'" x2="'+x+'" y2="'+Y[net]+'" stroke="'+C[net]+'" stroke-width="2"/><circle cx="'+x+'" cy="'+Y[net]+'" r="4" fill="'+C[net]+'"/><rect x="'+(x-5)+'" y="'+(top-5)+'" width="10" height="10" fill="'+C[net]+'"/>'+t(x+6,436,label,12,C[net]);
+  const vm=(k,x,y,w,title,lines,fill='#fbfcfd',dash='')=>box(k,x,y,w,100,fill,dash)+'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="24" fill="'+(dash?'#c3cad2':INK)+'"/>'+t(x+10,y+17,title,15,dash?INK:'#eef1f4','  '+B)+lines.map((l,i)=>t(x+10,y+46+i*20,l,13,INK)).join('');
+  let s='<svg xmlns="http://www.w3.org/2000/svg" class="topo lbtree" viewBox="0 0 1000 660" role="img" aria-labelledby="'+id+'-t '+id+'-d"><title id="'+id+'-t">What is inside lb-web</title><desc id="'+id+'-d">The load balancer lb-web, VIP 10.10.1.100, provider amphora, contains two listeners and two pools. listener-http, HTTP port 80, holds the L7 policy static that sends paths that start with /static to pool-static. listener-https, TERMINATED_HTTPS port 443, uses a certificate from Barbican. Both listeners use pool-web as the default pool. pool-web holds the health monitor hm-web and the members vm-a 10.10.1.11 and vm-c 10.10.2.33, port 80. Below, three networks: lb-mgmt-net 172.31.0.0/24, LAN 1 10.10.1.0/24 and LAN 2 10.10.2.0/24. amphora-1 runs on compute01 with ports on all three networks; the VIP is an allowed address pair on its LAN 1 port. VM A runs on compute01 on LAN 1. VM C runs on compute02 on LAN 2. amphora-2 runs on compute02 only in ACTIVE_STANDBY.</desc>';
+  s+='<defs><marker id="'+id+'-a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="'+MUT+'"/></marker></defs>';
+  /* the object tree */
+  s+=g('lb',box('lb',20,14,960,296)+t(36,42,'lb-web',20,INK,' '+B)+t(110,42,'VIP 10.10.1.100 · provider amphora · topology '+(as?'ACTIVE_STANDBY':'SINGLE'),14,MUT)+tag('lb',964,42));
+  s+=g('lh',box('lh',40,60,300,150)+t(56,84,'listener-http',16,INK,' '+B)+t(56,104,'HTTP · port 80',13,MUT)+tag('lh',330,84));
+  s+=g('l7',box('l7',56,118,268,80,'#fbfcfd')+t(68,140,'L7 policy static',15,INK,' '+B)+t(68,160,'rule: PATH STARTS_WITH /static',13)+t(68,180,'action: REDIRECT_TO_POOL',13));
+  s+=g('lhs',box('lhs',40,222,300,78)+t(56,246,'listener-https',16,INK,' '+B)+t(56,266,'TERMINATED_HTTPS · port 443',13,MUT)+t(56,286,'certificate from Barbican',13,MUT)+tag('lhs',330,246));
+  s+=g('pw',box('pw',420,60,380,240)+t(436,84,'pool-web',16,INK,' '+B)+t(436,104,'ROUND_ROBIN · HTTP',13,MUT)+tag('pw',790,84));
+  s+=g('hm',box('hm',436,114,348,44,'#fbfcfd')+t(448,133,'health monitor hm-web',14,INK,' '+B)+t(448,151,'HTTP · delay 5 s · timeout 3 s · max retries 3',12,MUT));
+  s+=g('ma',box('ma',436,168,348,56,'#fbfcfd')+t(448,190,'member vm-a',15,INK,' '+B)+t(448,212,'10.10.1.11 : 80 · subnet of LAN 1',13)+tag('ma',774,190));
+  s+=g('mc',box('mc',436,234,348,56,'#fbfcfd')+t(448,256,'member vm-c',15,INK,' '+B)+t(448,278,'10.10.2.33 : 80 · subnet of LAN 2',13)+tag('mc',774,256));
+  s+=g('ps',box('ps',820,60,145,240)+t(834,84,'pool-static',16,INK,' '+B)+t(834,108,'its members are',12,MUT)+t(834,124,'not in this figure',12,MUT));
+  s+=g('ref',ref([[340,96],[418,96]],'default pool',346,90)+ref([[340,262],[418,262]],'default pool',346,256));
+  s+=g('ref7',ref([[324,150],[356,150],[356,52],[892,52],[892,58]],'redirect',600,48));
+  /* networks and hosts */
+  s+=g('bands',[['mgmt','lb-mgmt-net · 172.31.0.0/24'],['lan1','LAN 1 · 10.10.1.0/24'],['lan2','LAN 2 · 10.10.2.0/24']].map(([n,l])=>'<line x1="20" y1="'+Y[n]+'" x2="980" y2="'+Y[n]+'" stroke="'+C[n]+'" stroke-width="5"/>'+t(976,Y[n]-7,l,13,C[n],E+' '+B)).join(''));
+  s+=g('c1','<rect x="20" y="446" width="470" height="164" fill="none" stroke="'+INK+'" stroke-width="2"/>'+t(476,600,'compute01',16,INK,E+' '+B));
+  s+=g('c2','<rect x="510" y="446" width="470" height="164" fill="none" stroke="'+INK+'" stroke-width="2"/>'+t(966,600,'compute02',16,INK,E+' '+B));
+  s+=g('amp1',vm('amp1',40,478,250,'amphora-1',as?['HAProxy · keepalived MASTER','holds the VIP 10.10.1.100']:['HAProxy · STANDALONE','topology SINGLE'])+port(60,478,'mgmt','.107')+port(100,478,'lan2','.104')+port(140,478,'lan1','.104 + VIP .100'));
+  s+=g('amp2',as?vm('amp2',530,478,250,'amphora-2',['HAProxy · keepalived BACKUP','takes the VIP on failure'])+port(550,478,'mgmt','.145')+port(590,478,'lan2','.105')+port(630,478,'lan1','.105 + VIP .100')
+    :'<g opacity="0.45">'+vm('amp2',530,478,250,'amphora-2',['exists only with','ACTIVE_STANDBY'],'none','6 4')+'</g>');
+  s+=g('vma',vm('vma',320,478,150,'VM A',['web server :80','10.10.1.11'])+port(345,478,'lan1','.11'));
+  s+=g('vmc',vm('vmc',830,478,140,'VM C',m==='fail'?['HTTP check','fails']:['web server :80','10.10.2.33'])+port(900,478,'lan2','.33'));
+  s+=g('links',ref([[436,196],[405,196],[405,474]])+ref([[784,262],[810,262],[810,530],[826,530]]));
+  /* legend */
+  s+=t(20,646,'Solid box: contains',13,INK)+'<line x1="170" y1="642" x2="210" y2="642" stroke="'+MUT+'" stroke-width="1.5" stroke-dasharray="6 4"/>'+t(216,646,'refers to: default pool, redirect, member address',13,INK)+'<rect x="560" y="636" width="10" height="10" fill="'+C.lan1+'"/>'+t(576,646,'Neutron port, with its fixed IP on the network above',13,INK);
+  return s+'</svg>';
+}
+
 /* standalone SVG exports (tools/export-svg.mjs) */
 const FIGURES=[
+  {file:'octavia-inside-lb-web.svg',svg:()=>lbTreeSVG({id:'lbx'})},
   {file:'octavia-architecture.svg',model:()=>octModel('as'),opts:{id:'oa'}},
   {file:'create-single.svg',model:()=>octModel('single'),opts:{id:'oc',route:octWalk('single','create').hops,animate:false}},
   {file:'request-amphora.svg',model:()=>octModel('as'),opts:{id:'or',route:octWalk('as','request').hops,animate:false}},
   {file:'request-ovn.svg',model:()=>octModel('ovn'),opts:{id:'ov',route:octWalk('ovn','request').hops,animate:false}},
   {file:'failover-active-standby.svg',model:()=>octModel('as'),opts:{id:'of',route:octWalk('as','failover').hops,animate:false}}
 ];
-if(typeof module!=='undefined')module.exports={OLAB,OVAR,octModel,OFOCUS,OSTATE,OSC,octFaults,octWalk,OSEQ,FIGURES};
+if(typeof module!=='undefined')module.exports={OLAB,OVAR,octModel,OFOCUS,OSTATE,OSC,octFaults,octWalk,OSEQ,lbTreeSVG,FIGURES};
 
 </script>
 <script id="guide-js">
@@ -2044,6 +2098,16 @@ const OBJ=[
  ['L7 policy',[['Example','static: REDIRECT_TO_POOL pool-static, position 1'],['Holds','Action, position, redirect pool or URL'],['Parent','A listener'],['Create','openstack loadbalancer l7policy create --action REDIRECT_TO_POOL --redirect-pool pool-static listener-http'],['Status','Both']]],
  ['L7 rule',[['Example','PATH STARTS_WITH /static'],['Holds','Type, compare type, value, key, invert'],['Parent','An L7 policy'],['Create','openstack loadbalancer l7rule create --type PATH --compare-type STARTS_WITH --value /static static'],['Status','Both']]]];
 const TREE=['Load balancer','Listener','Pool','Member'];
+/* ---- 01.3 what is inside lb-web ---- */
+const LBT=[
+ {m:'objects',t:'lb-web contains two listeners and two pools. Each listener names a default pool. The L7 policy static belongs to listener-http and names pool-static. pool-web contains the health monitor and the two members. A member is a record with an address and a port, not a server.'},
+ {m:'run',t:'With the amphora provider, the objects run as HAProxy configuration inside amphora-1, a Nova server on compute01. amphora-1 has a port on lb-mgmt-net for the controllers, a port on LAN 1 that carries the VIP, and a port on LAN 2 to reach vm-c. Octavia does not touch VM A or VM C: it only sends traffic to their addresses.'},
+ {m:'status',t:'Each object has a provisioning status, set by the control plane, and an operating status, set from the health checks and the HAProxy statistics. In the normal state, every object is ACTIVE and ONLINE.'},
+ {m:'fail',r:[['What decides','hm-web: HAProxy in amphora-1 sends HTTP checks from 10.10.2.104 to 10.10.2.33:80'],['Result','member vm-c ERROR; pool-web, both listeners and lb-web DEGRADED; provisioning stays ACTIVE'],['Traffic','HAProxy sends every new connection to vm-a'],['What proves it','openstack loadbalancer status show lb-web']],t:'One member in ERROR makes its parents DEGRADED. No change failed, so every provisioning status stays ACTIVE. The fault is on VM C or on the path from the amphora LAN 2 port to it, not in Octavia.'},
+ {m:'l7',r:[['What decides','The L7 rule of policy static on listener-http: PATH STARTS_WITH /static'],['Result','HAProxy in amphora-1 sends the request to pool-static, not to the default pool pool-web'],['Where it runs','In the HAProxy configuration inside amphora-1'],['What proves it','openstack loadbalancer l7rule list static']],t:'An L7 policy belongs to one listener. It sends matching requests to another pool of the same load balancer. A request to listener-https does not see this policy.'},
+ {m:'as',r:[['What decides','keepalived (VRRP) between the two amphorae on LAN 1'],['Result','amphora-1 is MASTER and answers for 10.10.1.100. amphora-2 is BACKUP on compute02'],['How the VIP moves','The VIP is an allowed address pair on the LAN 1 port of both amphorae, so either one can use it'],['What proves it','openstack loadbalancer amphora list --loadbalancer lb-web']],t:'ACTIVE_STANDBY adds a second amphora on another host. Both amphorae have the same configuration. Only the MASTER answers for the VIP. If compute01 fails, amphora-2 takes the VIP without a new Nova server.'}
+];
+choose('lbtPick',0,i=>{const z=LBT[i];$('lbtView').innerHTML=lbTreeSVG({id:'lbt',mode:z.m});$('lbtFields').innerHTML=z.r?fields(z.r):'';$('lbtSummary').textContent=z.t});
 choose('objPick',0,i=>{const o=OBJ[i];const chain=i>=5?['Load balancer','Listener','L7 policy','L7 rule']:i===4?['Load balancer','Listener','Pool','Health monitor']:TREE;
   $('objView').innerHTML=flow(chain.map(n=>[n,n===o[0]?'selected':'',n===o[0]?'gold':'']))+fields(o[1].map(r=>[r[0],xesc(r[1])]))});
 /* 02.1 VIP */
