@@ -20,7 +20,10 @@ export async function open(url,{width=1280,height=900,mobile=false,reduced=false
   await send('Runtime.enable');await send('Page.enable');
   await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:mobile?2:1,mobile});
   if(reduced)await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
-  await send('Page.navigate',{url});await new Promise(r=>setTimeout(r,1200));
+  await send('Page.navigate',{url});
+  /* wait for the page itself: a fixed delay is too short on a busy computer */
+  for(let i=0;;i++){const r=await send('Runtime.evaluate',{expression:"location.href!=='about:blank'&&document.readyState==='complete'",returnByValue:true});if(r.result?.result?.value)break;if(i>300)throw new Error('page did not load: '+url);await new Promise(r=>setTimeout(r,100))}
+  await new Promise(r=>setTimeout(r,300));
   const api={errors,
     async eval(expr){const r=await send('Runtime.evaluate',{expression:expr,awaitPromise:true,returnByValue:true});if(r.result.exceptionDetails)throw new Error(r.result.exceptionDetails.exception?.description||'eval error');return r.result.result.value},
     async shot(file,sel){let clip;if(sel){const b=await api.eval(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});e.scrollIntoView({block:'start'});const r=e.getBoundingClientRect();return {x:r.x+scrollX,y:r.y+scrollY,width:r.width,height:r.height}})()`);await new Promise(r=>setTimeout(r,300));clip={...b,scale:1}}

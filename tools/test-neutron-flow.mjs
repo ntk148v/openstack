@@ -142,8 +142,8 @@ async function binding(ok){
   ok(!r.seq[0]&&r.seq[1]&&r.seq[2]>8&&r.back,'the sequence diagram stays available: '+r.seq);ok(p.errors.length===0,'no errors in the port figure: '+p.errors.join(' | '));await p.close();
 }
 export default async function testNeutronFlow(ok){
-  /* independent browsers, so they run together */
-  await Promise.all([player,reduced,phone,explorer,explorerPhone,compare,bridge,binding].map(f=>f(ok).catch(e=>ok(false,f.name+' threw: '+e.message))));
+  /* independent browsers, so they run together, at most four at a time */
+  for(const group of [[player,reduced,phone,compare],[explorer,explorerPhone,bridge,binding]])await Promise.all(group.map(f=>f(ok).catch(e=>ok(false,f.name+' threw: '+e.message))));
 }
 if(process.argv[1]&&process.argv[1].endsWith('test-neutron-flow.mjs')){
   let f=0,n=0;await testNeutronFlow((c,m)=>{if(c)n++;else{f++;console.log('FAIL',m)}});
