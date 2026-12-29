@@ -372,3 +372,6 @@ svg.fl .fl-x path { fill: none; stroke: var(--dg-node); stroke-width: 2; stroke-
 #bridgePanel { background: var(--color-paper-2); border-bottom: var(--rule-bar) solid var(--color-ink); padding-top: var(--space-md); }
 .bridgehead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); padding: 0 var(--space-lg) var(--space-sm); }
 #bridgeFoot { margin: 0; padding: var(--space-sm) var(--space-lg); }
+#bindAnim { margin-inline: calc(var(--space-lg) * -1); }
+#bindAnim .legend3 { padding: 0 var(--space-lg); }
+#bindStep { padding: var(--space-md) var(--space-lg) 0; margin: 0; min-height: 4.5em; max-width: 75ch; }

@@ -132,9 +132,18 @@ async function bridge(ok){
   ok(r.ovn[0]&&r.ovn[1]===5,'OVN numbers name their version');ok(r.close.join()==='true,true','Close returns the focus to the button');ok(r.none[0]&&/A → B and A → C/.test(r.none[1]),'other cases explain what is covered: '+r.none);
   ok(p.errors.length===0,'no errors in the bridge: '+p.errors.join(' | '));await p.close();
 }
+async function binding(ok){
+  const p=await open(url,{width:1280,height:900});
+  const r=await p.eval(`(()=>{const r={bad:[]},vis=e=>e.offsetParent!==null;r.start=[vis($('bindFlow')),vis($('bindView')),bindPlayer.t,bindPlayer.playing,$('bindSeq').checked];
+    for(const k of [0,1]){document.querySelectorAll('#bindPick button')[k].click();r['cap'+k]=$('bindCap').textContent.length;for(let i=0;i<12;i++){bindPlayer.seek(bindPlayer.flow.steps[i].t0+.5);if(!$('bindStep').textContent.includes(NFLOW.bind[k].msgs[i][2]))r.bad.push(k+'/'+i)}
+      const L=[...document.querySelectorAll('#bindFlow .fl-lab[data-of]')];L.forEach(e=>{const a=e.getBoundingClientRect(),c=document.querySelector('#bindFlow [data-comp="'+e.dataset.of+'"] rect').getBoundingClientRect();if(a.right>c.right||a.bottom>c.bottom)r.bad.push(e.textContent)})}
+    $('bindSeq').click();r.seq=[vis($('bindFlow')),vis($('bindView')),document.querySelectorAll('#bindView .sm').length];$('bindSeq').click();r.back=vis($('bindFlow'));return r})()`);
+  ok(r.start.join()==='true,false,0,false,false','the animation is the default, at rest: '+r.start);ok(r.bad.length===0&&r.cap0>50&&r.cap1>50,'the text follows the message: '+r.bad);
+  ok(!r.seq[0]&&r.seq[1]&&r.seq[2]>8&&r.back,'the sequence diagram stays available: '+r.seq);ok(p.errors.length===0,'no errors in the port figure: '+p.errors.join(' | '));await p.close();
+}
 export default async function testNeutronFlow(ok){
   /* independent browsers, so they run together */
-  await Promise.all([player,reduced,phone,explorer,explorerPhone,compare,bridge].map(f=>f(ok).catch(e=>ok(false,f.name+' threw: '+e.message))));
+  await Promise.all([player,reduced,phone,explorer,explorerPhone,compare,bridge,binding].map(f=>f(ok).catch(e=>ok(false,f.name+' threw: '+e.message))));
 }
 if(process.argv[1]&&process.argv[1].endsWith('test-neutron-flow.mjs')){
   let f=0,n=0;await testNeutronFlow((c,m)=>{if(c)n++;else{f++;console.log('FAIL',m)}});

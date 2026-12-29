@@ -157,6 +157,34 @@ const Flow=(()=>{
     return {scene:{w:900,h:TOP+rows.length*(H+GAP),heads:[[X-52,'Packet'],[156,'Table and what it matches'],[500,'What it does']],comps,frames:[],links,...m},dur,steps,phases,stop:null,stateAt};
   }
 
+  /* messages between components: each one appears at its sender, travels and is absorbed at its receiver.
+     Messages that can overlap run together, but never before the message that causes them. */
+  const KIND={api:'lan1',rpc:'ext',db:'lan2',local:'ctl'};
+  function fromMsgs({lanes,frames,phases:names,msgs}){
+    const m={...FULL,chip:156,label:36},W=176,H=72,GO=1,WAIT=.6,TOP=[40,234],X=c=>16+c*198,comps={},ids=lanes.map(l=>l[0]);
+    lanes.forEach(([id,label,sub,c,r])=>{comps[id]={x:X(c),y:TOP[r],w:W,h:H,label,sub,lane:[X(c)+W/2,TOP[r]+54],wide:false}});
+    const fr=frames.map(([label,a,b,r])=>({x:X(a)-8,y:TOP[r]-30,w:X(b)-X(a)+W+16,h:H+38,label})),MID=(TOP[0]+H+8+TOP[1]-30)/2;
+    const route=(a,z)=>{const A=comps[ids[a]],Z=comps[ids[z]],[x0,y0]=A.lane,[x1,y1]=Z.lane;return y0===y1&&Math.abs(x0-x1)<200||x0===x1?[[x0,y0],[x1,y1]]:clean([[x0,y0],[x0,MID],[x1,MID],[x1,y1]])};
+    const steps=[],paths=msgs.map(([a,z])=>a===z?null:route(a,z));let end=0,first=0;
+    msgs.forEach(([a,z,label,,par],i)=>{
+      if(!par||!msgs[i-1]||!msgs[i-1][4])first=i;
+      let t0=first===i?end:steps[i-1].t0+WAIT;
+      for(let j=first;j<i;j++)if(msgs[j][1]===a)t0=Math.max(t0,steps[j].arrive+WAIT);
+      const arrive=t0+(paths[i]?GO:0);steps.push({i,t0,arrive,t1:arrive+WORK,comp:ids[z],title:a===z?lanes[a][1]+': '+label:lanes[a][1]+' → '+lanes[z][1]+': '+label});end=Math.max(end,arrive+WORK)});
+    const dur=end,links=[],seen=new Set();
+    paths.forEach((p,i)=>{const k=[msgs[i][0],msgs[i][1]].sort().join();if(p&&!seen.has(k)){seen.add(k);links.push(p)}});
+    const phases=names.map(([name,f],j)=>{const l=(names[j+1]?names[j+1][1]:msgs.length)-1;return {name,first:f,last:l,t0:steps[f].t0,t1:names[j+1]?steps[l+1].t0:dur,reached:true}});
+    function stateAt(time){
+      const t=lim(time,0,dur),step=at(steps,t),objects=[],active=new Set(),rules={},trail=[];
+      steps.forEach((s,i)=>{const [a,z,,kind,,short]=msgs[i],net=KIND[kind];if(t<s.t0||t>s.t1)return;
+        if(t<s.arrive){const u=(t-s.t0)/GO,q=along(paths[i],ramp(t,s.t0,s.arrive));active.add(ids[a]);
+          objects.push({id:'m'+i,x:q.p[0],y:q.p[1],opacity:lim(Math.min(u,1-u)*8,0,1),bad:false,layers:[{id:'sum',text:short,net,k:1,hot:false}]});trail.push({pts:clean([...paths[i].slice(0,q.i+1),q.p]),net})}
+        else if(t<s.t1||t===dur){active.add(ids[z]);rules[ids[z]]=short}});
+      return {step,phase:phases.findIndex(p=>step>=p.first&&step<=p.last),objects,active:[...active],rules,trail};
+    }
+    return {scene:{w:X(3)+W+16,h:TOP[1]+H+18,comps,frames:fr,links,...m},dur,steps,phases,stop:null,stateAt};
+  }
+
   /* ---------- drawing ---------- */
   const col=n=>'var(--net-'+(['lan1','lan2','ext','tun','vlan','dvr','ctl'].includes(n)?n:'none')+')',n1=x=>+x.toFixed(2);
   const lab=(cls,x,y,text,of,anchor)=>'<text class="fl-lab '+cls+'" x="'+n1(x)+'" y="'+n1(y)+'"'+(of?' data-of="'+of+'"':'')+(anchor?' text-anchor="'+anchor+'"':'')+'>'+xesc(text)+'</text>';
@@ -242,5 +270,5 @@ const Flow=(()=>{
     document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
     return {load,seek,step:toStep,play,pause,get t(){return t},get dur(){return dur},get playing(){return playing},get flows(){return views.map(v=>v.flow)},get flow(){return views[0]&&views[0].flow}};
   }
-  return {CHIP:FULL.chip,scene,fromHops,fromTables,rest,size,svg,player};
+  return {CHIP:FULL.chip,scene,fromHops,fromTables,fromMsgs,rest,size,svg,player};
 })();

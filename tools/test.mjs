@@ -1,4 +1,4 @@
-// Browser test suite for index.html, neutron/index.html and the guides in tools/test-guides.mjs. Usage: node tools/test.mjs [neutron] [home] [guides]  (no name runs every part; needs google-chrome or $CHROME)
+// Browser test suite for index.html, neutron/index.html and the guides in tools/test-guides.mjs. Usage: node tools/test.mjs [neutron] [home] [guides] [flow]  (no name runs every part; needs google-chrome or $CHROME)
 import {open} from './cdp.mjs';import {resolve} from 'node:path';import {readFileSync} from 'node:fs';
 const url='file://'+resolve('neutron/index.html'),home='file://'+resolve('index.html');let fails=0,passes=0;
 const ok=(c,msg)=>{if(c)passes++;else{fails++;console.log('FAIL',msg)}};
@@ -73,7 +73,7 @@ const fig=await p.eval(`(()=>{const r={};document.querySelectorAll('#lgCases but
  document.querySelectorAll('#archPick button')[1].click();document.querySelectorAll('#phCases button')[3].click();r.ph=document.querySelectorAll('#physical [data-hop]').length;r.phs=$('phSummary').textContent;
  document.querySelector('#deployView button').click();r.dl=$('backend').value+'/'+$('scenario').value;
  document.querySelectorAll('#ctlPick button')[1].click();r.ctl=$('ctlView').textContent.includes('ovn-northd');
- r.fw=!!document.querySelector('#fwView svg');r.fp=document.querySelectorAll('#fpView .sm').length;r.bind=document.querySelectorAll('#bindView .sm').length;
+ r.fw=!!document.querySelector('#fwView svg');r.fp=document.querySelectorAll('#fpView .sm').length;$('bindSeq').click();r.bind=document.querySelectorAll('#bindView .sm').length;
  $('termSearch').value='geneve';$('termSearch').oninput();r.gl=$('matches').textContent;
  const q=document.querySelector('[data-q="0"][data-answer="1"]');q.click();r.quiz=q.className;
  document.querySelectorAll('#incPick button')[2].click();let b=document.querySelector('[data-inc="0"][data-opt="0"]');b.click();return r})()`);
@@ -108,5 +108,10 @@ ok(html.includes('href="../"'),'Neutron page links back to the home page');
 /* the other guide pages */
 if(part('guides')){
 const {testGuides}=await import('./test-guides.mjs');await testGuides(ok);
+}
+/* the moving figures; these files also run alone */
+if(part('flow')){
+const {testFlow}=await import('./test-flow.mjs');testFlow(ok);
+const {default:testNeutronFlow}=await import('./test-neutron-flow.mjs');await testNeutronFlow(ok);
 }
 console.log(`${passes} passed, ${fails} failed`);process.exit(fails?1:0);

@@ -82,6 +82,21 @@ export function testFlow(ok){
     let j=0,p=f.stateAt(0).objects[0];for(let t=0;t<f.dur;t+=1/60){const q=f.stateAt(t).objects[0];j=Math.max(j,Math.hypot(p.x-q.x,p.y-q.y));p=q}ok(j<=60,'no jump between tables '+tag);
     ok(f.steps.every(s=>f.stateAt(Flow.rest(f,s.i)).active[0]===s.comp),'the active table follows the clock '+tag)});
   ok(/VLAN 31/.test(JSON.stringify(T('ovs','route',4)))&&/VNI 5002/.test(JSON.stringify(T('ovs','route',8))),'rows use the values of the hop');
+  /* messages: from a port to installed flows */
+  ok(NFLOW.bind.length===2&&NFLOW.bind.every(b=>b.msgs.length===12),'two sequences of 12 messages');
+  for(const b of NFLOW.bind){const f=Flow.fromMsgs(b),C=f.scene.comps,ids=b.lanes.map(l=>l[0]),tag=b.title,M=b.msgs,seen=M.map(()=>[]);let two=0,mixed=0;
+    ok(f.steps.length===12&&f.steps.every((s,i)=>!i||s.t0>f.steps[i-1].t0)&&f.phases.length<=8&&f.phases[0].t0===0&&f.phases.at(-1).t1===f.dur,'one step for each message '+tag);
+    ok(b.msgs.every(m=>m[5]&&m[5].length<=23),'short labels '+tag);
+    const cs=Object.values(C);ok(!cs.some((x,i)=>cs.slice(i+1).some(y=>hit(x,y))),'boxes do not overlap '+tag);
+    for(let t=0;t<=f.dur;t+=1/60){const o=f.stateAt(t).objects;o.forEach(x=>seen[+x.id.slice(1)].push(x));if(o.length>1){two++;if(o.some(x=>!M[+x.id.slice(1)][4]))mixed++}}
+    ok(two>0&&mixed===0,'only messages that can overlap move together '+tag+': '+two+'/'+mixed);
+    M.forEach(([a,z],i)=>{const s=seen[i];if(a===z){ok(!s.length,'a local step does not travel');return}
+      const A=C[ids[a]].lane,Z=C[ids[z]].lane,near=(o,p)=>Math.hypot(o.x-p[0],o.y-p[1])<25;ok(near(s[0],A)&&near(s.at(-1),Z),'message '+i+' goes from its sender to its receiver '+tag);
+      ok(s.every((o,k)=>!k||Math.hypot(o.x-s[k-1].x,o.y-s[k-1].y)<=60),'message '+i+' does not jump')});
+    M.forEach((m,i)=>{if(!m[4]&&i)ok(f.steps[i].t0>=Math.max(...f.steps.slice(0,i).map(s=>s.t1))-.001,'message '+i+' waits for the ones before it');
+      for(let j=i-1;j>=0&&m[4]&&M[j][4];j--)if(M[j][1]===m[0])ok(f.steps[i].t0>=f.steps[j].arrive,'message '+i+' starts after its cause '+j)});
+    M.forEach((m,i)=>ok(f.stateAt(f.steps[i].t1-.01).active.includes(ids[m[1]]),'the receiver works on message '+i))}
+  {const f=Flow.fromMsgs(NFLOW.bind[0]);ok(f.steps[11].t0>=f.steps[10].arrive&&f.steps[10].t0<f.steps[9].t1,'compute 02 installs flows only after the l2population message')}
   let threw=false;try{Flow.fromHops(Flow.scene('ovs','remote'),[{n:'c9.x',h:{}}])}catch{threw=true}ok(threw,'an unknown node is an error');
 }
 if(process.argv[1]&&process.argv[1].endsWith('test-flow.mjs')){

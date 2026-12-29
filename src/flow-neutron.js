@@ -79,5 +79,42 @@ const NFLOW=(()=>{
       return out}
     return null;
   }
-  return {diff,tables};
+  /* ---------- from port pA to installed flows ----------
+     lanes: [id, name, note, column, row]; msgs: [from, to, label, kind, can overlap, short label for the moving message] */
+  const bind=[
+    {title:'ML2/OVS: port pA from binding to remote flows',
+     lanes:[['nova','nova-compute','os-vif, libvirt',0,1],['server','neutron-server','API, ML2',0,0],['db','MariaDB','desired state',1,0],['ovs1','OVS c1','br-int, br-tun',1,1],['agent1','OVS agent c1','',2,1],['agent2','OVS agent c2','',3,1]],
+     frames:[['Controller roles',0,1,0],['Compute 01',0,2,1],['Compute 02',3,3,1]],
+     phases:[['Bind',0],['Plug',3],['Program',5],['Report',7],['Tell other hosts',10]],
+     msgs:[
+      [0,1,'PUT port pA binding:host_id=compute01 (REST)','api',0,'PUT port, host_id'],
+      [1,2,'ML2 binds: openvswitch, VXLAN 5001, vif_type=ovs','db',0,'Bind: VXLAN 5001'],
+      [1,0,'200 OK · status DOWN','api',0,'200 OK, port DOWN'],
+      [0,3,'os-vif: tapA on br-int, iface-id=pA','local',1,'Plug tapA, iface-id=pA'],
+      [3,4,'OVSDB monitor: new port','local',1,'New port tapA'],
+      [4,1,'RPC get_devices_details_list(pA)','rpc',0,'Get details of pA'],
+      [4,3,'OpenFlow: local VLAN 17, SG, tunnel flows','local',0,'VLAN 17, SG, tunnel'],
+      [4,1,'RPC update_device_up(pA)','rpc',0,'pA is up'],
+      [1,2,'status ACTIVE','db',0,'Status ACTIVE'],
+      [1,0,'network-vif-plugged event (Nova API)','api',1,'network-vif-plugged'],
+      [1,5,'l2pop fdb_add: MAC A → 192.0.2.11 (fanout)','rpc',1,'MAC A → 192.0.2.11'],
+      [5,5,'br-tun unicast + ARP responder flows','local',1,'Add br-tun flows']]},
+    {title:'ML2/OVN: port pA from binding to remote flows',
+     lanes:[['nova','nova-compute','os-vif, libvirt',0,1],['server','neutron-server','API, ML2/OVN',0,0],['nb','OVN NB','what Neutron wants',1,0],['northd','ovn-northd','compiler',2,0],['sb','OVN SB','logical flows, bindings',3,0],['ctl1','ovn-controller c1','',2,1],['ovs1','OVS c1','br-int',1,1],['ctl2','ovn-controller c2','',3,1]],
+     frames:[['Controller roles',0,3,0],['Compute 01',0,2,1],['Compute 02',3,3,1]],
+     phases:[['Intent',0],['Compile',2],['Plug',4],['Claim',6],['Report',8],['Tell other hosts',11]],
+     msgs:[
+      [0,1,'PUT port pA binding:host_id=compute01','api',0,'PUT port, host_id'],
+      [1,2,'LSP pA: addresses, port_security, requested-chassis','db',0,'Add LSP pA'],
+      [2,3,'NB change','db',0,'NB change'],
+      [3,4,'Port_Binding pA key 2, logical flows','db',0,'Port_Binding, flows'],
+      [0,6,'os-vif: tapA on br-int, iface-id=pA','local',1,'Plug tapA, iface-id=pA'],
+      [6,5,'new interface with iface-id pA','local',1,'New interface pA'],
+      [5,4,'claim: Port_Binding.chassis = compute01','db',0,'chassis = compute01'],
+      [5,6,'OpenFlow for LS1 and pA','local',0,'Flows for LS1, pA'],
+      [5,4,'Port_Binding.up = true','db',0,'Port pA up'],
+      [4,1,'SB event: pA up → status ACTIVE','db',0,'pA up → ACTIVE'],
+      [1,0,'network-vif-plugged event','api',1,'network-vif-plugged'],
+      [4,7,'Port_Binding update: tunnel to compute 01','db',1,'pA is on compute 01']]}];
+  return {diff,tables,bind};
 })();

@@ -601,6 +601,9 @@ svg.fl .fl-x path { fill: none; stroke: var(--dg-node); stroke-width: 2; stroke-
 #bridgePanel { background: var(--color-paper-2); border-bottom: var(--rule-bar) solid var(--color-ink); padding-top: var(--space-md); }
 .bridgehead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); padding: 0 var(--space-lg) var(--space-sm); }
 #bridgeFoot { margin: 0; padding: var(--space-sm) var(--space-lg); }
+#bindAnim { margin-inline: calc(var(--space-lg) * -1); }
+#bindAnim .legend3 { padding: 0 var(--space-lg); }
+#bindStep { padding: var(--space-md) var(--space-lg) 0; margin: 0; min-height: 4.5em; max-width: 75ch; }
 </style></head>
 <body>
 <aside>
@@ -981,7 +984,9 @@ tcpdump -eni tapA arp                   <span># the reply arrives without a tunn
 </table></div>
 <h3>Follow pA through each backend</h3>
 <figure class="diagram"><div class="chips" id="bindPick"><button aria-pressed="true">ML2/OVS with agents</button><button aria-pressed="false"><abbr title="Modular Layer 2 with Open Virtual Network">ML2/OVN</abbr></button></div>
-<div class="mapwide"><div id="bindView"></div></div>
+<label class="check"><input type="checkbox" id="bindSeq">Show as a sequence diagram</label>
+<div id="bindAnim"><div id="bindFlow"></div><div class="legend3" aria-label="Legend"><span><i style="--c:var(--net-lan1)"></i>API (HTTPS)</span><span><i style="--c:var(--net-ext)"></i>RPC (RabbitMQ)</span><span><i style="--c:var(--net-lan2)"></i>Database</span><span><i style="--c:var(--net-ctl)"></i>Inside one host</span></div><p id="bindStep" aria-live="polite"></p></div>
+<div class="mapwide" hidden><div id="bindView"></div></div>
 <figcaption id="bindCap"></figcaption></figure>
 <p><strong>The key that joins the layers</strong> is the port UUID. os-vif writes it to <code>Interface.external_ids:iface-id</code> of tapA. The OVS agent uses it to ask neutron-server for the port details. ovn-controller uses it to find the <code>Port_Binding</code> with the same <code>logical_port</code> and claims it for this chassis. When the UUID on the interface and the UUID in the database differ, the guest has a link but no forwarding.</p>
 <h3>Relate OVN keys to a tunnel capture</h3>
@@ -1227,7 +1232,7 @@ tcpdump -ni eth1 -vv udp port 6081   <span># VNI 7 · option 0x0102/0x80 = in-po
 <tr><td>Provider VLAN 120</td><td>10.120.0.11 and .77</td><td>P is a VM. H is a physical machine on an access port.</td></tr>
 <tr><td>Local VLANs (OVS agent)</td><td>LAN 1 → 17, LAN 2 → 18 on compute 01; 31/32 on the network node; 42/43 on compute 02</td><td>Examples. Each host chooses its own values.</td></tr>
 <tr><td>Tunnel keys</td><td>VXLAN VNI 5001 and 5002. OVN datapath keys LS1 7, LS2 8, LR 9.</td><td>Examples. Read the real values from Neutron or the OVN Southbound database.</td></tr></table></div>
-<p>Every hop maps to a real port, bridge, namespace or logical pipeline in the wiring diagram. The diagram keeps its layout when you change the step or the direction. Badges on a bridge sit where the packet enters it, so a second visit to br-int has its own badge. The logical view above the wiring diagram shows the same hop on the networks and router interfaces.</p>
+<p>The moving picture shows only the components on the selected path. Each component keeps its position when you change the direction. Select <strong>Show the full deployment</strong> to see every port, bridge and namespace. On that map, badges on a bridge sit where the packet enters it, so a second visit to br-int has its own badge. The logical view shows the same hop on the networks and router interfaces.</p>
 <p><strong>Assumptions.</strong> Release 2026.1. Native OVS firewall, l2population and the ARP responder for ML2/OVS. Kernel datapath, no hardware offload. Known unicast and resolved neighbors at the start of each walk, except where a step says otherwise. Each direction is a new packet. A reply assumes the request arrived. A fault affects only the selected direction. All MAC names, local VLANs, keys, TTL values from the Internet and translated ports are illustrative. These walks are synthetic. They are not captures from a live cloud. The OVN redirect and the DVR internal transit are drawn at the level of their logical decisions. Intermediate fields in those stages can differ between releases.</p></details>
 <h3>Three experiments worth running</h3>
 <p><strong>Keep both guests on one host.</strong> Select same-host routing and change the deployment. A centralized router can send the packet off-host and back. A distributed router can complete the same transfer locally.</p>
@@ -2313,6 +2318,34 @@ const Flow=(()=>{
     return {scene:{w:900,h:TOP+rows.length*(H+GAP),heads:[[X-52,'Packet'],[156,'Table and what it matches'],[500,'What it does']],comps,frames:[],links,...m},dur,steps,phases,stop:null,stateAt};
   }
 
+  /* messages between components: each one appears at its sender, travels and is absorbed at its receiver.
+     Messages that can overlap run together, but never before the message that causes them. */
+  const KIND={api:'lan1',rpc:'ext',db:'lan2',local:'ctl'};
+  function fromMsgs({lanes,frames,phases:names,msgs}){
+    const m={...FULL,chip:156,label:36},W=176,H=72,GO=1,WAIT=.6,TOP=[40,234],X=c=>16+c*198,comps={},ids=lanes.map(l=>l[0]);
+    lanes.forEach(([id,label,sub,c,r])=>{comps[id]={x:X(c),y:TOP[r],w:W,h:H,label,sub,lane:[X(c)+W/2,TOP[r]+54],wide:false}});
+    const fr=frames.map(([label,a,b,r])=>({x:X(a)-8,y:TOP[r]-30,w:X(b)-X(a)+W+16,h:H+38,label})),MID=(TOP[0]+H+8+TOP[1]-30)/2;
+    const route=(a,z)=>{const A=comps[ids[a]],Z=comps[ids[z]],[x0,y0]=A.lane,[x1,y1]=Z.lane;return y0===y1&&Math.abs(x0-x1)<200||x0===x1?[[x0,y0],[x1,y1]]:clean([[x0,y0],[x0,MID],[x1,MID],[x1,y1]])};
+    const steps=[],paths=msgs.map(([a,z])=>a===z?null:route(a,z));let end=0,first=0;
+    msgs.forEach(([a,z,label,,par],i)=>{
+      if(!par||!msgs[i-1]||!msgs[i-1][4])first=i;
+      let t0=first===i?end:steps[i-1].t0+WAIT;
+      for(let j=first;j<i;j++)if(msgs[j][1]===a)t0=Math.max(t0,steps[j].arrive+WAIT);
+      const arrive=t0+(paths[i]?GO:0);steps.push({i,t0,arrive,t1:arrive+WORK,comp:ids[z],title:a===z?lanes[a][1]+': '+label:lanes[a][1]+' → '+lanes[z][1]+': '+label});end=Math.max(end,arrive+WORK)});
+    const dur=end,links=[],seen=new Set();
+    paths.forEach((p,i)=>{const k=[msgs[i][0],msgs[i][1]].sort().join();if(p&&!seen.has(k)){seen.add(k);links.push(p)}});
+    const phases=names.map(([name,f],j)=>{const l=(names[j+1]?names[j+1][1]:msgs.length)-1;return {name,first:f,last:l,t0:steps[f].t0,t1:names[j+1]?steps[l+1].t0:dur,reached:true}});
+    function stateAt(time){
+      const t=lim(time,0,dur),step=at(steps,t),objects=[],active=new Set(),rules={},trail=[];
+      steps.forEach((s,i)=>{const [a,z,,kind,,short]=msgs[i],net=KIND[kind];if(t<s.t0||t>s.t1)return;
+        if(t<s.arrive){const u=(t-s.t0)/GO,q=along(paths[i],ramp(t,s.t0,s.arrive));active.add(ids[a]);
+          objects.push({id:'m'+i,x:q.p[0],y:q.p[1],opacity:lim(Math.min(u,1-u)*8,0,1),bad:false,layers:[{id:'sum',text:short,net,k:1,hot:false}]});trail.push({pts:clean([...paths[i].slice(0,q.i+1),q.p]),net})}
+        else if(t<s.t1||t===dur){active.add(ids[z]);rules[ids[z]]=short}});
+      return {step,phase:phases.findIndex(p=>step>=p.first&&step<=p.last),objects,active:[...active],rules,trail};
+    }
+    return {scene:{w:X(3)+W+16,h:TOP[1]+H+18,comps,frames:fr,links,...m},dur,steps,phases,stop:null,stateAt};
+  }
+
   /* ---------- drawing ---------- */
   const col=n=>'var(--net-'+(['lan1','lan2','ext','tun','vlan','dvr','ctl'].includes(n)?n:'none')+')',n1=x=>+x.toFixed(2);
   const lab=(cls,x,y,text,of,anchor)=>'<text class="fl-lab '+cls+'" x="'+n1(x)+'" y="'+n1(y)+'"'+(of?' data-of="'+of+'"':'')+(anchor?' text-anchor="'+anchor+'"':'')+'>'+xesc(text)+'</text>';
@@ -2398,7 +2431,7 @@ const Flow=(()=>{
     document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
     return {load,seek,step:toStep,play,pause,get t(){return t},get dur(){return dur},get playing(){return playing},get flows(){return views.map(v=>v.flow)},get flow(){return views[0]&&views[0].flow}};
   }
-  return {CHIP:FULL.chip,scene,fromHops,fromTables,rest,size,svg,player};
+  return {CHIP:FULL.chip,scene,fromHops,fromTables,fromMsgs,rest,size,svg,player};
 })();
 
 </script><script id="flow-neutron">
@@ -2483,7 +2516,44 @@ const NFLOW=(()=>{
       return out}
     return null;
   }
-  return {diff,tables};
+  /* ---------- from port pA to installed flows ----------
+     lanes: [id, name, note, column, row]; msgs: [from, to, label, kind, can overlap, short label for the moving message] */
+  const bind=[
+    {title:'ML2/OVS: port pA from binding to remote flows',
+     lanes:[['nova','nova-compute','os-vif, libvirt',0,1],['server','neutron-server','API, ML2',0,0],['db','MariaDB','desired state',1,0],['ovs1','OVS c1','br-int, br-tun',1,1],['agent1','OVS agent c1','',2,1],['agent2','OVS agent c2','',3,1]],
+     frames:[['Controller roles',0,1,0],['Compute 01',0,2,1],['Compute 02',3,3,1]],
+     phases:[['Bind',0],['Plug',3],['Program',5],['Report',7],['Tell other hosts',10]],
+     msgs:[
+      [0,1,'PUT port pA binding:host_id=compute01 (REST)','api',0,'PUT port, host_id'],
+      [1,2,'ML2 binds: openvswitch, VXLAN 5001, vif_type=ovs','db',0,'Bind: VXLAN 5001'],
+      [1,0,'200 OK · status DOWN','api',0,'200 OK, port DOWN'],
+      [0,3,'os-vif: tapA on br-int, iface-id=pA','local',1,'Plug tapA, iface-id=pA'],
+      [3,4,'OVSDB monitor: new port','local',1,'New port tapA'],
+      [4,1,'RPC get_devices_details_list(pA)','rpc',0,'Get details of pA'],
+      [4,3,'OpenFlow: local VLAN 17, SG, tunnel flows','local',0,'VLAN 17, SG, tunnel'],
+      [4,1,'RPC update_device_up(pA)','rpc',0,'pA is up'],
+      [1,2,'status ACTIVE','db',0,'Status ACTIVE'],
+      [1,0,'network-vif-plugged event (Nova API)','api',1,'network-vif-plugged'],
+      [1,5,'l2pop fdb_add: MAC A → 192.0.2.11 (fanout)','rpc',1,'MAC A → 192.0.2.11'],
+      [5,5,'br-tun unicast + ARP responder flows','local',1,'Add br-tun flows']]},
+    {title:'ML2/OVN: port pA from binding to remote flows',
+     lanes:[['nova','nova-compute','os-vif, libvirt',0,1],['server','neutron-server','API, ML2/OVN',0,0],['nb','OVN NB','what Neutron wants',1,0],['northd','ovn-northd','compiler',2,0],['sb','OVN SB','logical flows, bindings',3,0],['ctl1','ovn-controller c1','',2,1],['ovs1','OVS c1','br-int',1,1],['ctl2','ovn-controller c2','',3,1]],
+     frames:[['Controller roles',0,3,0],['Compute 01',0,2,1],['Compute 02',3,3,1]],
+     phases:[['Intent',0],['Compile',2],['Plug',4],['Claim',6],['Report',8],['Tell other hosts',11]],
+     msgs:[
+      [0,1,'PUT port pA binding:host_id=compute01','api',0,'PUT port, host_id'],
+      [1,2,'LSP pA: addresses, port_security, requested-chassis','db',0,'Add LSP pA'],
+      [2,3,'NB change','db',0,'NB change'],
+      [3,4,'Port_Binding pA key 2, logical flows','db',0,'Port_Binding, flows'],
+      [0,6,'os-vif: tapA on br-int, iface-id=pA','local',1,'Plug tapA, iface-id=pA'],
+      [6,5,'new interface with iface-id pA','local',1,'New interface pA'],
+      [5,4,'claim: Port_Binding.chassis = compute01','db',0,'chassis = compute01'],
+      [5,6,'OpenFlow for LS1 and pA','local',0,'Flows for LS1, pA'],
+      [5,4,'Port_Binding.up = true','db',0,'Port pA up'],
+      [4,1,'SB event: pA up → status ACTIVE','db',0,'pA up → ACTIVE'],
+      [1,0,'network-vif-plugged event','api',1,'network-vif-plugged'],
+      [4,7,'Port_Binding update: tunnel to compute 01','db',1,'pA is on compute 01']]}];
+  return {diff,tables,bind};
 })();
 
 </script><script>const $=id=>document.getElementById(id),all=s=>[...document.querySelectorAll(s)];
@@ -2597,18 +2667,13 @@ const SEQ={
    [0,1,'ARP who-has 10.10.1.22','pkt'],[1,1,'ls_in_arp_rsp: B address from NB','local'],[1,0,'ARP reply built in br-int','pkt'],
    [0,1,'SYN to MAC B · datapath miss → upcall','pkt'],[1,1,'port security, ACL commit, L2 lookup → outport B','local'],[1,2,'Geneve VNI 7, option out-port 3 → 192.0.2.12','pkt'],[2,3,'table 0 loads datapath and out-port','pkt'],[3,4,'to-lport ACL, deliver SYN','pkt'],
    [4,3,'SYN-ACK: static lookup, no learning','pkt',1],[3,0,'Geneve back to compute 01','pkt',1],[0,4,'Warm: megaflows cached in both datapaths','note']]}],
- bind:[{title:'ML2/OVS: port pA from binding to remote flows',lanes:['nova-compute','neutron-server','MariaDB','OVS c1','OVS agent c1','OVS agent c2'],msgs:[
-   [0,1,'PUT port pA binding:host_id=compute01 (REST)','api'],[1,2,'ML2 binds: openvswitch, VXLAN 5001, vif_type=ovs','db'],[1,0,'200 OK · status DOWN','api'],
-   [0,3,'os-vif: tapA on br-int, iface-id=pA','local',1],[3,4,'OVSDB monitor: new port','local',1],[4,1,'RPC get_devices_details_list(pA)','rpc'],[4,3,'OpenFlow: local VLAN 17, SG, tunnel flows','local'],
-   [4,1,'RPC update_device_up(pA)','rpc'],[1,2,'status ACTIVE','db'],[1,0,'network-vif-plugged event (Nova API)','api',1],[1,5,'l2pop fdb_add: MAC A → 192.0.2.11 (fanout)','rpc',1],[5,5,'br-tun unicast + ARP responder flows','local',1]]},
-  {title:'ML2/OVN: port pA from binding to remote flows',lanes:['nova-compute','neutron-server','OVN NB','ovn-northd','OVN SB','ovn-controller c1','OVS c1','ovn-controller c2'],msgs:[
-   [0,1,'PUT port pA binding:host_id=compute01','api'],[1,2,'LSP pA: addresses, port_security, requested-chassis','db'],[2,3,'NB change','db'],[3,4,'Port_Binding pA key 2, logical flows','db'],
-   [0,6,'os-vif: tapA on br-int, iface-id=pA','local',1],[6,5,'new interface with iface-id pA','local',1],[5,4,'claim: Port_Binding.chassis = compute01','db'],[5,6,'OpenFlow for LS1 and pA','local'],
-   [5,4,'Port_Binding.up = true','db'],[4,1,'SB event: pA up → status ACTIVE','db'],[1,0,'network-vif-plugged event','api',1],[4,7,'Port_Binding update: tunnel to compute 01','db',1]]}]};
+ bind:NFLOW.bind.map(b=>({...b,lanes:b.lanes.map(l=>l[1])}))};
 const CAPS={fp:['Original sequence. Assumptions: l2population and arp_responder enabled, B already bound, native firewall. The first SYN floods inside br-int because br-int has not learned B yet. br-tun still sends only one copy, to the TEP that l2population named.','Original sequence. Assumptions: B already bound and claimed by compute 02, port security enabled. OVN does not learn MAC addresses on logical switch ports. Every lookup uses the addresses from the Northbound database.'],
-  bind:['Original sequence based on the ML2/OVS agent RPC flow. Shaded steps can run in a different order or overlap. Nova waits for network-vif-plugged before it resumes the guest.','Original sequence based on the OVN architecture manual. Shaded steps can overlap: os-vif can plug tapA before ovn-northd has written the Port_Binding. ovn-controller claims the port when both exist.']};
+  bind:['Original sequence based on the ML2/OVS agent RPC flow. Steps that move at the same time, or are shaded in the sequence diagram, can run in a different order or overlap. Nova waits for network-vif-plugged before it resumes the guest.','Original sequence based on the OVN architecture manual. Steps that move at the same time, or are shaded in the sequence diagram, can overlap. Also, os-vif can plug tapA before ovn-northd has written the Port_Binding. ovn-controller claims the port when both exist.']};
 choose('fpPick',0,i=>{$('fpView').innerHTML=seqSVG(SEQ.fp[i],'fp');$('fpCap').textContent=CAPS.fp[i]});
-choose('bindPick',0,i=>{$('bindView').innerHTML=seqSVG(SEQ.bind[i],'bind');$('bindCap').textContent=CAPS.bind[i]});
+const bindPlayer=Flow.player($('bindFlow'),{label:'Port to flows',onStep:i=>{$('bindStep').textContent=(i+1)+'. '+bindPlayer.flow.steps[i].title}});
+choose('bindPick',0,i=>{bindPlayer.load(Flow.fromMsgs(NFLOW.bind[i]));$('bindView').innerHTML=seqSVG(SEQ.bind[i],'bind');$('bindCap').textContent=CAPS.bind[i]});
+$('bindSeq').checked=false;$('bindSeq').onchange=()=>{const on=$('bindSeq').checked;bindPlayer.pause();$('bindAnim').hidden=on;$('bindView').parentNode.hidden=!on};
 
 /* ---- packet explorer ---- */
 let steps=[],at=0,reply=false,cur=null,focus='all';
