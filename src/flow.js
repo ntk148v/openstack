@@ -141,6 +141,22 @@ const Flow=(()=>{
     }
     return {scene:sc,dur,steps,phases,stop,stateAt};
   }
+  /* the flow tables of one bridge, from top to bottom. rows: see NFLOW.tables() */
+  function fromTables(rows){
+    const H=46,GAP=12,X=78,TOP=28,comps={},links=[],m=COMPACT,GO=.5;
+    rows.forEach((r,i)=>{const y=TOP+i*(H+GAP),id='t'+i;comps[id]={x:10,y,w:880,h:H,label:r.table===r.id?r.id+' '+r.name:r.name,sub:r.match,note:(r.table===r.id?'':'table '+r.table+' · ')+r.action,tx:146,nx:490,lane:[X,y+H/2],wide:false};
+      if(i)links.push([[X,y-GAP],[X,y]])});
+    const steps=rows.map((r,i)=>{const t0=i?i*(GO+WORK)-GO:0;return {i,t0,arrive:i*(GO+WORK),t1:i*(GO+WORK)+WORK,comp:'t'+i,title:'table '+r.table+', '+r.name}}),dur=steps[steps.length-1].t1,phases=[];
+    rows.forEach((r,i)=>{const p=phases[phases.length-1];if(p&&p.name===r.group){p.last=i;p.t1=steps[i].t1}else phases.push({name:r.group,first:i,last:i,t0:steps[i].t0,t1:steps[i].t1,reached:true})});
+    const layer=r=>({id:'sum',text:r.pkt,net:r.net});
+    function stateAt(time){
+      const t=lim(time,0,dur),i=at(steps,t),s=steps[i],y1=comps[s.comp].lane[1],y0=i?comps['t'+(i-1)].lane[1]:y1,y=y0+(y1-y0)*ramp(t,s.t0,s.arrive),old=i&&t<s.arrive+WORK/4;
+      return {step:i,phase:phases.findIndex(p=>i>=p.first&&i<=p.last),objects:[{id:'packet',x:X,y,opacity:1,bad:false,layers:[{...layer(rows[old?i-1:i]),k:1,hot:!old&&i>0&&rows[i].pkt!==rows[i-1].pkt}]}],
+        active:t>=s.arrive?[s.comp]:[],rules:{},trail:i?[{pts:[[X,comps.t0.lane[1]],[X,y]],net:'none'}]:[]};
+    }
+    return {scene:{w:900,h:TOP+rows.length*(H+GAP),heads:[[X-52,'Packet'],[156,'Table and what it matches'],[500,'What it does']],comps,frames:[],links,...m},dur,steps,phases,stop:null,stateAt};
+  }
+
   /* ---------- drawing ---------- */
   const col=n=>'var(--net-'+(['lan1','lan2','ext','tun','vlan','dvr','ctl'].includes(n)?n:'none')+')',n1=x=>+x.toFixed(2);
   const lab=(cls,x,y,text,of,anchor)=>'<text class="fl-lab '+cls+'" x="'+n1(x)+'" y="'+n1(y)+'"'+(of?' data-of="'+of+'"':'')+(anchor?' text-anchor="'+anchor+'"':'')+'>'+xesc(text)+'</text>';
@@ -153,14 +169,15 @@ const Flow=(()=>{
   }
   const trailSVG=st=>st.trail.map(s=>line(s.pts,'fl-trail',' style="stroke:'+col(s.net)+'"')).join('');
   function topSVG(flow,st){
-    let s='';for(const [k,c] of Object.entries(flow.scene.comps)){const r=st.rules[k];s+=lab('fl-name',c.x+8,c.y+15,c.label,k)+(r?lab('fl-rule',c.x+8,c.y+31,r,k):c.sub?lab('fl-sub',c.x+8,c.y+31,c.sub,k):'')}
+    let s='';for(const [k,c] of Object.entries(flow.scene.comps)){const r=st.rules[k],x=c.x+(c.tx||8);s+=lab('fl-name',x,c.y+(c.tx?18:15),c.label,k)+(r?lab('fl-rule',x,c.y+31,r,k):c.sub?lab('fl-sub',x,c.y+(c.tx?35:31),c.sub,k):'')
+      +(c.note?lab(st.active.includes(k)?'fl-rule':'fl-sub',c.x+c.nx,c.y+27,c.note,k):'')}
     return s+st.objects.map(o=>objSVG(o,flow.scene)).join('');
   }
   function svg(flow,st,id){
     const sc=flow.scene;
     return '<svg xmlns="http://www.w3.org/2000/svg" class="fl" viewBox="0 0 '+n1(sc.w)+' '+n1(sc.h)+'" role="img" aria-labelledby="'+id+'-t"><title id="'+id+'-t">'+xesc(titleOf(flow,st))+'</title>'
       +sc.frames.map(f=>'<rect class="fl-frame" x="'+f.x+'" y="'+f.y+'" width="'+f.w+'" height="'+f.h+'"/>'+lab('fl-host',f.x+10,f.y+20,f.label)).join('')
-      +sc.links.map(l=>line(l,'fl-link')).join('')
+      +(sc.heads||[]).map(([x,t])=>lab('fl-host',x,18,t)).join('')+sc.links.map(l=>line(l,'fl-link')).join('')
       +Object.entries(sc.comps).map(([k,c])=>'<g data-comp="'+k+'" class="fl-comp'+(st.active.includes(k)?' on':'')+'"><rect x="'+c.x+'" y="'+c.y+'" width="'+c.w+'" height="'+c.h+'"/></g>').join('')
       +'<g data-dyn="trail">'+trailSVG(st)+'</g><g data-dyn="top">'+topSVG(flow,st)+'</g></svg>';
   }
@@ -225,5 +242,5 @@ const Flow=(()=>{
     document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
     return {load,seek,step:toStep,play,pause,get t(){return t},get dur(){return dur},get playing(){return playing},get flows(){return views.map(v=>v.flow)},get flow(){return views[0]&&views[0].flow}};
   }
-  return {CHIP:FULL.chip,scene,fromHops,rest,size,svg,player};
+  return {CHIP:FULL.chip,scene,fromHops,fromTables,rest,size,svg,player};
 })();

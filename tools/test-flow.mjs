@@ -64,6 +64,24 @@ export function testFlow(ok){
     ok(!C.some(([a,x],i)=>C.slice(i+1).some(([b,y])=>hit(x,y))),'compact boxes do not overlap '+tag);
     ok(f.steps.every(p=>{const o=f.stateAt(Flow.rest(f,p.i)).objects[0],c=s.comps[p.comp];return o.layers.length===1&&o.layers[0].text.length<=16&&o.x-s.chip/2>=c.x&&o.x+s.chip/2<=c.x+c.w&&o.y+s.row/2<=c.y+c.h}),'the compact packet has one short label and fits '+tag);
     ok(!s.comps['c2.router']||f.steps.some(p=>p.comp==='c2.router'),'the compact picture shows only the request path '+tag)}
+  /* inside the bridges */
+  const T=(d,s,i,r=false,f='none')=>NFLOW.tables(d,s,r,f,i),ids=(...a)=>T(...a)?.map(r=>r.id).join();
+  ok(ids('ovs','remote',1)==='0,58,59,60,71,72,73,91,94','br-int, sending: '+ids('ovs','remote',1));ok(ids('ovs','remote',2)==='0,2,20','br-tun, sending');
+  ok(ids('ovs','remote',4)==='0,4,10','br-tun, receiving');ok(ids('ovs','remote',5)==='0,58,59,60,81,82','br-int, receiving');
+  ok(ids('ovs','route',8)==='0,2,20'&&ids('ovs','route',4)==='0,4,10'&&ids('ovs','route',11)==='0,58,59,60,81,82','the routed path opens the same bridges');
+  ok(ids('ovn','remote',1)==='0,ls_in_check_port_sec,ls_in_acl_eval,ls_in_l2_lkup','OVN LS1 ingress');ok(ids('ovn','remote',2)==='44','OVN remote output');
+  ok(ids('ovn','route',2)==='lr_in_admission,lr_in_ip_routing,lr_in_arp_resolve,lr_out_delivery,ls_in_l2_lkup','OVN router stages: '+ids('ovn','route',2));
+  ok(ids('ovn','remote',4)==='0,46,ls_out_acl_eval,ls_out_check_port_sec,65','OVN, receiving');
+  const num=(d,s,i)=>T(d,s,i).map(r=>r.table).join();
+  ok(num('ovn','remote',1)==='0,8,17,40'&&num('ovn','route',2)==='8,24,30,54,40'&&num('ovn','remote',4)==='0,46,54,62,65','OpenFlow numbers of OVN 26.03: '+num('ovn','route',2));
+  ok(!T('ovs','remote',0)&&!T('ovs','remote',3)&&!T('ovs','route',6),'a VM, the underlay and the kernel router have no flow table');
+  ok(!T('ovsd','route',1)&&!T('ovnd','remote',1)&&!T('ovs','snat',1)&&!T('ovs','remote',1,true)&&!T('ovs','remote',1,false,'sg'),'other cases are not covered');
+  for(const [d,sc] of [['ovs','remote'],['ovs','route'],['ovn','remote'],['ovn','route']])trace(d,sc).hops.forEach((h,i)=>{const r=T(d,sc,i);if(!r)return;const tag=[d,sc,i].join('/');
+    ok(r.every(x=>x.name&&x.match&&x.action&&x.name.length<=30&&x.match.length<=50&&x.action.length<=62&&x.versioned===(d==='ovn')),'rows are complete and short '+tag+': '+r.filter(x=>x.match.length>50||x.action.length>62).map(x=>x.id));
+    const f=Flow.fromTables(r);ok(f.steps.length===r.length&&f.phases.length<=8&&f.phases.at(-1).t1===f.dur,'tables make a flow '+tag);
+    let j=0,p=f.stateAt(0).objects[0];for(let t=0;t<f.dur;t+=1/60){const q=f.stateAt(t).objects[0];j=Math.max(j,Math.hypot(p.x-q.x,p.y-q.y));p=q}ok(j<=60,'no jump between tables '+tag);
+    ok(f.steps.every(s=>f.stateAt(Flow.rest(f,s.i)).active[0]===s.comp),'the active table follows the clock '+tag)});
+  ok(/VLAN 31/.test(JSON.stringify(T('ovs','route',4)))&&/VNI 5002/.test(JSON.stringify(T('ovs','route',8))),'rows use the values of the hop');
   let threw=false;try{Flow.fromHops(Flow.scene('ovs','remote'),[{n:'c9.x',h:{}}])}catch{threw=true}ok(threw,'an unknown node is an error');
 }
 if(process.argv[1]&&process.argv[1].endsWith('test-flow.mjs')){

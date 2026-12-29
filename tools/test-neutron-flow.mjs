@@ -112,9 +112,29 @@ async function compare(ok){
   ok(r.fw&&r.bw,'Next and Back visit every step end of both flows: '+r.n);ok(r.count===32&&r.bad.length===0,'every choice loads: '+r.bad);ok(!r.small,'component names stay readable: '+r.small);
   ok(p.errors.length===0,'no errors in the comparison: '+p.errors.join(' | '));await p.close();
 }
+async function bridge(ok){
+  const p=await open(url,{width:1280,height:900});
+  const r=await p.eval(`(async()=>{const r={},b=$('bridgeOpen'),wait=t=>new Promise(r=>setTimeout(r,t)),set=(d,s)=>{$('backend').value=d;$('scenario').value=s;$('scenario').onchange()};$('sim').scrollIntoView();
+    set('ovs','remote');r.vm=[b.disabled,$('bridgeNote').textContent];show(2);r.label=[b.disabled,b.textContent];await wait(100);simPlayer.play();b.click();
+    r.open=[$('bridgePanel').hidden,simPlayer.playing,bridgePlayer.t,bridgePlayer.playing,[...document.querySelectorAll('#bridgeFlow .fl-name')].map(e=>e.textContent).join('|'),b.getAttribute('aria-expanded')];
+    r.over=[...document.querySelectorAll('#bridgeFlow .fl-lab[data-of]')].filter(e=>{const c=document.querySelector('#bridgeFlow [data-comp="'+e.dataset.of+'"] rect');const a=e.getBoundingClientRect(),d=c.getBoundingClientRect();return a.right>d.right||a.bottom>d.bottom||a.left<d.left}).map(e=>e.textContent);
+    r.wide=[];for(const [d,s] of [['ovs','remote'],['ovs','route'],['ovn','remote'],['ovn','route']]){set(d,s);for(let i=0;i<steps.length;i++){show(i);if(b.disabled)continue;b.click();bridgePlayer.step(0);bridgePlayer.step(99);
+      document.querySelectorAll('#bridgeFlow .fl-lab[data-of]').forEach(e=>{const a=e.getBoundingClientRect(),c=document.querySelector('#bridgeFlow [data-comp="'+e.dataset.of+'"] rect').getBoundingClientRect();if(a.right>c.right-4)r.wide.push(e.textContent)})}}
+    set('ovs','remote');show(2);b.click();$('simFlow').style.width='800px';await wait(120);r.resize=$('bridgePanel').hidden;$('simFlow').style.width='';show(3);r.closed=[$('bridgePanel').hidden,b.disabled,b.getAttribute('aria-expanded')];
+    show(1);b.click();document.querySelector('[data-case="route"][data-mode="ovn"]').click();r.link=[$('bridgePanel').hidden,$('backend').value,$('scenario').value,simPlayer.t];
+    show(1);b.click();$('full').click();r.full=[$('bridgePanel').hidden];document.querySelector('[data-case="route"][data-mode="ovn"]').click();r.fullLink=[$('bridgePanel').hidden,$('full').checked,document.querySelector('#map .badge.cur').dataset.hop];$('full').click();
+    show(2);b.click();r.ovn=[$('bridgePanel').textContent.includes('OVN 26.03'),document.querySelectorAll('#bridgeFlow [data-comp]').length];$('bridgeClose').click();r.close=[$('bridgePanel').hidden,document.activeElement===b];
+    set('ovsd','snat');show(1);r.none=[b.disabled,$('bridgeNote').textContent];return r})()`);
+  ok(r.vm[0]&&/no flow table/.test(r.vm[1]),'a VM has no flow table: '+r.vm);ok(!r.label[0]&&r.label[1]==='Open br-tun','the button names the bridge: '+r.label);
+  ok(!r.open[0]&&!r.open[1]&&r.open[2]===0&&!r.open[3]&&/^0 .*\|2 .*\|20 /.test(r.open[4])&&r.open[5]==='true','the bridge opens at rest and pauses the packet: '+r.open);ok(r.over.length===0&&r.wide.length===0,'table text fits: '+r.over+r.wide);
+  ok(!r.resize,'a resize keeps the bridge open');ok(r.closed.join()==='true,true,false','a new step closes the bridge: '+r.closed);
+  ok(r.link.join()==='true,ovn,route,0','a deep link closes the bridge and shows its case: '+r.link);ok(!r.full[0]&&r.fullLink.join()==='true,true,0','the same with the full map: '+r.fullLink);
+  ok(r.ovn[0]&&r.ovn[1]===5,'OVN numbers name their version');ok(r.close.join()==='true,true','Close returns the focus to the button');ok(r.none[0]&&/A → B and A → C/.test(r.none[1]),'other cases explain what is covered: '+r.none);
+  ok(p.errors.length===0,'no errors in the bridge: '+p.errors.join(' | '));await p.close();
+}
 export default async function testNeutronFlow(ok){
   /* independent browsers, so they run together */
-  await Promise.all([player,reduced,phone,explorer,explorerPhone,compare].map(f=>f(ok).catch(e=>ok(false,f.name+' threw: '+e.message))));
+  await Promise.all([player,reduced,phone,explorer,explorerPhone,compare,bridge].map(f=>f(ok).catch(e=>ok(false,f.name+' threw: '+e.message))));
 }
 if(process.argv[1]&&process.argv[1].endsWith('test-neutron-flow.mjs')){
   let f=0,n=0;await testNeutronFlow((c,m)=>{if(c)n++;else{f++;console.log('FAIL',m)}});
