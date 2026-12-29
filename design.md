@@ -37,7 +37,9 @@ The diagram palette (`--net-lan1` and the other `--net-*` tokens) must match `NC
 - Toggles and chips: sheet fill, muted edge; pressed is ink fill with sheet text.
 
 ## Motion
-- Character: still. State changes only (hover tint, underline weight, 1px press). Under reduced motion everything ends at once.
+- Character: still, except where motion explains a flow. In a flow figure, a packet or message moves along the path that it takes in OpenStack. No decorative motion.
+- Outside flow figures, state changes only (hover tint, underline weight, 1px press).
+- Under reduced motion, a flow moves from step to step without travel.
 
 ## Exports
 `src/system.css` in this project. Tailwind, DTCG or shadcn blocks are added here on request.

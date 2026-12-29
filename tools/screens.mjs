@@ -19,6 +19,8 @@ await p.shot(`${out}/after-explorer-snat-fault${tag}.png`,'#sim');
 await p.eval(`$('full').click()`);await sleep(300);
 await p.shot(`${out}/after-explorer-full${tag}.png`,'#sim');await p.eval(`$('full').click()`);
 await p.shot(`${out}/after-firstpacket${tag}.png`,'#firstpacket figure.diagram');
+await p.eval(`cmpPlayer.seek(11.5)`);await p.shot(`${out}/after-compare${tag}.png`,'#cmpBox');
+await p.eval(`document.querySelectorAll('#direction button')[0].click();document.getElementById('backend').value='ovs';document.getElementById('scenario').value='remote';document.getElementById('scenario').onchange();show(1);document.getElementById('bridgeOpen').click();bridgePlayer.step(5);bindPlayer.seek(3)`);await p.shot(`${out}/after-bridge${tag}.png`,'#bridgePanel');
 await p.shot(`${out}/after-binding${tag}.png`,'#binding figure.diagram');
 await p.shot(`${out}/after-firewall${tag}.png`,'#fwFigure');
 await p.shot(`${out}/after-incident${tag}.png`,'#incident');
