@@ -1,9 +1,9 @@
 // Pure Node tests for src/flow.js and src/flow-neutron.js. No browser. Usage: node tools/test-flow.mjs
 import {readFileSync} from 'node:fs';
 const src=f=>readFileSync('src/'+f,'utf8');
-export const load=(...files)=>new Function('matchMedia',files.map(src).join('\n')+';return {Flow:typeof Flow==="undefined"?null:Flow,trace}')(()=>({matches:false}));
+export const load=(...files)=>new Function('matchMedia',files.map(src).join('\n')+';return {Flow:typeof Flow==="undefined"?null:Flow,NFLOW:typeof NFLOW==="undefined"?null:NFLOW,trace}')(()=>({matches:false}));
 export function testFlow(ok){
-  const {Flow,trace}=load('diagram-lib.js','flow.js');
+  const {Flow,NFLOW,trace}=load('diagram-lib.js','flow.js','flow-neutron.js');
   const DEPS=['ovs','ovsd','ovn','ovnd'],SCS=['local','remote','route','near','snat','in','out','provider'];
   const hit=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
   let walks=0,faults=0;
@@ -53,6 +53,17 @@ export function testFlow(ok){
   ok(names('ovs','route')==='Send,Encapsulate,Underlay,Route,Underlay,Decapsulate,Deliver','OVS route phases: '+names('ovs','route'));
   ok(names('ovn','route')==='Send,Route,Encapsulate,Underlay,Deliver','OVN route phases: '+names('ovn','route'));
   ok(names('ovs','in')==='External,Route,Underlay,Decapsulate,Deliver','inbound FIP phases: '+names('ovs','in'));
+  /* comparison */
+  const D=(a,b,s)=>NFLOW.diff(a,b,s),d=D('ovs','ovn','route');
+  ok(d.ovs.tunnels===2&&d.ovn.tunnels===1,'tunnel legs differ');ok(d.ovs.routedOn==='Network node'&&d.ovn.routedOn==='Compute 01','place of routing: '+d.ovs.routedOn+' / '+d.ovn.routedOn);
+  ok(d.ovs.hosts===3&&d.ovn.hosts===2&&d.ovs.hops===13&&d.ovn.hops===7,'hosts and hops');
+  ok(D('ovsd','ovn','route').ovs.routedOn==='Compute 01','DVR routes on the source host');ok(D('ovs','ovn','remote').ovs.routedOn===null,'no routing on one LAN');
+  ok(D('ovsd','ovn','snat').ovs.routedOn==='Compute 01 and Network node','DVR SNAT routes twice');
+  ok(/network node/i.test(d.text)&&/Compute 01/.test(d.text)&&!/network node/i.test(D('ovsd','ovn','route').text),'the text states the difference: '+d.text);
+  for(const dep of DEPS)for(const sc of SCS){const s=Flow.scene(dep,sc,{compact:true}),f=Flow.fromHops(s,trace(dep,sc).hops),C=Object.entries(s.comps),tag=dep+'/'+sc;
+    ok(!C.some(([a,x],i)=>C.slice(i+1).some(([b,y])=>hit(x,y))),'compact boxes do not overlap '+tag);
+    ok(f.steps.every(p=>{const o=f.stateAt(Flow.rest(f,p.i)).objects[0],c=s.comps[p.comp];return o.layers.length===1&&o.layers[0].text.length<=16&&o.x-s.chip/2>=c.x&&o.x+s.chip/2<=c.x+c.w&&o.y+s.row/2<=c.y+c.h}),'the compact packet has one short label and fits '+tag);
+    ok(!s.comps['c2.router']||f.steps.some(p=>p.comp==='c2.router'),'the compact picture shows only the request path '+tag)}
   let threw=false;try{Flow.fromHops(Flow.scene('ovs','remote'),[{n:'c9.x',h:{}}])}catch{threw=true}ok(threw,'an unknown node is an error');
 }
 if(process.argv[1]&&process.argv[1].endsWith('test-flow.mjs')){

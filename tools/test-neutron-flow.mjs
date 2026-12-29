@@ -93,9 +93,28 @@ async function explorerPhone(ok){
     return {out,over:document.documentElement.scrollWidth-innerWidth}})()`);
   ok(r.out.length===0&&r.over<=1,'the explorer works at phone width: '+JSON.stringify(r));await p.close();
 }
+async function compare(ok){
+  const p=await open(url,{width:1280,height:900});
+  const r=await p.eval(`(()=>{const r={bad:[]},P=cmpPlayer,F=()=>P.flows,L=s=>s.stateAt(P.t);
+    r.first=[$('cmpScenario').value,$('cmpOvs').value,$('cmpOvn').value,P.t,P.playing,$('cmp').querySelectorAll('svg.fl').length].join();
+    const [a,b]=F();r.dur=[a.dur,b.dur,P.dur];P.seek(b.dur);r.mid=[a.stateAt(P.t).step<a.steps.length-1,b.stateAt(P.t).step===b.steps.length-1];
+    P.seek(P.dur);r.end=F().map(f=>f.steps[f.stateAt(P.t).step].comp).join();
+    const want=[...new Set(F().flatMap(f=>f.steps.map(s=>Flow.rest(f,s.i))).map(x=>x.toFixed(3)))].map(Number).sort((x,y)=>x-y);
+    P.step(0);const fw=[P.t],nx=$('cmp').querySelector('.fl-next'),bk=$('cmp').querySelector('.fl-back');while(!nx.disabled&&fw.length<99){nx.click();fw.push(P.t)}const bw=[P.t];while(!bk.disabled&&bw.length<99){bk.click();bw.push(P.t)}
+    const same=(x,y)=>x.length===y.length&&x.every((v,i)=>Math.abs(v-y[i])<.002);r.fw=same(fw,want);r.bw=same(bw.reverse(),want);r.n=[fw.length,want.length];
+    let n=0;for(const s of $('cmpScenario').options)for(const x of $('cmpOvs').options)for(const y of $('cmpOvn').options){$('cmpScenario').value=s.value;$('cmpOvs').value=x.value;$('cmpOvn').value=y.value;$('cmpScenario').onchange();n++;
+      if(!$('cmpDiff').textContent.trim()||P.t!==0||$('cmp').querySelectorAll('[data-obj]').length!==2)r.bad.push(s.value+x.value+y.value);
+      if(F()[0].scene.w!==F()[1].scene.w)r.bad.push('scale '+s.value);
+      P.seek(P.dur/2);$('cmp').querySelectorAll('.fl-name').forEach(e=>{if(e.getBoundingClientRect().height<11)r.small=(r.small||0)+1})}
+    r.count=n;return r})()`);
+  ok(r.first==='route,ovs,ovn,0,false,2','the comparison starts with A → C, at rest: '+r.first);ok(r.dur[2]===Math.max(r.dur[0],r.dur[1])&&r.dur[0]>r.dur[1],'the longer flow sets the duration');
+  ok(r.mid[0]&&r.mid[1],'OVS still moves when OVN has finished');ok(r.end==='c2.vmC,c2.vmC','both packets reach VM C: '+r.end);
+  ok(r.fw&&r.bw,'Next and Back visit every step end of both flows: '+r.n);ok(r.count===32&&r.bad.length===0,'every choice loads: '+r.bad);ok(!r.small,'component names stay readable: '+r.small);
+  ok(p.errors.length===0,'no errors in the comparison: '+p.errors.join(' | '));await p.close();
+}
 export default async function testNeutronFlow(ok){
   /* independent browsers, so they run together */
-  await Promise.all([player,reduced,phone,explorer,explorerPhone].map(f=>f(ok).catch(e=>ok(false,f.name+' threw: '+e.message))));
+  await Promise.all([player,reduced,phone,explorer,explorerPhone,compare].map(f=>f(ok).catch(e=>ok(false,f.name+' threw: '+e.message))));
 }
 if(process.argv[1]&&process.argv[1].endsWith('test-neutron-flow.mjs')){
   let f=0,n=0;await testNeutronFlow((c,m)=>{if(c)n++;else{f++;console.log('FAIL',m)}});
