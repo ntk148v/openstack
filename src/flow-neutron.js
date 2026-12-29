@@ -34,7 +34,7 @@ const NFLOW=(()=>{
         row('Egress rules','71','BASE_EGRESS','in_port, MAC A and 10.10.1.11 belong together','Anti-spoofing passed. Look up conntrack, go to 72','TCP SYN',h.net);
         row('Egress rules','72','RULES_EGRESS','ct_state = +new, an egress rule allows it','Go to 73','TCP SYN',h.net);
         row('Egress rules','73','ACCEPT_OR_INGRESS','+new, MAC '+dst+' is not a VM port on this host','Commit the connection to conntrack, go to 91','TCP SYN',h.net);
-        row('Forward','91','ACCEPTED_EGRESS_TRAFFIC','accepted traffic','Count the packet, go to 94','TCP SYN',h.net);
+        row('Forward','91','ACCEPTED_EGRESS_TRAFFIC','accepted traffic','First packet of a connection: the logging point. Go to 94','TCP SYN',h.net);
         row('Forward','94','ACCEPTED_EGRESS_TRAFFIC_NORMAL','accepted traffic','NORMAL: add '+vl(h)+', use the learned MAC, to patch-tun',vl(h));
         return out}
       if(node==='int'){
@@ -59,7 +59,7 @@ const NFLOW=(()=>{
     if(node==='int'&&i===1){
       row('Enter','0','physical to logical','in_port = tapA','Set the logical port A and the datapath LS1','TCP SYN',h.net);
       stage('Port security',LS_IN,0,'ls_in_check_port_sec','MAC A and 10.10.1.11 belong to port A','The source is valid, next stage');
-      stage('ACL',LS_IN,9,'ls_in_acl_eval','from-lport ACL, ct.new','Allow, and commit the connection');
+      stage('ACL',LS_IN,9,'ls_in_acl_eval','from-lport ACL, ct.new','Allow. ls_in_stateful commits the connection');
       stage('Lookup',LS_IN,32,'ls_in_l2_lkup','destination MAC '+dst,sc==='route'?'Output port = the port to router R':'Output port = B');
       return out}
     if(node==='pipe'){
@@ -73,7 +73,7 @@ const NFLOW=(()=>{
     if(node==='int'){
       row('Enter','0','physical to logical','in_port = the Geneve port','Load the datapath and both port keys from the header',gnv,'tun');
       row('Enter','46','local output','the output port is on this host','Start the egress pipeline','TCP SYN',h.net);
-      stage('ACL',LS_OUT,6,'ls_out_acl_eval','to-lport ACL allows TCP 443','Allow, and commit the connection');
+      stage('ACL',LS_OUT,6,'ls_out_acl_eval','to-lport ACL allows TCP 443','Allow. ls_out_stateful commits the connection');
       stage('Port security',LS_OUT,14,'ls_out_check_port_sec','MAC '+dst+' belongs to port '+dst,'The destination is valid, next stage');
       row('Deliver','65','logical to physical','output port = '+dst,'Send to tap'+dst,'TCP SYN',h.net);
       return out}

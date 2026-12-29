@@ -28,6 +28,7 @@ export async function open(url,{width=1280,height=900,mobile=false,reduced=false
   await new Promise(r=>setTimeout(r,300));
   const api={errors,
     async eval(expr){const r=await send('Runtime.evaluate',{expression:expr,awaitPromise:true,returnByValue:true});if(r.result.exceptionDetails)throw new Error(r.result.exceptionDetails.exception?.description||'eval error');return r.result.result.value},
+    async key(key){for(const type of ['keyDown','keyUp'])await send('Input.dispatchKeyEvent',{type,key,code:key,windowsVirtualKeyCode:{ArrowLeft:37,ArrowRight:39,Home:36,End:35}[key]})},
     async shot(file,sel){let clip;if(sel){const b=await api.eval(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});e.scrollIntoView({block:'start'});const r=e.getBoundingClientRect();return {x:r.x+scrollX,y:r.y+scrollY,width:r.width,height:r.height}})()`);await new Promise(r=>setTimeout(r,300));clip={...b,scale:1}}
       const r=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,...(clip?{clip}:{})});writeFileSync(file,Buffer.from(r.result.data,'base64'))},
     /* a clean exit also ends the child processes, which would write to the profile again */

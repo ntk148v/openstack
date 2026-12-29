@@ -136,7 +136,7 @@ const Flow=(()=>{
       for(let j=1;j<i;j++)if(paths[j])trail.push({pts:paths[j],net:netOf(j)});
       if(paths[i]){const a=along(paths[i],ramp(t,s.t0,s.arrive));[x,y]=a.p;trail.push({pts:clean([...paths[i].slice(0,a.i+1),a.p]),net:netOf(i)})}
       const on=t>=s.arrive,bad=!!stop&&i===steps.length-1&&on;
-      return {step:i,phase:phases.findIndex(p=>p.reached&&i>=p.first&&i<=p.last),objects:[{id:'packet',x,y,opacity:1,bad,layers:layersAt(i,t)}],
+      return {step:i,phase:phases.findIndex(p=>p.reached&&i>=p.first&&i<=p.last),objects:[{id:'packet',x,y,opacity:1,bad,gap:bad&&stop.kind==='gap',layers:layersAt(i,t)}],
         active:on?[s.comp]:[],rules:on&&rules[i]?{[s.comp]:rules[i]}:{},trail};
     }
     return {scene:sc,dur,steps,phases,stop,stateAt};
@@ -192,7 +192,7 @@ const Flow=(()=>{
   function objSVG(o,m){
     const CHIP=m.chip,ROW=m.row,H=size(o,m).h;let y=-H/2,s='<g data-obj="'+o.id+'" class="fl-obj'+(o.bad?' bad':'')+'" transform="translate('+n1(o.x)+' '+n1(o.y)+')" opacity="'+n1(o.opacity)+'"><rect class="fl-edge" x="'+(-CHIP/2)+'" y="'+n1(y)+'" width="'+CHIP+'" height="'+n1(H)+'"/>';
     for(const l of o.layers){const h=ROW*l.k;s+='<g class="fl-layer'+(l.hot?' hot':'')+'"><rect x="'+(-CHIP/2)+'" y="'+n1(y)+'" width="'+CHIP+'" height="'+n1(h)+'" fill="'+col(l.net)+'"/>'+(l.hot?'<rect class="fl-hot" x="'+(-CHIP/2)+'" y="'+n1(y)+'" width="4" height="'+n1(h)+'"/>':'')+'<text x="0" y="'+n1(y+h/2+3.5)+'" opacity="'+n1(lim(l.k*2-1,0,1))+'">'+xesc(l.text)+'</text></g>';y+=h}
-    if(o.bad)s+='<g class="fl-x" transform="translate('+(CHIP/2-2)+' '+n1(-H/2)+')"><circle r="9"/><path d="M-3.5 -3.5L3.5 3.5M3.5 -3.5L-3.5 3.5"/></g>';
+    if(o.bad)s+='<g class="fl-x" transform="translate('+(CHIP/2-2)+' '+n1(-H/2)+')"><circle r="9"/>'+(o.gap?'<text x="0" y="4.5">?</text>':'<path d="M-3.5 -3.5L3.5 3.5M3.5 -3.5L-3.5 3.5"/>')+'</g>';
     return s+'</g>';
   }
   const trailSVG=st=>st.trail.map(s=>line(s.pts,'fl-trail',' style="stroke:'+col(s.net)+'"')).join('');
@@ -230,7 +230,8 @@ const Flow=(()=>{
       s.querySelectorAll('[data-comp]').forEach(e=>e.classList.toggle('on',st.active.includes(e.dataset.comp)));
       [...bar.children].forEach((b,j)=>{const p=flow.phases[j],on=j===st.phase;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
         b.lastChild.style.transform='scaleX('+(on?n1(lim((t-p.t0)/(p.t1-p.t0),0,1)):0)+')'});
-      if(stage.scrollWidth>stage.clientWidth)stage.scrollLeft=st.objects[0]?st.objects[0].x*s.clientWidth/flow.scene.w-stage.clientWidth/2:0;
+      /* follow the moving object, or the component that works while nothing moves */
+      if(stage.scrollWidth>stage.clientWidth){const o=st.objects[0],c=flow.scene.comps[st.active[0]],x=o?o.x:c&&c.x+c.w/2;if(x!==undefined)stage.scrollLeft=x*s.clientWidth/flow.scene.w-stage.clientWidth/2}
       if(st.step!==v.step){v.step=st.step;s.querySelector('title').textContent=titleOf(flow,st);const b=bar.children[st.phase];if(b)bar.scrollLeft=b.offsetLeft+b.offsetWidth/2-bar.clientWidth/2}
       return st;
     }
@@ -244,6 +245,7 @@ const Flow=(()=>{
     }
     function seek(x){t=lim(x,0,dur);render()}
     function toStep(i){pause();seek(stops[lim(i,0,stops.length-1)])}
+    function toPrev(){pause();seek(prevStop(t)??0)}
     function toNext(){pause();seek(nextStop(Math.max(t,stops[0]))??dur)}
     function frame(now,mine){if(!playing||mine!==run)return;t=Math.min(dur,t+lim((now-last)/1000,0,.1)*+speed.value);last=now;if(t>=dur)playing=false;render();if(playing)requestAnimationFrame(n=>frame(n,mine))}
     function play(){
@@ -262,9 +264,11 @@ const Flow=(()=>{
       render();
     }
     playB.onclick=()=>playing?pause():play();
-    back.onclick=()=>{pause();seek(prevStop(t)??0)};
+    back.onclick=toPrev;
     next.onclick=toNext;
     seekI.oninput=()=>{pause();const x=+seekI.value;seek(RM.matches?nextStop(x-2*EPS)??dur:x)};
+    /* one key press moves one step; the pointer keeps the fine movement */
+    seekI.onkeydown=e=>{const f={ArrowRight:toNext,ArrowUp:toNext,PageUp:toNext,ArrowLeft:toPrev,ArrowDown:toPrev,PageDown:toPrev,Home:()=>{pause();seek(0)},End:()=>{pause();seek(dur)}}[e.key];if(f&&!e.altKey&&!e.ctrlKey&&!e.metaKey){e.preventDefault();f()}};
     host.onclick=e=>{const b=e.target.closest('[data-phase]');if(!b)return;const f=views[[...host.children].indexOf(b.closest('.fl-view'))].flow,p=f.phases[b.dataset.phase];if(RM.matches){pause();seek(rest(f,p.first));return}seek(p.t0);play()};
     new IntersectionObserver(es=>{if(!es[es.length-1].isIntersecting)pause()}).observe(root);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});

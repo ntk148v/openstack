@@ -576,6 +576,7 @@ svg.fl .fl-hot { fill: var(--dg-cur); }
 svg.fl .bad .fl-edge { stroke: var(--color-error); }
 svg.fl .fl-x circle { fill: var(--color-error); }
 svg.fl .fl-x path { fill: none; stroke: var(--dg-node); stroke-width: 2; stroke-linecap: round; }
+svg.fl .fl-x text { fill: var(--dg-node); font-size: 13px; font-weight: 700; }
 .fl-phases { position: relative; display: flex; border-block: var(--rule-hair) solid var(--color-rule); overflow-x: auto; }
 .fl-phases button { position: relative; flex: 1 0 auto; min-height: 44px; padding: 0 var(--space-xs); border: 0; border-left: var(--rule-hair) solid var(--color-rule); border-radius: 0; background: none; color: var(--color-ink-2); font: 400 var(--text-xs)/1.2 var(--font-outlier); }
 .fl-phases button:first-child { border-left: 0; }
@@ -586,7 +587,7 @@ svg.fl .fl-x path { fill: none; stroke: var(--dg-node); stroke-width: 2; stroke-
 .fl-phases i { position: absolute; inset: auto 0 0; height: 3px; background: var(--color-accent); transform: scaleX(0); transform-origin: left; }
 .fl-play { min-width: 7rem; }
 #sim:not(.full) .full-only { display: none !important; }
-#sim.full .fl-stage { display: none; }
+#sim.full #simFlow .fl-stage { display: none; }
 .fl-views.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .fl-views.pair .fl-view + .fl-view { border-left: var(--rule-hair) solid var(--color-rule); }
 .fl-title { padding: var(--space-sm) var(--space-lg) 0; font: 600 var(--text-md)/1.3 var(--font-display); color: var(--color-ink); }
@@ -2297,7 +2298,7 @@ const Flow=(()=>{
       for(let j=1;j<i;j++)if(paths[j])trail.push({pts:paths[j],net:netOf(j)});
       if(paths[i]){const a=along(paths[i],ramp(t,s.t0,s.arrive));[x,y]=a.p;trail.push({pts:clean([...paths[i].slice(0,a.i+1),a.p]),net:netOf(i)})}
       const on=t>=s.arrive,bad=!!stop&&i===steps.length-1&&on;
-      return {step:i,phase:phases.findIndex(p=>p.reached&&i>=p.first&&i<=p.last),objects:[{id:'packet',x,y,opacity:1,bad,layers:layersAt(i,t)}],
+      return {step:i,phase:phases.findIndex(p=>p.reached&&i>=p.first&&i<=p.last),objects:[{id:'packet',x,y,opacity:1,bad,gap:bad&&stop.kind==='gap',layers:layersAt(i,t)}],
         active:on?[s.comp]:[],rules:on&&rules[i]?{[s.comp]:rules[i]}:{},trail};
     }
     return {scene:sc,dur,steps,phases,stop,stateAt};
@@ -2353,7 +2354,7 @@ const Flow=(()=>{
   function objSVG(o,m){
     const CHIP=m.chip,ROW=m.row,H=size(o,m).h;let y=-H/2,s='<g data-obj="'+o.id+'" class="fl-obj'+(o.bad?' bad':'')+'" transform="translate('+n1(o.x)+' '+n1(o.y)+')" opacity="'+n1(o.opacity)+'"><rect class="fl-edge" x="'+(-CHIP/2)+'" y="'+n1(y)+'" width="'+CHIP+'" height="'+n1(H)+'"/>';
     for(const l of o.layers){const h=ROW*l.k;s+='<g class="fl-layer'+(l.hot?' hot':'')+'"><rect x="'+(-CHIP/2)+'" y="'+n1(y)+'" width="'+CHIP+'" height="'+n1(h)+'" fill="'+col(l.net)+'"/>'+(l.hot?'<rect class="fl-hot" x="'+(-CHIP/2)+'" y="'+n1(y)+'" width="4" height="'+n1(h)+'"/>':'')+'<text x="0" y="'+n1(y+h/2+3.5)+'" opacity="'+n1(lim(l.k*2-1,0,1))+'">'+xesc(l.text)+'</text></g>';y+=h}
-    if(o.bad)s+='<g class="fl-x" transform="translate('+(CHIP/2-2)+' '+n1(-H/2)+')"><circle r="9"/><path d="M-3.5 -3.5L3.5 3.5M3.5 -3.5L-3.5 3.5"/></g>';
+    if(o.bad)s+='<g class="fl-x" transform="translate('+(CHIP/2-2)+' '+n1(-H/2)+')"><circle r="9"/>'+(o.gap?'<text x="0" y="4.5">?</text>':'<path d="M-3.5 -3.5L3.5 3.5M3.5 -3.5L-3.5 3.5"/>')+'</g>';
     return s+'</g>';
   }
   const trailSVG=st=>st.trail.map(s=>line(s.pts,'fl-trail',' style="stroke:'+col(s.net)+'"')).join('');
@@ -2391,7 +2392,8 @@ const Flow=(()=>{
       s.querySelectorAll('[data-comp]').forEach(e=>e.classList.toggle('on',st.active.includes(e.dataset.comp)));
       [...bar.children].forEach((b,j)=>{const p=flow.phases[j],on=j===st.phase;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
         b.lastChild.style.transform='scaleX('+(on?n1(lim((t-p.t0)/(p.t1-p.t0),0,1)):0)+')'});
-      if(stage.scrollWidth>stage.clientWidth)stage.scrollLeft=st.objects[0]?st.objects[0].x*s.clientWidth/flow.scene.w-stage.clientWidth/2:0;
+      /* follow the moving object, or the component that works while nothing moves */
+      if(stage.scrollWidth>stage.clientWidth){const o=st.objects[0],c=flow.scene.comps[st.active[0]],x=o?o.x:c&&c.x+c.w/2;if(x!==undefined)stage.scrollLeft=x*s.clientWidth/flow.scene.w-stage.clientWidth/2}
       if(st.step!==v.step){v.step=st.step;s.querySelector('title').textContent=titleOf(flow,st);const b=bar.children[st.phase];if(b)bar.scrollLeft=b.offsetLeft+b.offsetWidth/2-bar.clientWidth/2}
       return st;
     }
@@ -2405,6 +2407,7 @@ const Flow=(()=>{
     }
     function seek(x){t=lim(x,0,dur);render()}
     function toStep(i){pause();seek(stops[lim(i,0,stops.length-1)])}
+    function toPrev(){pause();seek(prevStop(t)??0)}
     function toNext(){pause();seek(nextStop(Math.max(t,stops[0]))??dur)}
     function frame(now,mine){if(!playing||mine!==run)return;t=Math.min(dur,t+lim((now-last)/1000,0,.1)*+speed.value);last=now;if(t>=dur)playing=false;render();if(playing)requestAnimationFrame(n=>frame(n,mine))}
     function play(){
@@ -2423,9 +2426,11 @@ const Flow=(()=>{
       render();
     }
     playB.onclick=()=>playing?pause():play();
-    back.onclick=()=>{pause();seek(prevStop(t)??0)};
+    back.onclick=toPrev;
     next.onclick=toNext;
     seekI.oninput=()=>{pause();const x=+seekI.value;seek(RM.matches?nextStop(x-2*EPS)??dur:x)};
+    /* one key press moves one step; the pointer keeps the fine movement */
+    seekI.onkeydown=e=>{const f={ArrowRight:toNext,ArrowUp:toNext,PageUp:toNext,ArrowLeft:toPrev,ArrowDown:toPrev,PageDown:toPrev,Home:()=>{pause();seek(0)},End:()=>{pause();seek(dur)}}[e.key];if(f&&!e.altKey&&!e.ctrlKey&&!e.metaKey){e.preventDefault();f()}};
     host.onclick=e=>{const b=e.target.closest('[data-phase]');if(!b)return;const f=views[[...host.children].indexOf(b.closest('.fl-view'))].flow,p=f.phases[b.dataset.phase];if(RM.matches){pause();seek(rest(f,p.first));return}seek(p.t0);play()};
     new IntersectionObserver(es=>{if(!es[es.length-1].isIntersecting)pause()}).observe(root);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
@@ -2471,7 +2476,7 @@ const NFLOW=(()=>{
         row('Egress rules','71','BASE_EGRESS','in_port, MAC A and 10.10.1.11 belong together','Anti-spoofing passed. Look up conntrack, go to 72','TCP SYN',h.net);
         row('Egress rules','72','RULES_EGRESS','ct_state = +new, an egress rule allows it','Go to 73','TCP SYN',h.net);
         row('Egress rules','73','ACCEPT_OR_INGRESS','+new, MAC '+dst+' is not a VM port on this host','Commit the connection to conntrack, go to 91','TCP SYN',h.net);
-        row('Forward','91','ACCEPTED_EGRESS_TRAFFIC','accepted traffic','Count the packet, go to 94','TCP SYN',h.net);
+        row('Forward','91','ACCEPTED_EGRESS_TRAFFIC','accepted traffic','First packet of a connection: the logging point. Go to 94','TCP SYN',h.net);
         row('Forward','94','ACCEPTED_EGRESS_TRAFFIC_NORMAL','accepted traffic','NORMAL: add '+vl(h)+', use the learned MAC, to patch-tun',vl(h));
         return out}
       if(node==='int'){
@@ -2496,7 +2501,7 @@ const NFLOW=(()=>{
     if(node==='int'&&i===1){
       row('Enter','0','physical to logical','in_port = tapA','Set the logical port A and the datapath LS1','TCP SYN',h.net);
       stage('Port security',LS_IN,0,'ls_in_check_port_sec','MAC A and 10.10.1.11 belong to port A','The source is valid, next stage');
-      stage('ACL',LS_IN,9,'ls_in_acl_eval','from-lport ACL, ct.new','Allow, and commit the connection');
+      stage('ACL',LS_IN,9,'ls_in_acl_eval','from-lport ACL, ct.new','Allow. ls_in_stateful commits the connection');
       stage('Lookup',LS_IN,32,'ls_in_l2_lkup','destination MAC '+dst,sc==='route'?'Output port = the port to router R':'Output port = B');
       return out}
     if(node==='pipe'){
@@ -2510,7 +2515,7 @@ const NFLOW=(()=>{
     if(node==='int'){
       row('Enter','0','physical to logical','in_port = the Geneve port','Load the datapath and both port keys from the header',gnv,'tun');
       row('Enter','46','local output','the output port is on this host','Start the egress pipeline','TCP SYN',h.net);
-      stage('ACL',LS_OUT,6,'ls_out_acl_eval','to-lport ACL allows TCP 443','Allow, and commit the connection');
+      stage('ACL',LS_OUT,6,'ls_out_acl_eval','to-lport ACL allows TCP 443','Allow. ls_out_stateful commits the connection');
       stage('Port security',LS_OUT,14,'ls_out_check_port_sec','MAC '+dst+' belongs to port '+dst,'The destination is valid, next stage');
       row('Deliver','65','logical to physical','output port = '+dst,'Send to tap'+dst,'TCP SYN',h.net);
       return out}
@@ -2685,7 +2690,7 @@ function closeBridge(){$('bridgePanel').hidden=true;$('bridgeOpen').setAttribute
 function offerBridge(){
   const v=$('backend').value,k=$('scenario').value,f=$('fault').value,covered=NFLOW.tables(v,k,reply,f,1),name=steps[at].n.endsWith('.tun')?'br-tun':'br-int';
   bridgeRows=NFLOW.tables(v,k,reply,f,at);$('bridgeOpen').disabled=!bridgeRows;$('bridgeOpen').textContent='Open '+name;
-  $('bridgeNote').textContent=bridgeRows?'See the packet pass through the flow tables of this step.':covered?'This step has no flow table.':'This view covers A → B and A → C across hosts, for centralized OVS and OVN.';
+  $('bridgeNote').textContent=bridgeRows?'See the packet pass through the flow tables of this step.':covered?'This step has no flow table.':'This view covers the request of A → B and A → C across hosts with no fault, for centralized OVS and OVN.';
 }
 $('bridgeOpen').onclick=()=>{
   if(!$('bridgePanel').hidden){closeBridge();return}

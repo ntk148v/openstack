@@ -45,7 +45,15 @@ async function player(ok){
   /* labels at rest */
   for(const c of ['ovs,route','ovn,route','ovsd,snat','ovn,snat','ovsd,in','ovn,near','ovs,provider']){const bad=await p.eval(`(()=>{const [d,s]='${c}'.split(','),out=new Set();for(const rev of [false,true]){tp.load(mk(d,s,rev));for(const x of tp.flow.steps){tp.step(x.i);labels().forEach(y=>out.add(y))}}return [...out]})()`);
     ok(bad.length===0,'labels are clear in '+c+': '+bad.slice(0,4).join(' | '))}
+  ok(await keys(p),'the slider keys move one step');
   ok(p.errors.length===0,'no errors in the player: '+p.errors.join(' | '));await p.close();
+}
+/* real key presses on the position slider: right, right, left, end, left, home */
+async function keys(p){
+  await p.eval(`tp.load(mk('ovs','route'));q('.fl-seek').focus()`);const got=[];
+  for(const k of ['ArrowRight','ArrowRight','ArrowLeft','End','ArrowLeft','Home']){await p.key(k);got.push(await p.eval('tp.t'))}
+  const want=await p.eval(`(()=>{const s=tp.flow.steps.map(s=>Flow.rest(tp.flow,s.i)),n=s.length;return [s[1],s[2],s[1],tp.dur,s.findLast(x=>x<tp.dur-.002),0]})()`);
+  return got.every((x,i)=>Math.abs(x-want[i])<.002);
 }
 async function reduced(ok){
   const p=await open(url,{width:1280,height:900,reduced:true});await p.eval(MOUNT);
@@ -53,6 +61,7 @@ async function reduced(ok){
     for(let k=0;k<4;k++){q('.fl-play').click();await new Promise(r=>setTimeout(r,60));seen.push(tp.t)}q('[data-phase="3"]').click();seen.push(tp.t);
     q('.fl-seek').value=9.13;q('.fl-seek').dispatchEvent(new Event('input'));seen.push(tp.t);return {ok:seen.every(t=>ends.has(t)),n:new Set(seen).size,playing:tp.playing}})()`);
   ok(r.ok&&r.n>=5&&!r.playing,'reduced motion moves from step to step: '+JSON.stringify(r));
+  ok(await keys(p),'the slider keys move one step with reduced motion');
   ok(p.errors.length===0,'no errors with reduced motion');await p.close();
 }
 async function phone(ok){
@@ -85,13 +94,17 @@ async function explorer(ok){
   await p.eval(`$('simFlow').style.width='';simPlayer.play();document.querySelector('[data-case="route"]').click()`);await sleep(100);
   ok(await p.eval(`$('scenario').value==='route'&&simPlayer.t===0&&!simPlayer.playing&&steps.length===simPlayer.flow.steps.length`),'a deep link opens its case at the start');
   await p.eval(`document.querySelector('#hoplist [data-step="3"]').click()`);ok(await p.eval('at===3&&simPlayer.t===Flow.rest(simPlayer.flow,3)'),'the step list moves the packet');
+  const mark=await p.eval(`(()=>{const m=f=>{$('backend').value='ovs';$('scenario').value='remote';$('scenario').onchange();$('fault').value=f;$('fault').onchange();simPlayer.step(99);const e=document.querySelector('#simFlow .fl-x');return e&&e.textContent};return [m('tep'),m([...$('fault').options].map(o=>o.value).find(v=>!['none','tep'].includes(v)))]})()`);
+  ok(mark[0]==='?'&&mark[1]==='','a loss with an unknown place shows a question mark, a drop shows a cross: '+JSON.stringify(mark));
   ok(p.errors.length===0,'no errors in the explorer: '+p.errors.join(' | '));await p.close();
 }
 async function explorerPhone(ok){
   const p=await open(url,{width:390,height:844,mobile:true});
   const r=await p.eval(`(()=>{const out=[];for(const [d,s] of [['ovs','route'],['ovn','snat']]){$('backend').value=d;$('scenario').value=s;$('scenario').onchange();for(let i=0;i<steps.length;i++){show(i);const a=document.querySelector('#simFlow [data-obj]').getBoundingClientRect(),b=document.querySelector('#simFlow .fl-stage').getBoundingClientRect();if(a.left<b.left-1||a.right>b.right+1)out.push(d+i);const c=document.querySelector('#simFlow .fl-phases .on').getBoundingClientRect();if(c.left<b.left-1||c.right>b.right+1)out.push('phase '+d+i)}}
     return {out,over:document.documentElement.scrollWidth-innerWidth}})()`);
-  ok(r.out.length===0&&r.over<=1,'the explorer works at phone width: '+JSON.stringify(r));await p.close();
+  ok(r.out.length===0&&r.over<=1,'the explorer works at phone width: '+JSON.stringify(r));
+  const m=await p.eval(`(()=>{const out=[];for(const k of [0,1]){document.querySelectorAll('#bindPick button')[k].click();const P=bindPlayer,g=document.querySelector('#bindFlow .fl-stage');for(let t=0;t<=P.dur;t+=.1){P.seek(t);const st=P.flow.stateAt(t),e=document.querySelector('#bindFlow [data-obj]')||(st.active[0]&&document.querySelector('#bindFlow [data-comp="'+st.active[0]+'"]'));if(!e)continue;const a=e.getBoundingClientRect(),b=g.getBoundingClientRect(),x=(a.left+a.right)/2;if(x<b.left||x>b.right)out.push(k+'@'+t.toFixed(1))}}return out})()`);
+  ok(m.length===0,'the message or its receiver stays in view on a phone: '+m.slice(0,6));await p.close();
 }
 async function compare(ok){
   const p=await open(url,{width:1280,height:900});
@@ -122,13 +135,15 @@ async function bridge(ok){
       document.querySelectorAll('#bridgeFlow .fl-lab[data-of]').forEach(e=>{const a=e.getBoundingClientRect(),c=document.querySelector('#bridgeFlow [data-comp="'+e.dataset.of+'"] rect').getBoundingClientRect();if(a.right>c.right-4)r.wide.push(e.textContent)})}}
     set('ovs','remote');show(2);b.click();$('simFlow').style.width='800px';await wait(120);r.resize=$('bridgePanel').hidden;$('simFlow').style.width='';show(3);r.closed=[$('bridgePanel').hidden,b.disabled,b.getAttribute('aria-expanded')];
     show(1);b.click();document.querySelector('[data-case="route"][data-mode="ovn"]').click();r.link=[$('bridgePanel').hidden,$('backend').value,$('scenario').value,simPlayer.t];
-    show(1);b.click();$('full').click();r.full=[$('bridgePanel').hidden];document.querySelector('[data-case="route"][data-mode="ovn"]').click();r.fullLink=[$('bridgePanel').hidden,$('full').checked,document.querySelector('#map .badge.cur').dataset.hop];$('full').click();
+    show(1);b.click();$('full').click();r.full=[$('bridgePanel').hidden];r.fullStage=document.querySelector('#bridgeFlow .fl-stage').offsetHeight;document.querySelector('[data-case="route"][data-mode="ovn"]').click();r.fullLink=[$('bridgePanel').hidden,$('full').checked,document.querySelector('#map .badge.cur').dataset.hop];$('full').click();
     show(2);b.click();r.ovn=[$('bridgePanel').textContent.includes('OVN 26.03'),document.querySelectorAll('#bridgeFlow [data-comp]').length];$('bridgeClose').click();r.close=[$('bridgePanel').hidden,document.activeElement===b];
+    set('ovs','remote');document.querySelectorAll('#direction button')[1].click();show(1);r.reply=$('bridgeNote').textContent;document.querySelectorAll('#direction button')[0].click();
     set('ovsd','snat');show(1);r.none=[b.disabled,$('bridgeNote').textContent];return r})()`);
   ok(r.vm[0]&&/no flow table/.test(r.vm[1]),'a VM has no flow table: '+r.vm);ok(!r.label[0]&&r.label[1]==='Open br-tun','the button names the bridge: '+r.label);
   ok(!r.open[0]&&!r.open[1]&&r.open[2]===0&&!r.open[3]&&/^0 .*\|2 .*\|20 /.test(r.open[4])&&r.open[5]==='true','the bridge opens at rest and pauses the packet: '+r.open);ok(r.over.length===0&&r.wide.length===0,'table text fits: '+r.over+r.wide);
   ok(!r.resize,'a resize keeps the bridge open');ok(r.closed.join()==='true,true,false','a new step closes the bridge: '+r.closed);
   ok(r.link.join()==='true,ovn,route,0','a deep link closes the bridge and shows its case: '+r.link);ok(!r.full[0]&&r.fullLink.join()==='true,true,0','the same with the full map: '+r.fullLink);
+  ok(r.fullStage>100,'the bridge tables show with the full map: '+r.fullStage);ok(/request/.test(r.reply)&&/no fault/.test(r.reply),'the note explains why a reply has no table view: '+r.reply);
   ok(r.ovn[0]&&r.ovn[1]===5,'OVN numbers name their version');ok(r.close.join()==='true,true','Close returns the focus to the button');ok(r.none[0]&&/A → B and A → C/.test(r.none[1]),'other cases explain what is covered: '+r.none);
   ok(p.errors.length===0,'no errors in the bridge: '+p.errors.join(' | '));await p.close();
 }

@@ -72,6 +72,8 @@ export function testFlow(ok){
   ok(ids('ovn','remote',1)==='0,ls_in_check_port_sec,ls_in_acl_eval,ls_in_l2_lkup','OVN LS1 ingress');ok(ids('ovn','remote',2)==='44','OVN remote output');
   ok(ids('ovn','route',2)==='lr_in_admission,lr_in_ip_routing,lr_in_arp_resolve,lr_out_delivery,ls_in_l2_lkup','OVN router stages: '+ids('ovn','route',2));
   ok(ids('ovn','remote',4)==='0,46,ls_out_acl_eval,ls_out_check_port_sec,65','OVN, receiving');
+  const act=(d,s,i,id)=>T(d,s,i).find(r=>r.id===id).action;
+  ok(/logging/.test(act('ovs','remote',1,'91'))&&/ls_in_stateful/.test(act('ovn','remote',1,'ls_in_acl_eval'))&&/ls_out_stateful/.test(act('ovn','remote',4,'ls_out_acl_eval')),'the tables say where logging and the commit happen');
   const num=(d,s,i)=>T(d,s,i).map(r=>r.table).join();
   ok(num('ovn','remote',1)==='0,8,17,40'&&num('ovn','route',2)==='8,24,30,54,40'&&num('ovn','remote',4)==='0,46,54,62,65','OpenFlow numbers of OVN 26.03: '+num('ovn','route',2));
   ok(!T('ovs','remote',0)&&!T('ovs','remote',3)&&!T('ovs','route',6),'a VM, the underlay and the kernel router have no flow table');
