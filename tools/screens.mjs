@@ -10,12 +10,14 @@ await click('#archPick button',0);await click('#phCases button',1);await p.shot(
 await click('#archPick button',1);await click('#phCases button',2);await p.shot(`${out}/after-physical-dvr-snat${tag}.png`,'#architecture figure.diagram:nth-of-type(2)');
 await click('#archPick button',3);await click('#phCases button',3);await p.shot(`${out}/after-physical-ovn-dfip${tag}.png`,'#architecture figure.diagram:nth-of-type(2)');
 await click('#ctlPick button',1);await p.shot(`${out}/after-control-ovn${tag}.png`,'#architecture figure.diagram:nth-of-type(3)');
-await p.eval(`document.getElementById('backend').value='ovs';document.getElementById('scenario').value='near';document.getElementById('backend').onchange();show(8,false)`);await sleep(300);
+await p.eval(`document.getElementById('backend').value='ovs';document.getElementById('scenario').value='near';document.getElementById('backend').onchange();show(8)`);await sleep(300);
 await p.shot(`${out}/after-explorer-ovs-samehost${tag}.png`,'#sim');
-await p.eval(`document.getElementById('backend').value='ovs';document.getElementById('scenario').value='snat';document.querySelectorAll('#direction button')[1].click();show(5,false)`);await sleep(300);
+await p.eval(`document.getElementById('backend').value='ovs';document.getElementById('scenario').value='snat';document.querySelectorAll('#direction button')[1].click();show(5)`);await sleep(300);
 await p.shot(`${out}/after-explorer-snat-reply${tag}.png`,'#sim');
-await p.eval(`document.getElementById('fault').value='ct';document.getElementById('fault').onchange();show(99,false)`);await sleep(300);
+await p.eval(`document.getElementById('fault').value='ct';document.getElementById('fault').onchange();show(99)`);await sleep(300);
 await p.shot(`${out}/after-explorer-snat-fault${tag}.png`,'#sim');
+await p.eval(`$('full').click()`);await sleep(300);
+await p.shot(`${out}/after-explorer-full${tag}.png`,'#sim');await p.eval(`$('full').click()`);
 await p.shot(`${out}/after-firstpacket${tag}.png`,'#firstpacket figure.diagram');
 await p.shot(`${out}/after-binding${tag}.png`,'#binding figure.diagram');
 await p.shot(`${out}/after-firewall${tag}.png`,'#fwFigure');

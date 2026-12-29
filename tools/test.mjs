@@ -16,7 +16,8 @@ ok(broken.length===0,'internal anchors resolve: '+[...new Set(broken)].join(' ')
 for(const id of ['basic','architecture','ovs','traffic','trouble','ovn','pipeline','firstpacket','encap','binding','l3state'])ok(await p.eval(`!!document.getElementById('${id}')`),'anchor #'+id);
 const ids=await p.eval(`(()=>{const c={};document.querySelectorAll('[id]').forEach(e=>c[e.id]=(c[e.id]||0)+1);return Object.entries(c).filter(x=>x[1]>1).map(x=>x[0])})()`);
 ok(ids.length===0,'unique element ids: '+ids.join(' '));
-/* every scenario, direction and fault through the real UI */
+/* every scenario, direction and fault through the real UI, on the full deployment map */
+await p.eval(`$('full').click()`);
 const res=await p.eval(`(()=>{const out=[];const deps=['ovs','ovsd','ovn','ovnd'],scs=['local','remote','route','near','snat','in','out','provider'];
  for(const d of deps)for(const sc of scs)for(const dir of [0,1]){
   $('backend').value=d;$('scenario').value=sc;document.querySelectorAll('#direction button')[dir].click();
@@ -88,7 +89,7 @@ ok(p.errors.length===0,'no runtime errors after interaction: '+p.errors.join(' |
 await p.close();
 /* phone width */
 const m=await open(url,{width:390,height:844,mobile:true});
-const mob=await m.eval(`(()=>({over:document.documentElement.scrollWidth-innerWidth,follow:$('follow').checked,focus:$('map').dataset.focus}))()`);
+const mob=await m.eval(`(()=>{const over=document.documentElement.scrollWidth-innerWidth;$('full').click();return {over:Math.max(over,document.documentElement.scrollWidth-innerWidth),follow:$('follow').checked,focus:$('map').dataset.focus}})()`);
 ok(mob.over<=1,'no page-level horizontal overflow on a phone: '+mob.over);ok(mob.follow&&mob.focus!=='all','phone uses the focused host view');
 ok(m.errors.length===0,'no errors on phone: '+m.errors.join(' | '));await m.close();
 }

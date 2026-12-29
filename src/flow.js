@@ -179,7 +179,7 @@ const Flow=(()=>{
       back.disabled=st.step===0;next.disabled=st.step===flow.steps.length-1&&t>=flow.dur;
       const text=playing?'Ⅱ Pause':t>=flow.dur?'↻ Replay':'▶︎ Play';if(playB.textContent!==text)playB.textContent=text;
       if(stage.scrollWidth>stage.clientWidth)stage.scrollLeft=st.objects[0]?st.objects[0].x*s.clientWidth/flow.scene.w-stage.clientWidth/2:0;
-      if(st.step!==step){step=st.step;s.querySelector('title').textContent=titleOf(flow,st);onStep(step)}
+      if(st.step!==step){step=st.step;s.querySelector('title').textContent=titleOf(flow,st);const b=bar.children[st.phase];if(b)bar.scrollLeft=b.offsetLeft+b.offsetWidth/2-bar.clientWidth/2;onStep(step)}
     }
     function seek(x){t=lim(x,0,flow.dur);render()}
     function toStep(i){pause();seek(rest(flow,lim(i,0,flow.steps.length-1)))}
@@ -201,7 +201,7 @@ const Flow=(()=>{
     next.onclick=()=>{const i=flow.stateAt(t).step;toStep(i+1)};
     seekI.oninput=()=>{pause();if(RM.matches)toStep(flow.stateAt(+seekI.value).step);else seek(+seekI.value)};
     bar.onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=flow.phases[b.dataset.phase];if(RM.matches){toStep(p.first);return}seek(p.t0);play()};
-    new IntersectionObserver(es=>{if(!es[es.length-1].isIntersecting)pause()}).observe(stage);
+    new IntersectionObserver(es=>{if(!es[es.length-1].isIntersecting)pause()}).observe(root);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
     return {load,seek,step:toStep,play,pause,get t(){return t},get playing(){return playing},get flow(){return flow}};
   }

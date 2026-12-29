@@ -576,7 +576,7 @@ svg.fl .fl-hot { fill: var(--dg-cur); }
 svg.fl .bad .fl-edge { stroke: var(--color-error); }
 svg.fl .fl-x circle { fill: var(--color-error); }
 svg.fl .fl-x path { fill: none; stroke: var(--dg-node); stroke-width: 2; stroke-linecap: round; }
-.fl-phases { display: flex; border-block: var(--rule-hair) solid var(--color-rule); overflow-x: auto; }
+.fl-phases { position: relative; display: flex; border-block: var(--rule-hair) solid var(--color-rule); overflow-x: auto; }
 .fl-phases button { position: relative; flex: 1 0 auto; min-height: 44px; padding: 0 var(--space-xs); border: 0; border-left: var(--rule-hair) solid var(--color-rule); border-radius: 0; background: none; color: var(--color-ink-2); font: 400 var(--text-xs)/1.2 var(--font-outlier); }
 .fl-phases button:first-child { border-left: 0; }
 .fl-phases button:hover:not(:disabled) { background: var(--color-paper-2); }
@@ -585,6 +585,8 @@ svg.fl .fl-x path { fill: none; stroke: var(--dg-node); stroke-width: 2; stroke-
 .fl-phases button:focus-visible { outline-offset: -3px; }
 .fl-phases i { position: absolute; inset: auto 0 0; height: 3px; background: var(--color-accent); transform: scaleX(0); transform-origin: left; }
 .fl-play { min-width: 7rem; }
+#sim:not(.full) .full-only { display: none !important; }
+#sim.full .fl-stage { display: none; }
 </style></head>
 <body>
 <aside>
@@ -1182,13 +1184,13 @@ tcpdump -ni eth1 -vv udp port 6081   <span># VNI 7 · option 0x0102/0x80 = in-po
 <label>Connection<select id="scenario"><optgroup label="East-west"><option value="local">A → B, Same host and LAN</option><option value="remote">A → B, Cross-host, same LAN</option><option value="route" selected>A → C, Cross-host, routed</option><option value="near">A → C, Same host, routed</option></optgroup><optgroup label="North-south"><option value="snat">A → Internet, Shared SNAT</option><option value="in">Internet → A, Floating IP</option><option value="out">A → Internet, Floating IP</option></optgroup><optgroup label="Provider"><option value="provider">P → H, Direct VLAN 120</option></optgroup></select></label></div>
 <div class="opts"><div class="seg" id="direction"><button aria-pressed="true">SYN (request)</button><button aria-pressed="false">SYN-ACK (reply)</button></div><label>Fault at this point in the connection<select id="fault"></select></label></div>
 <div class="scene2">
-<div class="viewbar"><b id="mode"></b><div class="seg" id="focus"><button aria-pressed="true">All hosts</button><button aria-pressed="false">Compute 01</button><button aria-pressed="false">Gateway</button><button aria-pressed="false">Compute 02</button><button aria-pressed="false">Fabric</button></div><label class="check"><input type="checkbox" id="follow">Follow the packet</label></div>
-<div class="lview"><div class="vt">Logical: which networks and router interfaces</div><div id="lmap"></div></div>
-<div class="pview"><div class="vt">Physical: which host, bridge, namespace and port</div><div id="map"></div></div>
-<div class="legend3" aria-label="Legend"><span><i style="--c:var(--net-lan1)"></i>LAN 1</span><span><i style="--c:var(--net-lan2)"></i>LAN 2</span><span><i style="--c:var(--net-ext)"></i>External flat</span><span><i style="--c:var(--net-tun)"></i>Underlay / tunnel</span><span><i style="--c:var(--net-vlan)"></i>Provider VLAN 120</span><span><i style="--c:var(--net-dvr)"></i>DVR internal link</span><span><i class="dash"></i>Logical or control relation</span><span><i class="plan"></i>Remaining path</span><span><b class="bdg">3</b>Hop</span><span><b class="bdg cur">4</b>Current hop</span><span><b class="bdg drop">✕</b>Drop</span><span><b class="bdg gap">?</b>Unlocated loss</span></div>
+<div class="viewbar"><b id="mode"></b><label class="check"><input type="checkbox" id="full">Show the full deployment</label><div class="seg full-only" id="focus"><button aria-pressed="true">All hosts</button><button aria-pressed="false">Compute 01</button><button aria-pressed="false">Gateway</button><button aria-pressed="false">Compute 02</button><button aria-pressed="false">Fabric</button></div><label class="check full-only"><input type="checkbox" id="follow">Follow the packet</label></div>
+<div class="full-only"><div class="vt">Physical: which host, bridge, namespace and port</div><div id="map"></div></div>
+
 </div>
-<div class="controls"><button class="action" id="play">▶︎ Play</button><button id="back" aria-label="Previous step">Previous</button><button id="next" aria-label="Next step">Next</button><input type="range" min="0" max="5" value="0" id="progress" aria-label="Packet step"><span class="count" id="count"></span><select id="speed" aria-label="Playback speed"><option value="4300">1×</option><option value="2150">2×</option><option value="7000">0.6×</option></select></div>
-<div class="inspector" aria-live="polite"><div><div id="where" class="meta"></div><h3 id="what"></h3><p id="how"></p><p id="ports" class="small"></p></div><div><div class="fields" id="fields"></div><div id="observe" class="obs"></div></div></div>
+<div id="simFlow"></div>
+<div class="inspector"><div><div id="where" class="meta"></div><div aria-live="polite"><h3 id="what"></h3><p id="how"></p></div><p id="ports" class="small"></p></div><div><div class="fields" id="fields"></div><div id="observe" class="obs"></div></div></div>
+<div class="scene2"><div class="lview"><div class="vt">Logical: which networks and router interfaces</div><div id="lmap"></div></div><div class="legend3" aria-label="Legend"><span><i style="--c:var(--net-lan1)"></i>LAN 1</span><span><i style="--c:var(--net-lan2)"></i>LAN 2</span><span><i style="--c:var(--net-ext)"></i>External flat</span><span><i style="--c:var(--net-tun)"></i>Underlay / tunnel</span><span><i style="--c:var(--net-vlan)"></i>Provider VLAN 120</span><span><i style="--c:var(--net-dvr)"></i>DVR internal link</span><span><i class="dash"></i>Logical or control relation</span><span class="full-only"><i class="plan"></i>Remaining path</span><span class="full-only"><b class="bdg">3</b>Hop</span><span class="full-only"><b class="bdg cur">4</b>Current hop</span><span class="full-only"><b class="bdg drop">✕</b>Drop</span><span class="full-only"><b class="bdg gap">?</b>Unlocated loss</span></div></div>
 <details class="hops"><summary>All hops as text</summary><ol id="hoplist"></ol></details></div>
 
 <div id="insight" class="hint"></div>
@@ -2304,7 +2306,7 @@ const Flow=(()=>{
       back.disabled=st.step===0;next.disabled=st.step===flow.steps.length-1&&t>=flow.dur;
       const text=playing?'Ⅱ Pause':t>=flow.dur?'↻ Replay':'▶︎ Play';if(playB.textContent!==text)playB.textContent=text;
       if(stage.scrollWidth>stage.clientWidth)stage.scrollLeft=st.objects[0]?st.objects[0].x*s.clientWidth/flow.scene.w-stage.clientWidth/2:0;
-      if(st.step!==step){step=st.step;s.querySelector('title').textContent=titleOf(flow,st);onStep(step)}
+      if(st.step!==step){step=st.step;s.querySelector('title').textContent=titleOf(flow,st);const b=bar.children[st.phase];if(b)bar.scrollLeft=b.offsetLeft+b.offsetWidth/2-bar.clientWidth/2;onStep(step)}
     }
     function seek(x){t=lim(x,0,flow.dur);render()}
     function toStep(i){pause();seek(rest(flow,lim(i,0,flow.steps.length-1)))}
@@ -2326,7 +2328,7 @@ const Flow=(()=>{
     next.onclick=()=>{const i=flow.stateAt(t).step;toStep(i+1)};
     seekI.oninput=()=>{pause();if(RM.matches)toStep(flow.stateAt(+seekI.value).step);else seek(+seekI.value)};
     bar.onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=flow.phases[b.dataset.phase];if(RM.matches){toStep(p.first);return}seek(p.t0);play()};
-    new IntersectionObserver(es=>{if(!es[es.length-1].isIntersecting)pause()}).observe(stage);
+    new IntersectionObserver(es=>{if(!es[es.length-1].isIntersecting)pause()}).observe(root);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
     return {load,seek,step:toStep,play,pause,get t(){return t},get playing(){return playing},get flow(){return flow}};
   }
@@ -2458,7 +2460,9 @@ choose('fpPick',0,i=>{$('fpView').innerHTML=seqSVG(SEQ.fp[i],'fp');$('fpCap').te
 choose('bindPick',0,i=>{$('bindView').innerHTML=seqSVG(SEQ.bind[i],'bind');$('bindCap').textContent=CAPS.bind[i]});
 
 /* ---- packet explorer ---- */
-let steps=[],at=0,timer=null,reply=false,cur=null,focus='all';
+let steps=[],at=0,reply=false,cur=null,focus='all';
+/* the player owns the clock; detail() fills the text, the logical map and the full deployment map for one hop */
+const simPlayer=Flow.player($('simFlow'),{label:'Packet path',onStep:i=>detail(i)});
 const DEF={
  int:['Flow counters on br-int and the frame on the tap or patch port.','The port is not bound on this host, the security group drops it or the local tag is wrong.','ovs-appctl ofproto/trace br-int in_port=<ofport>,tcp,nw_src=…,nw_dst=…,tp_dst=…'],
  tun:['tcpdump -ni eth1 udp port 4789 shows the VNI.','Missing l2population entry or missing tunnel port.','ovs-ofctl dump-flows br-tun'],
@@ -2475,7 +2479,6 @@ const defFor=k=>DEF[k]||(/^(qr|qg|sg|fg|rfp|fpr|frt)/.test(k)?DEF.port:/^[ASPBC]
 const hostKey=n=>{const p=n.split('.')[0];return ['c1','c2','gw'].includes(p)?p:'fab'};
 function nodeName(m,id){const n=m.nodes[id];return n?n.label:id}
 function build(clear=true){
-  stop();at=0;
   const k=$('scenario').value,v=$('backend').value,ns=['snat','in','out'].includes(k),pr=k==='provider';
   const base=trace(v,k,reply,'none');
   let opts=[['none','Healthy path']];
@@ -2492,17 +2495,16 @@ function build(clear=true){
   $('mode').textContent=kind+', '+(reply?'SYN-ACK':'SYN')+', '+steps.length+' hops, '+cur.tunnels+(cur.tunnels===1?' tunnel leg':' tunnel legs');
   const last=steps[steps.length-1];
   $('insight').innerHTML=cur.halted?'<b>Fault selected.</b> Last confirmed observation: hop '+(steps.length-1)+' · '+xesc(steps[steps.length-2].title)+'. '+(last.gap?'The loss is somewhere between the two eth1 captures. The evidence cannot place it more precisely.':'First failure: '+xesc(last.title)+'.'):xesc(cur.meaning);
-  $('progress').max=steps.length-1;
   $('hoplist').innerHTML=steps.map((s,i)=>'<li'+(s.drop||s.gap?' class="bad"':cur.halted&&i===steps.length-2?' class="lastok"':'')+'><button data-step="'+i+'">'+xesc(s.place)+' · '+xesc(nodeName(cur.model,s.n))+'</button> '+xesc(s.title)+(cur.halted&&i===steps.length-2?' <b class="pill">last confirmed</b>':'')+'</li>').join('');
-  show(0,false);
+  simPlayer.load(Flow.fromHops(Flow.scene(v,k),steps,base.hops));
 }
-function draw(){show(at,false)}
-function show(i,motion=true){
-  if(!steps.length)return;at=Math.max(0,Math.min(i,steps.length-1));const s=steps[at],m=cur.model;
-  $('count').textContent=(at+1)+' / '+steps.length;$('progress').value=at;$('back').disabled=!at;$('next').disabled=at===steps.length-1;
-  const narrow=$('map').clientWidth<760,fk=$('follow').checked?hostKey(s.n):focus,vb=FOCUS[fk];
+function draw(){if(steps.length)detail(at)}
+function show(i){simPlayer.step(i)}
+function detail(i){
+  at=i;const s=steps[at],m=cur.model,motion=simPlayer.playing;
+  const narrow=$('simFlow').clientWidth<760,fk=$('follow').checked?hostKey(s.n):focus,vb=FOCUS[fk];
   $('map').dataset.focus=fk;
-  $('map').innerHTML=topoSVG(m,{id:'xp',route:steps,at,viewBox:vb.join(' '),reduced:!motion||RM.matches,title:m.title,desc:'Hop '+(at+1)+' of '+steps.length+': '+s.title});
+  if($('full').checked)$('map').innerHTML=topoSVG(m,{id:'xp',route:steps,at,viewBox:vb.join(' '),reduced:!motion||RM.matches,title:m.title,desc:'Hop '+(at+1)+' of '+steps.length+': '+s.title});
   const li=steps.slice(0,at+1).reduce((a,h,j)=>a+(j&&h.lg!==steps[j-1].lg?1:0),0);
   let lvb;if(narrow){/* phones: crop the logical view to the nodes on this path */
     let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;const LN=LM.nodes;
@@ -2521,16 +2523,12 @@ function show(i,motion=true){
   const d=defFor(s.kind);
   $('observe').innerHTML=(s.drop||s.gap?'<p class="badline"><b>'+(s.gap?'Unlocated loss':'Drop')+'.</b> Last confirmed: hop '+at+' · '+xesc(steps[at-1].title)+'</p>':'')+'<p><b>Observe</b>'+xesc(s.obs||d[0])+'</p><p><b>If this hop fails</b>'+xesc(s.fail||d[1])+'</p><p><b>Discriminating check</b><code>'+xesc(s.check||d[2])+'</code></p>';
   all('#hoplist li').forEach((el,j)=>el.classList.toggle('on',j===at));
-  if(at===steps.length-1)stop();
 }
-function stop(){clearInterval(timer);timer=null;$('play').textContent='▶︎ Play'}
-function play(){if(timer){stop();return}if(at===steps.length-1)show(0,false);$('play').textContent='Ⅱ Pause';timer=setInterval(()=>show(at+1),+$('speed').value)}
-$('play').onclick=play;$('back').onclick=()=>{stop();show(at-1)};$('next').onclick=()=>{stop();show(at+1)};
-$('speed').onchange=()=>{if(timer){stop();play()}};$('progress').oninput=e=>{stop();show(+e.target.value)};
-$('sim').addEventListener('click',e=>{const b=e.target.closest('[data-hop],[data-step]');if(!b)return;stop();show(+(b.dataset.hop??b.dataset.step))});
-$('sim').addEventListener('keydown',e=>{const b=e.target.closest('[data-hop]');if(b&&[' ','Enter'].includes(e.key)){e.preventDefault();stop();show(+b.dataset.hop)}});
-choose('focus',0,i=>{focus=['all','c1','gw','c2','fab'][i];$('follow').checked=false;show(at,false)});
-$('follow').checked=innerWidth<760;$('follow').onchange=()=>show(at,false);
+$('sim').addEventListener('click',e=>{const b=e.target.closest('[data-hop],[data-step]');if(b)show(+(b.dataset.hop??b.dataset.step))});
+$('sim').addEventListener('keydown',e=>{const b=e.target.closest('[data-hop]');if(b&&[' ','Enter'].includes(e.key)){e.preventDefault();show(+b.dataset.hop)}});
+choose('focus',0,i=>{focus=['all','c1','gw','c2','fab'][i];$('follow').checked=false;draw()});
+$('follow').checked=innerWidth<760;$('follow').onchange=draw;
+$('full').checked=false;$('full').onchange=()=>{$('sim').classList.toggle('full',$('full').checked);draw()};
 choose('direction',0,i=>{reply=!!i;build()});
 $('backend').onchange=$('scenario').onchange=()=>build();
 $('fault').onchange=()=>build(false);
@@ -2539,9 +2537,8 @@ document.addEventListener('click',e=>{
  $('backend').value=btn.dataset.mode;$('scenario').value=btn.dataset.case;
  all('#direction button')[0].click();location.hash='traffic';$('sim').scrollIntoView({block:'start'})
 });
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
-let lastW=$('map').clientWidth;
-new ResizeObserver(()=>{let w=$('map').clientWidth;if(w!==lastW&&w>0){lastW=w;requestAnimationFrame(()=>{draw();first(selection)})}}).observe($('map'));
+let lastW=$('simFlow').clientWidth;
+new ResizeObserver(()=>{let w=$('simFlow').clientWidth;if(w!==lastW&&w>0){lastW=w;requestAnimationFrame(()=>{draw();first(selection)})}}).observe($('simFlow'));
 
 /* ---- staged incidents ---- */
 const INC=[
@@ -2622,7 +2619,7 @@ function reveal(hash){
 }
 window.addEventListener('hashchange',()=>reveal(location.hash));reveal(location.hash);
 all('.ref a').forEach(a=>a.addEventListener('click',()=>reveal(a.hash)));
-window.onbeforeprint=()=>{stop();all('details').forEach(e=>{e.dataset.open=e.open;e.open=true})};window.onafterprint=()=>all('details').forEach(e=>e.open=e.dataset.open==='true');
+window.onbeforeprint=()=>{simPlayer.pause();all('details').forEach(e=>{e.dataset.open=e.open;e.open=true})};window.onafterprint=()=>all('details').forEach(e=>e.open=e.dataset.open==='true');
 
 $('termSearch').oninput=()=>{
  let q=$('termSearch').value.trim().toLowerCase(),n=0;

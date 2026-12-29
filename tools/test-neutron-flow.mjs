@@ -61,9 +61,41 @@ async function phone(ok){
     return {out,over:document.documentElement.scrollWidth-innerWidth}})()`);
   ok(r.out.length===0,'the packet stays in view on a phone: '+r.out);ok(r.over<=1,'no page overflow on a phone: '+r.over);await p.close();
 }
+async function explorer(ok){
+  const p=await open(url,{width:1280,height:900});
+  const first=await p.eval(`({map:getComputedStyle($('map')).display,focus:$('focus').offsetParent===null,stage:!!document.querySelector('#simFlow svg.fl'),t:simPlayer.t,playing:simPlayer.playing,live:document.querySelector('#what').closest('[aria-live]').contains($('fields'))})`);
+  ok(first.stage&&first.focus&&first.t===0&&!first.playing&&await p.eval(`$('map').offsetParent===null`),'the moving view is the default, at rest');ok(!first.live,'the live region leaves out the field table');
+  const bad=await p.eval(`(()=>{const out=[];let n=0;for(const d of ['ovs','ovsd','ovn','ovnd'])for(const sc of ['local','remote','route','near','snat','in','out','provider'])for(const dir of [0,1]){
+    $('backend').value=d;$('scenario').value=sc;document.querySelectorAll('#direction button')[dir].click();
+    for(const f of [...$('fault').options].map(o=>o.value)){$('fault').value=f;$('fault').onchange();n++;const tag=[d,sc,dir,f].join('/');
+      if(simPlayer.flow.steps.length!==steps.length||simPlayer.t!==0)out.push('steps '+tag);
+      for(const i of [0,steps.length>>1,steps.length-1]){simPlayer.step(i);if(at!==i||$('what').textContent!==steps[i].title||!document.querySelectorAll('#hoplist li')[i].classList.contains('on'))out.push('details '+tag+' '+i)}
+      if(f!=='none'&&!document.querySelector('#simFlow [data-obj].bad'))out.push('fault not shown '+tag)}}
+    out.push(n);return out})()`);
+  const n=bad.pop();ok(n>=100&&bad.length===0,'the player and the details agree in '+n+' cases: '+bad.slice(0,4).join(' | '));
+  await p.eval(`$('sim').scrollIntoView();$('backend').value='ovs';$('scenario').value='route';document.querySelectorAll('#direction button')[0].click()`);await sleep(150);
+  for(const [name,js] of [['scenario',`$('scenario').value='remote';$('scenario').onchange()`],['deployment',`$('backend').value='ovn';$('backend').onchange()`],['direction',`document.querySelectorAll('#direction button')[1].click()`],['fault',`$('fault').value='tep';$('fault').onchange()`]]){
+    await p.eval(`simPlayer.seek(3);simPlayer.play()`);await sleep(120);const on=await p.eval('simPlayer.playing&&simPlayer.t>3');await p.eval(js);await sleep(120);
+    const r=await p.eval('({p:simPlayer.playing,t:simPlayer.t,at})');ok(on&&!r.p&&r.t===0&&r.at===0,'a change of '+name+' during play resets the flow: '+JSON.stringify(r))}
+  await p.eval(`$('fault').value='none';$('fault').onchange();simPlayer.seek(5.5);$('full').click()`);
+  const full=await p.eval(`({t:simPlayer.t,map:document.querySelectorAll('#map [data-node]').length,stage:document.querySelector('#simFlow .fl-stage').offsetParent===null,phases:document.querySelector('#simFlow .fl-phases').offsetParent!==null})`);
+  ok(full.t===5.5&&full.map>30&&full.stage&&full.phases,'the full map keeps the clock and the phase bar: '+JSON.stringify(full));
+  await p.eval(`$('sim').scrollIntoView();simPlayer.play()`);await sleep(900);ok(await p.eval(`simPlayer.playing&&simPlayer.t>6&&document.querySelector('#map .badge.cur').dataset.hop==at`),'the full map follows the clock');
+  await p.eval(`simPlayer.pause();simPlayer.seek(7.25);$('full').click();$('simFlow').style.width='700px'`);await sleep(200);ok(await p.eval('simPlayer.t===7.25'),'a resize keeps the position');
+  await p.eval(`$('simFlow').style.width='';simPlayer.play();document.querySelector('[data-case="route"]').click()`);await sleep(100);
+  ok(await p.eval(`$('scenario').value==='route'&&simPlayer.t===0&&!simPlayer.playing&&steps.length===simPlayer.flow.steps.length`),'a deep link opens its case at the start');
+  await p.eval(`document.querySelector('#hoplist [data-step="3"]').click()`);ok(await p.eval('at===3&&simPlayer.t===Flow.rest(simPlayer.flow,3)'),'the step list moves the packet');
+  ok(p.errors.length===0,'no errors in the explorer: '+p.errors.join(' | '));await p.close();
+}
+async function explorerPhone(ok){
+  const p=await open(url,{width:390,height:844,mobile:true});
+  const r=await p.eval(`(()=>{const out=[];for(const [d,s] of [['ovs','route'],['ovn','snat']]){$('backend').value=d;$('scenario').value=s;$('scenario').onchange();for(let i=0;i<steps.length;i++){show(i);const a=document.querySelector('#simFlow [data-obj]').getBoundingClientRect(),b=document.querySelector('#simFlow .fl-stage').getBoundingClientRect();if(a.left<b.left-1||a.right>b.right+1)out.push(d+i);const c=document.querySelector('#simFlow .fl-phases .on').getBoundingClientRect();if(c.left<b.left-1||c.right>b.right+1)out.push('phase '+d+i)}}
+    return {out,over:document.documentElement.scrollWidth-innerWidth}})()`);
+  ok(r.out.length===0&&r.over<=1,'the explorer works at phone width: '+JSON.stringify(r));await p.close();
+}
 export default async function testNeutronFlow(ok){
   /* independent browsers, so they run together */
-  await Promise.all([player,reduced,phone].map(f=>f(ok).catch(e=>ok(false,f.name+' threw: '+e.message))));
+  await Promise.all([player,reduced,phone,explorer,explorerPhone].map(f=>f(ok).catch(e=>ok(false,f.name+' threw: '+e.message))));
 }
 if(process.argv[1]&&process.argv[1].endsWith('test-neutron-flow.mjs')){
   let f=0,n=0;await testNeutronFlow((c,m)=>{if(c)n++;else{f++;console.log('FAIL',m)}});
