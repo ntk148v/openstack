@@ -554,6 +554,37 @@ button[data-case] { margin: var(--space-xs) var(--space-2xs) 0 0; background: va
   .sources a::after { content: " " attr(href); display: block; font: 9pt var(--font-outlier); overflow-wrap: anywhere; }
   .sources li { break-inside: avoid; }
 }
+
+/* Flow figures (src/flow.js) */
+.fl-stage { overflow-x: auto; background: var(--color-sheet); padding: var(--space-xs) 0; }
+svg.fl { display: block; width: 100%; min-width: 760px; height: auto; }
+svg.fl text { font-family: var(--font-outlier); fill: var(--color-ink-2); }
+svg.fl .fl-host { stroke: var(--dg-host); font: 600 13px var(--font-display); fill: var(--color-ink); }
+svg.fl .fl-name { font: 600 13px var(--font-display); fill: var(--color-ink); }
+svg.fl .fl-lab { paint-order: stroke; stroke: var(--dg-node); stroke-width: 4px; stroke-linejoin: round; }
+svg.fl .fl-sub { font-size: 10.5px; fill: var(--color-muted); }
+svg.fl .fl-rule { font-size: 10.5px; font-weight: 500; fill: var(--color-accent); }
+svg.fl .fl-frame { fill: var(--dg-host); stroke: var(--dg-line); }
+svg.fl .fl-comp rect { fill: var(--dg-node); stroke: var(--dg-line); }
+svg.fl .fl-comp.on rect { stroke: var(--color-accent); stroke-width: 2.2; }
+svg.fl .fl-link { fill: none; stroke: var(--color-muted); stroke-width: 1.2; stroke-dasharray: 2 5; }
+svg.fl .fl-trail { fill: none; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; opacity: 0.5; }
+svg.fl .fl-edge { fill: var(--dg-node); stroke: var(--dg-node); stroke-width: 3; }
+svg.fl .fl-layer text { font-size: 10.5px; font-weight: 500; text-anchor: middle; fill: var(--dg-node); }
+svg.fl .fl-layer + .fl-layer rect:first-child { stroke: var(--dg-node); stroke-width: 0.6; }
+svg.fl .fl-hot { fill: var(--dg-cur); }
+svg.fl .bad .fl-edge { stroke: var(--color-error); }
+svg.fl .fl-x circle { fill: var(--color-error); }
+svg.fl .fl-x path { fill: none; stroke: var(--dg-node); stroke-width: 2; stroke-linecap: round; }
+.fl-phases { display: flex; border-block: var(--rule-hair) solid var(--color-rule); overflow-x: auto; }
+.fl-phases button { position: relative; flex: 1 0 auto; min-height: 44px; padding: 0 var(--space-xs); border: 0; border-left: var(--rule-hair) solid var(--color-rule); border-radius: 0; background: none; color: var(--color-ink-2); font: 400 var(--text-xs)/1.2 var(--font-outlier); }
+.fl-phases button:first-child { border-left: 0; }
+.fl-phases button:hover:not(:disabled) { background: var(--color-paper-2); }
+.fl-phases button.on { background: color-mix(in oklab, var(--color-accent) 14%, var(--color-sheet)); color: var(--color-ink); font-weight: 500; }
+.fl-phases button:disabled { text-decoration: line-through; background: none; }
+.fl-phases button:focus-visible { outline-offset: -3px; }
+.fl-phases i { position: absolute; inset: auto 0 0; height: 3px; background: var(--color-accent); transform: scaleX(0); transform-origin: left; }
+.fl-play { min-width: 7rem; }
 </style>
 <style>
 /* Cinder guide page-only rules. Shared layout: src/guide.css. */

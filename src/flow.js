@@ -2,10 +2,10 @@
    Authoritative copy: this file. tools/build.mjs inlines it into <script id="flow">.
    The pure half turns step data into a flow. flow.stateAt(t) gives the whole picture at clock position t, so play,
    drag and jumps always agree. The other half (Flow.svg, Flow.player) draws that picture and owns the clock.
-   flow = {scene, dur, steps:[{i,t0,arrive,t1,comp}], phases:[{name,t0,t1,first,last,reached}], stop:null|{t,kind}, stateAt(t)}
+   flow = {scene, dur, steps:[{i,t0,arrive,t1,comp,title}], phases:[{name,t0,t1,first,last,reached}], stop:null|{t,kind}, stateAt(t)}
    state = {step, phase, objects:[{id,x,y,opacity,bad,layers:[{id,text,net,k,hot}]}], active:[comp], rules:{comp:text}, trail:[{pts,net}]} */
 const Flow=(()=>{
-  const TRAVEL=0.9,WORK=1.1,CHIP=178,ROW=16,COL=190,PAD=10,LABEL=36;
+  const TRAVEL=0.9,WORK=1.1,CHIP=182,ROW=16,COL=206,PAD=10,LABEL=36;
   const lim=(x,a,b)=>Math.max(a,Math.min(b,x)),ease=u=>u<.5?2*u*u:1-2*(1-u)*(1-u),ramp=(t,a,b)=>b<=a?(t>=a?1:0):ease(lim((t-a)/(b-a),0,1));
   const boxH=rows=>LABEL+rows*ROW+8;
   const size=o=>({w:CHIP,h:o.layers.reduce((s,l)=>s+ROW*l.k,0)});
@@ -36,7 +36,7 @@ const Flow=(()=>{
       box(h+'.int',x+PAD,Y.int,hw-2*PAD,boxH(3),'br-int',ovn?'OVN flows':'local VLANs, firewall',{wide:true});
       c.top.forEach((k,i)=>{const id=h+'.'+k;
         if(k==='router'){const fip=dep==='ovsd'&&nodes.has(h+'.frt'),snat=dep==='ovsd'&&h==='gw';
-          box(id,at(i),Y.top,bw,boxH(3),'Router R',ovn?'logical pipeline in br-int':fip?'qrouter + fip namespaces':snat?'snat namespace':'qrouter namespace')}
+          box(id,at(i),Y.top,bw,boxH(3),'Router R',ovn?'runs in br-int':fip?'qrouter + fip namespaces':snat?'snat namespace':'qrouter namespace')}
         else{const v=VM[k[2]==='S'?(sc==='near'?'C':'B'):k[2]];box(id,at(i),Y.top,bw,boxH(3),v[0],v[1])}
         links.push([[comps[id].lane[0],Y.top+boxH(3)],[comps[id].lane[0],Y.int]])});
       c.low.forEach((k,i)=>{const id=h+'.'+k,ex=k==='ex';
@@ -55,8 +55,8 @@ const Flow=(()=>{
 
   /* ---------- packets: header layers and rules ---------- */
   const vlan=e=>{const m=/Local VLAN (\d+)/.exec(e||'');return m?'VLAN '+m[1]:/VID 120/.test(e||'')?'VID 120':null};
-  function layersOf(h){
-    const L=[],inner=/^(lan1|lan2|ext|vlan|dvr)$/.test(h.net)?h.net:null,tag=h.key?null:vlan(h.enc);
+  function layersOf(h,inner){
+    const L=[],tag=h.key?null:vlan(h.enc);
     if(h.outer)L.push({id:'outer',text:h.outer.split(' · ')[0],net:'tun'});
     if(h.key)L.push({id:'key',text:(h.enc==='Geneve'?'Geneve ':'VXLAN ')+h.key,net:'tun'});
     if(tag)L.push({id:'tag',text:tag==='VID 120'?'802.1Q VID 120':'local '+tag,net:'ctl'});
@@ -109,8 +109,8 @@ const Flow=(()=>{
           else pts=p.wide?[q,[x,q[1]],[x,y]]:[q,[q[0],y],[x,y]];
           pts=clean(pts)}
         pos.push([x,c.lane[1]]);paths.push(pts)}
-      const arrive=t+(paths[i]?TRAVEL:0);steps.push({i,t0:t,arrive,t1:arrive+WORK,comp:id});t=arrive+WORK});
-    const dur=t,L=hops.map(h=>layersOf(h.h)),last=hops[hops.length-1],lastS=steps[steps.length-1];
+      const arrive=t+(paths[i]?TRAVEL:0);steps.push({i,t0:t,arrive,t1:arrive+WORK,comp:id,title:h.title});t=arrive+WORK});
+    const dur=t,inner=hops.map((h,i)=>hops.slice(0,i+1).reduce((n,x)=>x.h.net&&x.h.net!=='tun'?x.h.net:n,null)),L=hops.map((h,i)=>layersOf(h.h,inner[i])),last=hops[hops.length-1],lastS=steps[steps.length-1];
     const stop=last.drop||last.gap?{t:lastS.arrive,kind:last.gap?'gap':'drop'}:null;
     const phases=phasesOf(hops).map(p=>({...p,t0:steps[p.first].t0,t1:steps[p.last].t1,reached:true}));
     if(stop)phasesOf(base).filter(p=>p.first>hops.length-1).forEach(p=>phases.push({...p,t0:dur,t1:dur,reached:false}));
@@ -133,5 +133,77 @@ const Flow=(()=>{
     }
     return {scene:sc,dur,steps,phases,stop,stateAt};
   }
-  return {CHIP,ROW,LABEL,scene,fromHops,rest,size};
+  /* ---------- drawing ---------- */
+  const col=n=>'var(--net-'+(['lan1','lan2','ext','tun','vlan','dvr','ctl'].includes(n)?n:'none')+')',n1=x=>+x.toFixed(2);
+  const lab=(cls,x,y,text,of,anchor)=>'<text class="fl-lab '+cls+'" x="'+n1(x)+'" y="'+n1(y)+'"'+(of?' data-of="'+of+'"':'')+(anchor?' text-anchor="'+anchor+'"':'')+'>'+xesc(text)+'</text>';
+  const line=(pts,cls,style='')=>'<path class="'+cls+'"'+style+' d="'+dOf(pts)+'"/>';
+  function objSVG(o){
+    const H=size(o).h;let y=-H/2,s='<g data-obj="'+o.id+'" class="fl-obj'+(o.bad?' bad':'')+'" transform="translate('+n1(o.x)+' '+n1(o.y)+')" opacity="'+n1(o.opacity)+'"><rect class="fl-edge" x="'+(-CHIP/2)+'" y="'+n1(y)+'" width="'+CHIP+'" height="'+n1(H)+'"/>';
+    for(const l of o.layers){const h=ROW*l.k;s+='<g class="fl-layer'+(l.hot?' hot':'')+'"><rect x="'+(-CHIP/2)+'" y="'+n1(y)+'" width="'+CHIP+'" height="'+n1(h)+'" fill="'+col(l.net)+'"/>'+(l.hot?'<rect class="fl-hot" x="'+(-CHIP/2)+'" y="'+n1(y)+'" width="4" height="'+n1(h)+'"/>':'')+'<text x="0" y="'+n1(y+h/2+3.5)+'" opacity="'+n1(lim(l.k*2-1,0,1))+'">'+xesc(l.text)+'</text></g>';y+=h}
+    if(o.bad)s+='<g class="fl-x" transform="translate('+(CHIP/2-2)+' '+n1(-H/2)+')"><circle r="9"/><path d="M-3.5 -3.5L3.5 3.5M3.5 -3.5L-3.5 3.5"/></g>';
+    return s+'</g>';
+  }
+  const trailSVG=st=>st.trail.map(s=>line(s.pts,'fl-trail',' style="stroke:'+col(s.net)+'"')).join('');
+  function topSVG(flow,st){
+    let s='';for(const [k,c] of Object.entries(flow.scene.comps)){const r=st.rules[k];s+=lab('fl-name',c.x+8,c.y+15,c.label,k)+(r?lab('fl-rule',c.x+8,c.y+31,r,k):c.sub?lab('fl-sub',c.x+8,c.y+31,c.sub,k):'')}
+    return s+st.objects.map(objSVG).join('');
+  }
+  function svg(flow,st,id){
+    const sc=flow.scene;
+    return '<svg xmlns="http://www.w3.org/2000/svg" class="fl" viewBox="0 0 '+n1(sc.w)+' '+n1(sc.h)+'" role="img" aria-labelledby="'+id+'-t"><title id="'+id+'-t">'+xesc(titleOf(flow,st))+'</title>'
+      +sc.frames.map(f=>'<rect class="fl-frame" x="'+f.x+'" y="'+f.y+'" width="'+f.w+'" height="'+f.h+'"/>'+lab('fl-host',f.x+10,f.y+20,f.label)).join('')
+      +sc.links.map(l=>line(l,'fl-link')).join('')
+      +Object.entries(sc.comps).map(([k,c])=>'<g data-comp="'+k+'" class="fl-comp'+(st.active.includes(k)?' on':'')+'"><rect x="'+c.x+'" y="'+c.y+'" width="'+c.w+'" height="'+c.h+'"/></g>').join('')
+      +'<g data-dyn="trail">'+trailSVG(st)+'</g><g data-dyn="top">'+topSVG(flow,st)+'</g></svg>';
+  }
+  const titleOf=(flow,st)=>'Step '+(st.step+1)+' of '+flow.steps.length+': '+flow.steps[st.step].title;
+
+  /* ---------- player ---------- */
+  let players=0;
+  function player(root,{label='Flow',onStep=()=>{}}={}){
+    const id='fl'+(++players),RM=matchMedia('(prefers-reduced-motion: reduce)');
+    root.classList.add('fl-player');
+    root.innerHTML='<div class="fl-stage"></div><div class="fl-phases" role="group" aria-label="'+xesc(label)+': phases"></div>'
+      +'<div class="controls fl-controls"><button class="action fl-play"></button><button class="fl-back" aria-label="Previous step">Previous</button><button class="fl-next" aria-label="Next step">Next</button>'
+      +'<input type="range" class="fl-seek" min="0" step="0.01" aria-label="'+xesc(label)+': position"><span class="count fl-count"></span>'
+      +'<select class="fl-speed" aria-label="Playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>';
+    const q=s=>root.querySelector(s),stage=q('.fl-stage'),bar=q('.fl-phases'),playB=q('.fl-play'),back=q('.fl-back'),next=q('.fl-next'),seekI=q('.fl-seek'),count=q('.fl-count'),speed=q('.fl-speed');
+    let flow=null,t=0,playing=false,last=0,step=-1,run=0;
+    function render(){
+      const st=flow.stateAt(t),s=stage.firstChild;
+      s.querySelector('[data-dyn=trail]').innerHTML=trailSVG(st);s.querySelector('[data-dyn=top]').innerHTML=topSVG(flow,st);
+      s.querySelectorAll('[data-comp]').forEach(e=>e.classList.toggle('on',st.active.includes(e.dataset.comp)));
+      [...bar.children].forEach((b,j)=>{const p=flow.phases[j],on=j===st.phase;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
+        b.lastChild.style.transform='scaleX('+(on?n1(lim((t-p.t0)/(p.t1-p.t0),0,1)):0)+')'});
+      seekI.value=t;seekI.setAttribute('aria-valuetext',titleOf(flow,st));count.textContent=(st.step+1)+' / '+flow.steps.length;
+      back.disabled=st.step===0;next.disabled=st.step===flow.steps.length-1&&t>=flow.dur;
+      const text=playing?'Ⅱ Pause':t>=flow.dur?'↻ Replay':'▶︎ Play';if(playB.textContent!==text)playB.textContent=text;
+      if(stage.scrollWidth>stage.clientWidth)stage.scrollLeft=st.objects[0]?st.objects[0].x*s.clientWidth/flow.scene.w-stage.clientWidth/2:0;
+      if(st.step!==step){step=st.step;s.querySelector('title').textContent=titleOf(flow,st);onStep(step)}
+    }
+    function seek(x){t=lim(x,0,flow.dur);render()}
+    function toStep(i){pause();seek(rest(flow,lim(i,0,flow.steps.length-1)))}
+    function frame(now,mine){if(!playing||mine!==run)return;t=Math.min(flow.dur,t+lim((now-last)/1000,0,.1)*+speed.value);last=now;if(t>=flow.dur)playing=false;render();if(playing)requestAnimationFrame(n=>frame(n,mine))}
+    function play(){
+      if(!flow||playing)return;
+      if(RM.matches){toStep(t>=flow.dur?0:flow.stateAt(t).step+1);return}
+      if(t>=flow.dur)t=0;playing=true;last=performance.now();const mine=++run;render();requestAnimationFrame(n=>frame(n,mine));
+    }
+    function pause(){if(!playing)return;playing=false;render()}
+    function load(f,at=0){
+      playing=false;run++;flow=f;t=lim(at,0,f.dur);step=-1;seekI.max=f.dur;
+      stage.innerHTML=svg(f,f.stateAt(t),id);
+      bar.innerHTML=f.phases.map((p,j)=>'<button data-phase="'+j+'"'+(p.reached?'':' disabled title="The flow does not reach this phase"')+'>'+xesc(p.name)+'<i></i></button>').join('');
+      render();
+    }
+    playB.onclick=()=>playing?pause():play();
+    back.onclick=()=>toStep(flow.stateAt(t).step-1);
+    next.onclick=()=>{const i=flow.stateAt(t).step;toStep(i+1)};
+    seekI.oninput=()=>{pause();if(RM.matches)toStep(flow.stateAt(+seekI.value).step);else seek(+seekI.value)};
+    bar.onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=flow.phases[b.dataset.phase];if(RM.matches){toStep(p.first);return}seek(p.t0);play()};
+    new IntersectionObserver(es=>{if(!es[es.length-1].isIntersecting)pause()}).observe(stage);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+    return {load,seek,step:toStep,play,pause,get t(){return t},get playing(){return playing},get flow(){return flow}};
+  }
+  return {CHIP,ROW,LABEL,scene,fromHops,rest,size,svg,player};
 })();

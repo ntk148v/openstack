@@ -1,11 +1,13 @@
-// Browser test suite for index.html, neutron/index.html and the guides in tools/test-guides.mjs. Usage: node tools/test.mjs  (needs google-chrome or $CHROME)
+// Browser test suite for index.html, neutron/index.html and the guides in tools/test-guides.mjs. Usage: node tools/test.mjs [neutron] [home] [guides]  (no name runs every part; needs google-chrome or $CHROME)
 import {open} from './cdp.mjs';import {resolve} from 'node:path';import {readFileSync} from 'node:fs';
 const url='file://'+resolve('neutron/index.html'),home='file://'+resolve('index.html');let fails=0,passes=0;
 const ok=(c,msg)=>{if(c)passes++;else{fails++;console.log('FAIL',msg)}};
+const parts=process.argv.slice(2),part=n=>!parts.length||parts.includes(n);
 const sleep=t=>new Promise(r=>setTimeout(r,t));
 /* static: offline, no external runtime dependencies */
 const html=readFileSync('neutron/index.html','utf8')+readFileSync('index.html','utf8');
 ok(!/<script[^>]+src=/i.test(html),'no external scripts');ok(!/<link[^>]+href="https?:/i.test(html),'no external stylesheets');ok(!/<img[^>]+src="https?:/i.test(html),'no external images');
+if(part('neutron')){
 const p=await open(url,{width:1280,height:900});
 ok(p.errors.length===0,'no errors on load: '+p.errors.join(' | '));
 /* links */
@@ -89,7 +91,9 @@ const m=await open(url,{width:390,height:844,mobile:true});
 const mob=await m.eval(`(()=>({over:document.documentElement.scrollWidth-innerWidth,follow:$('follow').checked,focus:$('map').dataset.focus}))()`);
 ok(mob.over<=1,'no page-level horizontal overflow on a phone: '+mob.over);ok(mob.follow&&mob.focus!=='all','phone uses the focused host view');
 ok(m.errors.length===0,'no errors on phone: '+m.errors.join(' | '));await m.close();
+}
 /* home page */
+if(part('home')){
 const h=await open(home,{width:1280,height:900});
 const hr=await h.eval(`(()=>{const r={};r.svg=!!document.querySelector('#cloudView svg');document.querySelectorAll('#cloudPick button')[2].click();r.mut=document.querySelectorAll('#cloudView .mut').length;
  r.links=[...document.querySelectorAll('a[href]')].map(a=>a.getAttribute('href')).filter(x=>!/^https?:/.test(x));r.bad=r.links.filter(x=>x.startsWith('#')&&x.length>1&&!document.getElementById(x.slice(1)));return r})()`);
@@ -99,6 +103,9 @@ const {existsSync}=await import('node:fs');for(const l of hr.links.filter(x=>!x.
 ok(h.errors.length===0,'home: no errors '+h.errors.join(' | '));await h.close();
 const hm=await open(home,{width:390,height:844,mobile:true});ok(await hm.eval('document.documentElement.scrollWidth-innerWidth<=1'),'home: no horizontal overflow on a phone');ok(hm.errors.length===0,'home phone: no errors');await hm.close();
 ok(html.includes('href="../"'),'Neutron page links back to the home page');
+}
 /* the other guide pages */
+if(part('guides')){
 const {testGuides}=await import('./test-guides.mjs');await testGuides(ok);
+}
 console.log(`${passes} passed, ${fails} failed`);process.exit(fails?1:0);

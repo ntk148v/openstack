@@ -43,6 +43,7 @@ export function testFlow(ok){
   ok(/VLAN 17/.test(L('ovs','remote',1).tag),'br-int adds VLAN 17');
   ok(/5001/.test(L('ovs','remote',2).key)&&!L('ovs','remote',2).tag,'br-tun replaces the VLAN with the VNI');
   ok(L('ovs','remote',3).outer==='192.0.2.11 → 192.0.2.12','the underlay uses the outer addresses');
+  {const f=mk('ovs','remote'),o=f.stateAt(Flow.rest(f,3)).objects[0];ok(o.layers.map(l=>l.net).join()==='tun,tun,lan1,lan1','the inner frame keeps its LAN colour in the tunnel: '+o.layers.map(l=>l.net))}
   ok(/VLAN 42/.test(L('ovs','remote',4).tag)&&!L('ovs','remote',4).key,'the receiver maps to VLAN 42');
   ok(Object.keys(L('ovs','remote',6)).join()==='eth,ip','VM B receives a plain frame');
   ok(R('ovs','remote',2)==='VLAN 17 → VNI 5001','rule at the sending br-tun: '+R('ovs','remote',2));
