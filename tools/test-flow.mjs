@@ -1,9 +1,9 @@
-// Pure Node tests for src/flow.js and src/flow-neutron.js. No browser. Usage: node tools/test-flow.mjs
+// Pure Node tests for src/flow.js, src/flow-neutron.js and src/flow-create.js. No browser. Usage: node tools/test-flow.mjs
 import {readFileSync} from 'node:fs';import {createHash} from 'node:crypto';
 const src=f=>readFileSync('src/'+f,'utf8');
-export const load=(...files)=>new Function('matchMedia',files.map(src).join('\n')+';return {Flow:typeof Flow==="undefined"?null:Flow,NFLOW:typeof NFLOW==="undefined"?null:NFLOW,trace}')(()=>({matches:false}));
+export const load=(...files)=>new Function('matchMedia',files.map(src).join('\n')+';return {Flow:typeof Flow==="undefined"?null:Flow,NFLOW:typeof NFLOW==="undefined"?null:NFLOW,CREATE:typeof CREATE==="undefined"?null:CREATE,trace}')(()=>({matches:false}));
 export function testFlow(ok){
-  const {Flow,NFLOW,trace}=load('diagram-lib.js','flow.js','flow-neutron.js');
+  const {Flow,NFLOW,CREATE,trace}=load('diagram-lib.js','flow.js','flow-neutron.js','flow-create.js');
   const DEPS=['ovs','ovsd','ovn','ovnd'],SCS=['local','remote','route','near','snat','in','out','provider'];
   const hit=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
   let walks=0,faults=0;
@@ -115,6 +115,23 @@ export function testFlow(ok){
     ok(Math.abs(mk({work:.5}).dur-(mk({}).dur-1.2))<.001,'the work time can be shorter');
     ok(g.stateAt(g.steps[1].t0+.5).objects[0].layers[0].net==='tun','data has the storage network colour')}
   ok(NFLOW.bind.map(b=>{const f=Flow.fromMsgs(b);return createHash('sha1').update(JSON.stringify([f.scene,f.steps,f.phases,f.dur])).digest('hex').slice(0,12)}).join()==='4b6d0bb919b2,a68878c4f886','the port flows keep their layout and times');
+  /* the home page: one server create request */
+  {const NAMES=['Authenticate','Accept','Schedule','Network','Storage','Start','Run'],D={};
+    for(const [boot,fault] of [['image','none'],['volume','none'],['image','novalid'],['volume','novalid']]){const tag='create '+boot+'/'+fault,d=D[boot+fault]=CREATE(boot,fault),f=d.f=Flow.fromMsgs(d),C=f.scene.comps,cs=Object.values(C),ids=d.lanes.map(l=>l[0]),bad=fault!=='none',M=d.msgs;
+      ok(f.phases.map(p=>p.name).join()===NAMES.join()&&f.phases.every((p,i)=>p.reached===(!bad||i<3)),'phases in order '+tag);
+      ok(f.steps.length===M.length&&f.steps.every((s,i)=>!i||s.t0>f.steps[i-1].t0),'one step for each message '+tag);
+      ok(!cs.some((x,i)=>cs.slice(i+1).some(y=>hit(x,y)))&&cs.every(c=>c.label.length<=20&&c.sub.length<=26),'boxes do not overlap, names are short '+tag);
+      ok(M.every(m=>m[5].length<=23&&d.text[M.indexOf(m)].length>=30)&&d.text.length===M.length,'short labels and a text for each message '+tag+': '+M.filter(m=>m[5].length>23).map(m=>m[5]));
+      const got=new Set([0]);let lost='';M.forEach(([a,z],i)=>{const free=!bad&&i>=d.phases[6][1];if(!got.has(a)&&!free)lost+=ids[a]+'@'+i+' ';got.add(z)});ok(!lost,'every sender has received something before '+tag+': '+lost);
+      ok(f.dur<=60,'at most one minute '+tag+': '+f.dur.toFixed(1));ok(NAMES.every(n=>/^[a-z]+\/#[a-z0-9-]+$/.test(d.guide[n][1])),'a guide link for each phase '+tag);
+      const s=i=>f.steps[i],ix=t=>M.findIndex(m=>m[5]===t),ov=(a,b)=>s(b).t0<s(a).arrive;ok(ov(ix('202, status BUILD'),ix('Build vm-a')),'the answer to the client and the cast overlap '+tag);
+      if(bad){const o=f.stateAt(f.dur).objects;ok(f.stop&&o.length===1&&o[0].bad&&/ERROR/.test(o[0].layers[0].text)&&f.steps.at(-1).comp==='cli','the client sees ERROR at the end '+tag)}
+      else{ok(!f.stop&&f.stateAt(f.dur).off.join()===ids.filter(k=>!['qemu','ovs','disk'].includes(k)).join()&&f.stateAt(f.phases[6].t0-.01).off.length===0,'only the data plane stays at the end '+tag);
+        const r=ix('Resume vm-a');ok(s(r).t0>=s(ix('Port event')).arrive&&s(r).t0>=s(ix('Start vm-a, paused')).arrive&&ix('Status ACTIVE')>r,'the guest runs after the port event '+tag)}}
+    const q=D.imagenone.msgs.findIndex(m=>/allocation_candidates/.test(m[2])),j=(d,a,b)=>JSON.stringify([d.msgs,d.text].map(l=>l.slice(a,b).filter((_,i)=>i!==q))),n=D.imagenone.phases[4][1];ok(n===D.volumenone.phases[4][1]&&j(D.imagenone,0,n)===j(D.volumenone,0,n),'image and volume differ only from Storage on, and in the request to Placement');
+    ok(/20 GB/.test(D.imagenone.msgs[q][2])&&!/20 GB/.test(D.volumenone.msgs[q][2]),'a volume root disk asks for no disk space on the host');
+    ok(D.imagenone.lanes.some(l=>l[1]==='Glance')&&D.volumenone.lanes.some(l=>l[1]==='Cinder'),'the storage choice shows the right service');
+    ok(!/compute01/.test(D.imagenone.msgs.find(m=>/cell1/.test(m[5]))[2]),'the new server record has no host yet')}
   let threw=false;try{Flow.fromHops(Flow.scene('ovs','remote'),[{n:'c9.x',h:{}}])}catch{threw=true}ok(threw,'an unknown node is an error');
 }
 if(process.argv[1]&&process.argv[1].endsWith('test-flow.mjs')){
