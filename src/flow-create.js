@@ -11,11 +11,11 @@ const CREATE=(()=>{
       ['cli','ks','POST /v3/auth/tokens: password, project demo','api',0,'Password, project demo','You run <code>openstack server create</code>. The CLI has no token yet, so it first sends your name, password and project to Keystone.'],
       ['ks','cli','201 Created: token and service catalog','api',0,'Token + catalog','Keystone checks the password and your roles in project demo. It returns a token and the service catalog. The catalog tells the CLI where nova-api is.']]],
     ['Accept',[
-      ['cli','api','POST /servers with the token','api',0,'POST /servers','The CLI asks Nova for vm-a: flavor, image and network. This is the only request that you make.'],
+      ['cli','api','POST /servers with the token','api',0,'POST /servers','The CLI asks Nova for vm-a: flavor, image and network. The services do the rest of the work between them.'],
       ['api','ks','GET /v3/auth/tokens: is this token valid?','api',0,'Is the token valid?','nova-api does not know you. It asks Keystone about the token. It keeps the answer in a cache, so it does not ask for each request.'],
       ['ks','api','valid: project demo, role member','api',0,'Valid: demo, member','With the project and the roles, nova-api checks the policy and the quota. It also checks the flavor, the image and the network.'],
       ['api','db','BuildRequest and RequestSpec in the nova_api database','db',0,'Store the request','nova-api stores what you want. No host is selected and nothing runs yet. This record is the desired state.'],
-      ['api','cli','202 Accepted: server ID, status BUILD','api',1,'202, status BUILD','The answer is 202 Accepted, not “done”. You get a server ID and the status BUILD. The rest of the work continues in the background.']]],
+      ['api','cli','202 Accepted: server ID','api',1,'202 Accepted','The answer is 202 Accepted, not “done”. You get a server ID. If you look at the server now, its status is BUILD. The rest of the work continues in the background.']]],
     ['Schedule',[
       ['api','cond','schedule_and_build_instances (cast)','rpc',1,'Build vm-a','At almost the same time, nova-api sends the work to the super conductor through RabbitMQ. It is a cast: nova-api does not wait for a reply.'],
       ['cond','sched','select_destinations (call)','rpc',0,'Select a host','The super conductor needs a host. It asks nova-scheduler and waits for the reply.'],

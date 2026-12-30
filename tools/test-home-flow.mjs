@@ -5,8 +5,8 @@ const SHOW=`document.querySelector('#createFlow').scrollIntoView({block:'start',
 const CASES=[[0,0],[1,0],[0,1]],pick=(b,f)=>`document.querySelectorAll('#createDisk button')[${b}].click();document.querySelectorAll('#createResult button')[${f}].click()`;
 /* starts once, when it becomes visible */
 async function start(ok){
-  for(const [width,height] of [[1280,900],[390,844],[844,390]]){const tag=width+' px',p=await open(url,{width,height,mobile:width<900});
-    let s=await p.eval(S);ok(s.t===0&&!s.on,'at rest before it is visible '+tag+': '+JSON.stringify(s));
+  for(const [width,height] of [[1280,900],[1920,1080],[390,844],[844,390]]){const tag=width+' px',p=await open(url,{width,height,mobile:width<900});
+    await sleep(300);let s=await p.eval(S);ok(s.t===0&&!s.on,'at rest before it is visible '+tag+': '+JSON.stringify(s));
     await p.eval(SHOW);await sleep(500);s=await p.eval(S);ok(s.on&&s.t>0,'starts when it becomes visible '+tag+': '+JSON.stringify(s));
     ok(await p.eval(`document.querySelector('#createText').closest('[aria-live]').getAttribute('aria-live')==='off'`),'no announcements while it plays by itself '+tag);
     await p.eval('scrollTo({top:document.body.scrollHeight,behavior:"instant"})');await sleep(300);s=await p.eval(S);ok(!s.on&&s.t>0,'pauses when it leaves the screen '+tag);

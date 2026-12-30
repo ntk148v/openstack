@@ -125,7 +125,8 @@ export function testFlow(ok){
       ok(M.every(m=>m[5].length<=23&&d.text[M.indexOf(m)].length>=30)&&d.text.length===M.length,'short labels and a text for each message '+tag+': '+M.filter(m=>m[5].length>23).map(m=>m[5]));
       const got=new Set([0]);let lost='';M.forEach(([a,z],i)=>{const free=!bad&&i>=d.phases[6][1];if(!got.has(a)&&!free)lost+=ids[a]+'@'+i+' ';got.add(z)});ok(!lost,'every sender has received something before '+tag+': '+lost);
       ok(f.dur<=60,'at most one minute '+tag+': '+f.dur.toFixed(1));ok(NAMES.every(n=>/^[a-z]+\/#[a-z0-9-]+$/.test(d.guide[n][1])),'a guide link for each phase '+tag);
-      const s=i=>f.steps[i],ix=t=>M.findIndex(m=>m[5]===t),ov=(a,b)=>s(b).t0<s(a).arrive;ok(ov(ix('202, status BUILD'),ix('Build vm-a')),'the answer to the client and the cast overlap '+tag);
+      const s=i=>f.steps[i],ix=t=>M.findIndex(m=>m[5]===t),ov=(a,b)=>s(b).t0<s(a).arrive;ok(ov(ix('202 Accepted'),ix('Build vm-a')),'the answer to the client and the cast overlap '+tag);
+      ok(!/BUILD/.test(M[ix('202 Accepted')]?.[2])&&!/only request/.test(d.text.join()),'the 202 answer has no status, and the reader sends more than one request '+tag);
       if(bad){const o=f.stateAt(f.dur).objects;ok(f.stop&&o.length===1&&o[0].bad&&/ERROR/.test(o[0].layers[0].text)&&f.steps.at(-1).comp==='cli','the client sees ERROR at the end '+tag)}
       else{ok(!f.stop&&f.stateAt(f.dur).off.join()===ids.filter(k=>!['qemu','ovs','disk'].includes(k)).join()&&f.stateAt(f.phases[6].t0-.01).off.length===0,'only the data plane stays at the end '+tag);
         const r=ix('Resume vm-a');ok(s(r).t0>=s(ix('Port event')).arrive&&s(r).t0>=s(ix('Start vm-a, paused')).arrive&&ix('Status ACTIVE')>r,'the guest runs after the port event '+tag)}}
