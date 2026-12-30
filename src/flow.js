@@ -3,7 +3,7 @@
    The pure half turns step data into a flow. flow.stateAt(t) gives the whole picture at clock position t, so play,
    drag and jumps always agree. The other half (Flow.svg, Flow.player) draws that picture and owns the clock.
    flow = {scene, dur, steps:[{i,t0,arrive,t1,comp,title}], phases:[{name,t0,t1,first,last,reached}], stop:null|{t,kind}, stateAt(t)}
-   state = {step, phase, objects:[{id,x,y,opacity,bad,layers:[{id,text,net,k,hot}]}], active:[comp], rules:{comp:text}, trail:[{pts,net}]} */
+   state = {step, phase, objects:[{id,x,y,opacity,bad,layers:[{id,text,net,k,hot}]}], active:[comp], rules:{comp:text}, trail:[{pts,net}], off:[comp]} */
 const Flow=(()=>{
   const TRAVEL=0.9,WORK=1.1;
   /* full: all header layers and the rule of each component. compact: one label on the packet, for two pictures side by side */
@@ -158,31 +158,39 @@ const Flow=(()=>{
   }
 
   /* messages between components: each one appears at its sender, travels and is absorbed at its receiver.
-     Messages that can overlap run together, but never before the message that causes them. */
-  const KIND={api:'lan1',rpc:'ext',db:'lan2',local:'ctl'};
-  function fromMsgs({lanes,frames,phases:names,msgs}){
-    const m={...FULL,chip:156,label:36},W=176,H=72,GO=1,WAIT=.6,TOP=[40,234],X=c=>16+c*198,comps={},ids=lanes.map(l=>l[0]);
-    lanes.forEach(([id,label,sub,c,r])=>{comps[id]={x:X(c),y:TOP[r],w:W,h:H,label,sub,lane:[X(c)+W/2,TOP[r]+54],wide:false}});
-    const fr=frames.map(([label,a,b,r])=>({x:X(a)-8,y:TOP[r]-30,w:X(b)-X(a)+W+16,h:H+38,label})),MID=(TOP[0]+H+8+TOP[1]-30)/2;
-    const route=(a,z)=>{const A=comps[ids[a]],Z=comps[ids[z]],[x0,y0]=A.lane,[x1,y1]=Z.lane;return y0===y1&&Math.abs(x0-x1)<200||x0===x1?[[x0,y0],[x1,y1]]:clean([[x0,y0],[x0,MID],[x1,MID],[x1,y1]])};
+     Messages that can overlap run together, but never before the message that causes them.
+     lanes: [id, name, note, column, row]. phases: [name, first message], null when the flow does not reach the phase.
+     fail: the last message rests at its receiver in the error state. run: {phase, keep}, from this phase on, other components fade. */
+  const KIND={api:'lan1',rpc:'ext',db:'lan2',local:'ctl',data:'tun'};
+  function fromMsgs({lanes,frames,phases:names,msgs,work=WORK,fail=false,run=null}){
+    const m={...FULL,chip:156,label:36},W=176,H=72,GO=1,WAIT=.6,cols=Math.max(...lanes.map(l=>l[3])),rows=Math.max(...lanes.map(l=>l[4])),TOP=r=>40+r*194,X=c=>16+c*198,comps={},ids=lanes.map(l=>l[0]);
+    lanes.forEach(([id,label,sub,c,r])=>{comps[id]={x:X(c),y:TOP(r),w:W,h:H,label,sub,lane:[X(c)+W/2,TOP(r)+54],wide:false}});
+    const fr=frames.map(([label,a,b,r])=>({x:X(a)-8,y:TOP(r)-30,w:X(b)-X(a)+W+16,h:H+38,label})),mid=r=>(TOP(r)+H+8+TOP(r+1)-30)/2;
+    /* horizontal parts run between two rows; a route over more than one row changes rows between two columns */
+    const route=(a,z)=>{const [x0,y0]=comps[ids[a]].lane,[x1,y1]=comps[ids[z]].lane,[,,,c0,r0]=lanes[a],[,,,c1,r1]=lanes[z],far=Math.abs(r1-r0);
+      if(!far&&Math.abs(c1-c0)===1||far===1&&c0===c1)return [[x0,y0],[x1,y1]];
+      if(far<2){const m=mid(far?Math.min(r0,r1):Math.min(r0,rows-1));return clean([[x0,y0],[x0,m],[x1,m],[x1,y1]])}
+      const m0=mid(r1>r0?r0:r0-1),m1=mid(r1>r0?r1-1:r1),g=c0<c1?X(c1)-11:X(c1)+W+11;return clean([[x0,y0],[x0,m0],[g,m0],[g,m1],[x1,m1],[x1,y1]])};
     const steps=[],paths=msgs.map(([a,z])=>a===z?null:route(a,z));let end=0,first=0;
     msgs.forEach(([a,z,label,,par],i)=>{
       if(!par||!msgs[i-1]||!msgs[i-1][4])first=i;
       let t0=first===i?end:steps[i-1].t0+WAIT;
       for(let j=first;j<i;j++)if(msgs[j][1]===a)t0=Math.max(t0,steps[j].arrive+WAIT);
-      const arrive=t0+(paths[i]?GO:0);steps.push({i,t0,arrive,t1:arrive+WORK,comp:ids[z],title:a===z?lanes[a][1]+': '+label:lanes[a][1]+' → '+lanes[z][1]+': '+label});end=Math.max(end,arrive+WORK)});
+      const arrive=t0+(paths[i]?GO:0);steps.push({i,t0,arrive,t1:arrive+work,comp:ids[z],title:a===z?lanes[a][1]+': '+label:lanes[a][1]+' → '+lanes[z][1]+': '+label});end=Math.max(end,arrive+work)});
     const dur=end,links=[],seen=new Set();
     paths.forEach((p,i)=>{const k=[msgs[i][0],msgs[i][1]].sort().join();if(p&&!seen.has(k)){seen.add(k);links.push(p)}});
-    const phases=names.map(([name,f],j)=>{const l=(names[j+1]?names[j+1][1]:msgs.length)-1;return {name,first:f,last:l,t0:steps[f].t0,t1:names[j+1]?steps[l+1].t0:dur,reached:true}});
+    const phases=names.map(([name,f],j)=>{if(f===null)return {name,first:msgs.length,last:msgs.length,t0:dur,t1:dur,reached:false};
+      const l=(names[j+1]?.[1]??msgs.length)-1;return {name,first:f,last:l,t0:steps[f].t0,t1:steps[l+1]?steps[l+1].t0:dur,reached:true}});
+    const end1=steps[steps.length-1],stop=fail?{t:end1.arrive,kind:'drop'}:null,away=run?ids.filter(k=>!run.keep.includes(k)):[];
     function stateAt(time){
       const t=lim(time,0,dur),step=at(steps,t),objects=[],active=new Set(),rules={},trail=[];
       steps.forEach((s,i)=>{const [a,z,,kind,,short]=msgs[i],net=KIND[kind];if(t<s.t0||t>s.t1)return;
         if(t<s.arrive){const u=(t-s.t0)/GO,q=along(paths[i],ramp(t,s.t0,s.arrive));active.add(ids[a]);
           objects.push({id:'m'+i,x:q.p[0],y:q.p[1],opacity:lim(Math.min(u,1-u)*8,0,1),bad:false,layers:[{id:'sum',text:short,net,k:1,hot:false}]});trail.push({pts:clean([...paths[i].slice(0,q.i+1),q.p]),net})}
-        else if(t<s.t1||t===dur){active.add(ids[z]);rules[ids[z]]=short}});
-      return {step,phase:phases.findIndex(p=>step>=p.first&&step<=p.last),objects,active:[...active],rules,trail};
+        else if(t<s.t1||t===dur){active.add(ids[z]);if(stop&&s===end1){const [x,y]=comps[ids[z]].lane;objects.push({id:'m'+i,x,y,opacity:1,bad:true,layers:[{id:'sum',text:short,net,k:1,hot:false}]})}else rules[ids[z]]=short}});
+      return {step,phase:phases.findIndex(p=>step>=p.first&&step<=p.last),objects,active:[...active],rules,trail,off:run&&t>=phases[run.phase].t0?away:[]};
     }
-    return {scene:{w:X(3)+W+16,h:TOP[1]+H+18,comps,frames:fr,links,...m},dur,steps,phases,stop:null,stateAt};
+    return {scene:{w:X(cols)+W+16,h:TOP(rows)+H+18,comps,frames:fr,links,...m},dur,steps,phases,stop,stateAt};
   }
 
   /* ---------- drawing ---------- */
@@ -197,8 +205,8 @@ const Flow=(()=>{
   }
   const trailSVG=st=>st.trail.map(s=>line(s.pts,'fl-trail',' style="stroke:'+col(s.net)+'"')).join('');
   function topSVG(flow,st){
-    let s='';for(const [k,c] of Object.entries(flow.scene.comps)){const r=st.rules[k],x=c.x+(c.tx||8);s+=lab('fl-name',x,c.y+(c.tx?18:15),c.label,k)+(r?lab('fl-rule',x,c.y+31,r,k):c.sub?lab('fl-sub',x,c.y+(c.tx?35:31),c.sub,k):'')
-      +(c.note?lab(st.active.includes(k)?'fl-rule':'fl-sub',c.x+c.nx,c.y+27,c.note,k):'')}
+    let s='';for(const [k,c] of Object.entries(flow.scene.comps)){const r=st.rules[k],x=c.x+(c.tx||8),off=st.off?.includes(k);s+=(off?'<g class="off">':'')+lab('fl-name',x,c.y+(c.tx?18:15),c.label,k)+(r?lab('fl-rule',x,c.y+31,r,k):c.sub?lab('fl-sub',x,c.y+(c.tx?35:31),c.sub,k):'')
+      +(c.note?lab(st.active.includes(k)?'fl-rule':'fl-sub',c.x+c.nx,c.y+27,c.note,k):'')+(off?'</g>':'')}
     return s+st.objects.map(o=>objSVG(o,flow.scene)).join('');
   }
   function svg(flow,st,id){
@@ -206,7 +214,7 @@ const Flow=(()=>{
     return '<svg xmlns="http://www.w3.org/2000/svg" class="fl" viewBox="0 0 '+n1(sc.w)+' '+n1(sc.h)+'" role="img" aria-labelledby="'+id+'-t"><title id="'+id+'-t">'+xesc(titleOf(flow,st))+'</title>'
       +sc.frames.map(f=>'<rect class="fl-frame" x="'+f.x+'" y="'+f.y+'" width="'+f.w+'" height="'+f.h+'"/>'+lab('fl-host',f.x+10,f.y+20,f.label)).join('')
       +(sc.heads||[]).map(([x,t])=>lab('fl-host',x,18,t)).join('')+sc.links.map(l=>line(l,'fl-link')).join('')
-      +Object.entries(sc.comps).map(([k,c])=>'<g data-comp="'+k+'" class="fl-comp'+(st.active.includes(k)?' on':'')+'"><rect x="'+c.x+'" y="'+c.y+'" width="'+c.w+'" height="'+c.h+'"/></g>').join('')
+      +Object.entries(sc.comps).map(([k,c])=>'<g data-comp="'+k+'" class="fl-comp'+(st.active.includes(k)?' on':'')+(st.off?.includes(k)?' off':'')+'"><rect x="'+c.x+'" y="'+c.y+'" width="'+c.w+'" height="'+c.h+'"/></g>').join('')
       +'<g data-dyn="trail">'+trailSVG(st)+'</g><g data-dyn="top">'+topSVG(flow,st)+'</g></svg>';
   }
   const titleOf=(flow,st)=>'Step '+(st.step+1)+' of '+flow.steps.length+': '+flow.steps[st.step].title;
@@ -227,7 +235,7 @@ const Flow=(()=>{
     function draw(v){
       const {flow,stage,bar}=v,st=flow.stateAt(t),s=stage.firstChild;
       s.querySelector('[data-dyn=trail]').innerHTML=trailSVG(st);s.querySelector('[data-dyn=top]').innerHTML=topSVG(flow,st);
-      s.querySelectorAll('[data-comp]').forEach(e=>e.classList.toggle('on',st.active.includes(e.dataset.comp)));
+      s.querySelectorAll('[data-comp]').forEach(e=>{e.classList.toggle('on',st.active.includes(e.dataset.comp));e.classList.toggle('off',!!st.off?.includes(e.dataset.comp))});
       [...bar.children].forEach((b,j)=>{const p=flow.phases[j],on=j===st.phase;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
         b.lastChild.style.transform='scaleX('+(on?n1(lim((t-p.t0)/(p.t1-p.t0),0,1)):0)+')'});
       /* follow the moving object, or the component that works while nothing moves */

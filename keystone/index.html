@@ -222,6 +222,54 @@ svg.seq .sqn { font: 500 11px var(--font-outlier); fill: var(--color-muted); }
 svg.seq .par { fill: var(--dg-par); opacity: 0.7; }
 svg.seq .snote { fill: var(--dg-note-fill); stroke: var(--dg-note-line); }
 
+/* Flow figures (src/flow.js) and their controls */
+.controls { display: flex; gap: var(--space-xs); align-items: center; flex-wrap: wrap; padding: var(--space-sm) var(--space-lg); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.controls button { min-height: 40px; line-height: 1.1; }
+.controls input { min-width: 66px; flex: 1; cursor: pointer; }
+.count { font: 500 var(--text-sm)/1.2 var(--font-outlier); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fl-stage { overflow-x: auto; background: var(--color-sheet); padding: var(--space-xs) 0; }
+svg.fl { display: block; width: 100%; min-width: 760px; height: auto; }
+svg.fl text { font-family: var(--font-outlier); fill: var(--color-ink-2); }
+svg.fl .fl-host { stroke: var(--dg-host); font: 600 13px var(--font-display); fill: var(--color-ink); }
+svg.fl .fl-name { font: 600 13px var(--font-display); fill: var(--color-ink); }
+svg.fl .fl-lab { paint-order: stroke; stroke: var(--dg-node); stroke-width: 4px; stroke-linejoin: round; }
+svg.fl .fl-sub { font-size: 10.5px; fill: var(--color-muted); }
+svg.fl .fl-rule { font-size: 10.5px; font-weight: 500; fill: var(--color-accent); }
+svg.fl .fl-frame { fill: var(--dg-host); stroke: var(--dg-line); }
+svg.fl .fl-comp rect { fill: var(--dg-node); stroke: var(--dg-line); }
+svg.fl .fl-comp.on rect { stroke: var(--color-accent); stroke-width: 2.2; }
+svg.fl .fl-link { fill: none; stroke: var(--color-muted); stroke-width: 1.2; stroke-dasharray: 2 5; }
+svg.fl .fl-trail { fill: none; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; opacity: 0.5; }
+svg.fl .fl-edge { fill: var(--dg-node); stroke: var(--dg-node); stroke-width: 3; }
+svg.fl .fl-layer text { font-size: 10.5px; font-weight: 500; text-anchor: middle; fill: var(--dg-node); }
+svg.fl .fl-layer + .fl-layer rect:first-child { stroke: var(--dg-node); stroke-width: 0.6; }
+svg.fl .fl-hot { fill: var(--dg-cur); }
+svg.fl .bad .fl-edge { stroke: var(--color-error); }
+svg.fl .fl-x circle { fill: var(--color-error); }
+svg.fl .fl-x path { fill: none; stroke: var(--dg-node); stroke-width: 2; stroke-linecap: round; }
+svg.fl .fl-x text { fill: var(--dg-node); font-size: 13px; font-weight: 700; }
+.fl-phases { position: relative; display: flex; border-block: var(--rule-hair) solid var(--color-rule); overflow-x: auto; }
+.fl-phases button { position: relative; flex: 1 0 auto; min-height: 44px; padding: 0 var(--space-xs); border: 0; border-left: var(--rule-hair) solid var(--color-rule); border-radius: 0; background: none; color: var(--color-ink-2); font: 400 var(--text-xs)/1.2 var(--font-outlier); }
+.fl-phases button:first-child { border-left: 0; }
+.fl-phases button:hover:not(:disabled) { background: var(--color-paper-2); }
+.fl-phases button.on { background: color-mix(in oklab, var(--color-accent) 14%, var(--color-sheet)); color: var(--color-ink); font-weight: 500; }
+.fl-phases button:disabled { text-decoration: line-through; background: none; }
+.fl-phases button:focus-visible { outline-offset: -3px; }
+.fl-phases i { position: absolute; inset: auto 0 0; height: 3px; background: var(--color-accent); transform: scaleX(0); transform-origin: left; }
+.fl-play { min-width: 7rem; }
+.fl-views.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fl-views.pair .fl-view + .fl-view { border-left: var(--rule-hair) solid var(--color-rule); }
+.fl-title { padding: var(--space-sm) var(--space-lg) 0; font: 600 var(--text-md)/1.3 var(--font-display); color: var(--color-ink); }
+.fl-views.pair .fl-phases button { padding: 0 3px; font-size: 0.6875rem; }
+@media (max-width: 60rem) { .fl-views.pair { grid-template-columns: minmax(0, 1fr); } .fl-views.pair .fl-view + .fl-view { border-left: 0; } }
+svg.fl .off { opacity: 0.35; }
+@media (max-width: 730px) {
+  .controls { padding: var(--space-sm); gap: var(--space-xs); }
+  .controls button { min-height: 44px; }
+  .controls input { flex-basis: 100%; order: 6; }
+  .count { margin-left: auto; }
+}
+
 @media (max-width: 60rem) { :root { --gutter: 24px; --section-gap-s: 80px; --section-gap: 96px; --section-gap-l: 120px; } }
 @media (max-width: 40rem) { :root { --gutter: 16px; --section-gap-s: 56px; --section-gap: 72px; --section-gap-l: 96px; --gap-columns: 16px; } body { font-size: var(--text-md); } }
 @media (prefers-reduced-motion: reduce) { *:not(.keep-motion), *:not(.keep-motion)::before, *:not(.keep-motion)::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } svg.topo .pkt { display: none; } }
@@ -278,7 +326,7 @@ article > section:first-child > .lead { max-width: 56ch; }
 figure, .exercise { background: var(--color-sheet); border-top: var(--rule-bar) solid var(--color-ink); padding: var(--space-lg); }
 figcaption { margin-top: var(--space-md); max-width: 75ch; }
 .letter { margin-bottom: var(--space-sm); font: 500 var(--text-md)/1.4 var(--font-display); color: var(--color-ink); letter-spacing: 0; }
-.tools, .row, .seg, .chips, .controls { display: flex; gap: var(--space-xs); align-items: center; flex-wrap: wrap; }
+.tools, .row, .seg, .chips { display: flex; gap: var(--space-xs); align-items: center; flex-wrap: wrap; }
 .chips button { white-space: nowrap; }
 
 /* The ink band: the first-packet figure */
@@ -318,10 +366,6 @@ figcaption { margin-top: var(--space-md); max-width: 75ch; }
 #map:not([data-focus=all]) svg { min-width: 0; max-height: 560px; }
 #map g[data-i] { cursor: pointer; }
 #map g[data-i]:hover rect, #map g[data-i]:focus-visible rect { stroke: var(--dg-cur); stroke-width: 2px; }
-.controls { padding: var(--space-sm) var(--space-lg); border-bottom: var(--rule-hair) solid var(--color-rule); }
-.controls button { min-height: 40px; line-height: 1.1; }
-.controls input { min-width: 66px; flex: 1; cursor: pointer; }
-.count { font: 500 var(--text-sm)/1.2 var(--font-outlier); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .inspector, .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-lg); }
 .inspector { padding: var(--space-lg); grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); align-items: start; }
 .inspector h3 { margin: var(--space-2xs) 0 var(--space-xs); }
@@ -511,10 +555,6 @@ button[data-case] { margin: var(--space-xs) var(--space-2xs) 0 0; background: va
   .tools .seg { flex: 1; }
   .tools .seg button { flex: 1; }
   .scene { padding: var(--space-sm) var(--space-xs); }
-  .controls { padding: var(--space-sm); gap: var(--space-xs); }
-  .controls button { min-height: 44px; }
-  .controls input { flex-basis: 100%; order: 6; }
-  .count { margin-left: auto; }
   .inspector, .opts { padding: var(--space-md); }
   .flow { flex-direction: column; }
   .arr { padding: 0; line-height: 1.35; }
@@ -555,49 +595,14 @@ button[data-case] { margin: var(--space-xs) var(--space-2xs) 0 0; background: va
   .sources li { break-inside: avoid; }
 }
 
-/* Flow figures (src/flow.js) */
-.fl-stage { overflow-x: auto; background: var(--color-sheet); padding: var(--space-xs) 0; }
-svg.fl { display: block; width: 100%; min-width: 760px; height: auto; }
-svg.fl text { font-family: var(--font-outlier); fill: var(--color-ink-2); }
-svg.fl .fl-host { stroke: var(--dg-host); font: 600 13px var(--font-display); fill: var(--color-ink); }
-svg.fl .fl-name { font: 600 13px var(--font-display); fill: var(--color-ink); }
-svg.fl .fl-lab { paint-order: stroke; stroke: var(--dg-node); stroke-width: 4px; stroke-linejoin: round; }
-svg.fl .fl-sub { font-size: 10.5px; fill: var(--color-muted); }
-svg.fl .fl-rule { font-size: 10.5px; font-weight: 500; fill: var(--color-accent); }
-svg.fl .fl-frame { fill: var(--dg-host); stroke: var(--dg-line); }
-svg.fl .fl-comp rect { fill: var(--dg-node); stroke: var(--dg-line); }
-svg.fl .fl-comp.on rect { stroke: var(--color-accent); stroke-width: 2.2; }
-svg.fl .fl-link { fill: none; stroke: var(--color-muted); stroke-width: 1.2; stroke-dasharray: 2 5; }
-svg.fl .fl-trail { fill: none; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; opacity: 0.5; }
-svg.fl .fl-edge { fill: var(--dg-node); stroke: var(--dg-node); stroke-width: 3; }
-svg.fl .fl-layer text { font-size: 10.5px; font-weight: 500; text-anchor: middle; fill: var(--dg-node); }
-svg.fl .fl-layer + .fl-layer rect:first-child { stroke: var(--dg-node); stroke-width: 0.6; }
-svg.fl .fl-hot { fill: var(--dg-cur); }
-svg.fl .bad .fl-edge { stroke: var(--color-error); }
-svg.fl .fl-x circle { fill: var(--color-error); }
-svg.fl .fl-x path { fill: none; stroke: var(--dg-node); stroke-width: 2; stroke-linecap: round; }
-svg.fl .fl-x text { fill: var(--dg-node); font-size: 13px; font-weight: 700; }
-.fl-phases { position: relative; display: flex; border-block: var(--rule-hair) solid var(--color-rule); overflow-x: auto; }
-.fl-phases button { position: relative; flex: 1 0 auto; min-height: 44px; padding: 0 var(--space-xs); border: 0; border-left: var(--rule-hair) solid var(--color-rule); border-radius: 0; background: none; color: var(--color-ink-2); font: 400 var(--text-xs)/1.2 var(--font-outlier); }
-.fl-phases button:first-child { border-left: 0; }
-.fl-phases button:hover:not(:disabled) { background: var(--color-paper-2); }
-.fl-phases button.on { background: color-mix(in oklab, var(--color-accent) 14%, var(--color-sheet)); color: var(--color-ink); font-weight: 500; }
-.fl-phases button:disabled { text-decoration: line-through; background: none; }
-.fl-phases button:focus-visible { outline-offset: -3px; }
-.fl-phases i { position: absolute; inset: auto 0 0; height: 3px; background: var(--color-accent); transform: scaleX(0); transform-origin: left; }
-.fl-play { min-width: 7rem; }
+/* Flow figures of the Neutron guide; the shared styles are in system.css */
 #sim:not(.full) .full-only { display: none !important; }
 #sim.full #simFlow .fl-stage { display: none; }
-.fl-views.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.fl-views.pair .fl-view + .fl-view { border-left: var(--rule-hair) solid var(--color-rule); }
-.fl-title { padding: var(--space-sm) var(--space-lg) 0; font: 600 var(--text-md)/1.3 var(--font-display); color: var(--color-ink); }
 #cmp svg.fl { min-width: 0; max-width: 760px; margin-inline: auto; }
 #cmp .fl-view { display: flex; flex-direction: column; }
 #cmp .fl-stage { flex: 1; }
-.fl-views.pair .fl-phases button { padding: 0 3px; font-size: 0.6875rem; }
 .cmp-note { padding: var(--space-md) var(--space-lg); }
 .cmp-note p { margin: 0 0 var(--space-xs); max-width: 75ch; }
-@media (max-width: 60rem) { .fl-views.pair { grid-template-columns: minmax(0, 1fr); } .fl-views.pair .fl-view + .fl-view { border-left: 0; } }
 .bridgebar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-md); padding: var(--space-sm) var(--space-lg); border-bottom: var(--rule-hair) solid var(--color-rule); }
 #bridgePanel { background: var(--color-paper-2); border-bottom: var(--rule-bar) solid var(--color-ink); padding-top: var(--space-md); }
 .bridgehead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); padding: 0 var(--space-lg) var(--space-sm); }

@@ -1,5 +1,5 @@
 // Pure Node tests for src/flow.js and src/flow-neutron.js. No browser. Usage: node tools/test-flow.mjs
-import {readFileSync} from 'node:fs';
+import {readFileSync} from 'node:fs';import {createHash} from 'node:crypto';
 const src=f=>readFileSync('src/'+f,'utf8');
 export const load=(...files)=>new Function('matchMedia',files.map(src).join('\n')+';return {Flow:typeof Flow==="undefined"?null:Flow,NFLOW:typeof NFLOW==="undefined"?null:NFLOW,trace}')(()=>({matches:false}));
 export function testFlow(ok){
@@ -99,6 +99,22 @@ export function testFlow(ok){
       for(let j=i-1;j>=0&&m[4]&&M[j][4];j--)if(M[j][1]===m[0])ok(f.steps[i].t0>=f.steps[j].arrive,'message '+i+' starts after its cause '+j)});
     M.forEach((m,i)=>ok(f.stateAt(f.steps[i].t1-.01).active.includes(ids[m[1]]),'the receiver works on message '+i))}
   {const f=Flow.fromMsgs(NFLOW.bind[0]);ok(f.steps[11].t0>=f.steps[10].arrive&&f.steps[10].t0<f.steps[9].t1,'compute 02 installs flows only after the l2population message')}
+  /* more rows, a failure end and faded parts */
+  {const lanes=[];for(let r=0;r<3;r++)for(let c=0;c<5;c++)lanes.push(['n'+r+c,'N'+r+c,'',c,r]);
+    const msgs=[];lanes.forEach((_,a)=>lanes.forEach((_,z)=>{if(a!==z)msgs.push([a,z,'m','api',0,'m'])}));
+    const f=Flow.fromMsgs({lanes,frames:[],phases:[['All',0]],msgs}),C=f.scene.comps,cross=new Set();
+    msgs.forEach(([a,z],i)=>{for(let u=0;u<=1.0001;u+=1/60){const s=f.steps[i],o=f.stateAt(s.t0+u*.999*(s.arrive-s.t0)).objects.find(o=>o.id==='m'+i);
+      for(const k in C)if(k!==lanes[a][0]&&k!==lanes[z][0]&&o.x>C[k].x&&o.x<C[k].x+C[k].w&&o.y>C[k].y&&o.y<C[k].y+C[k].h)cross.add(lanes[a][0]+'>'+lanes[z][0]+' over '+k)}});
+    ok(cross.size===0,'no message crosses another component: '+[...cross].slice(0,4).join(' | '));
+    ok(Object.values(C).every(c=>c.x>=0&&c.x+c.w<=f.scene.w&&c.y+c.h<=f.scene.h),'three rows and five columns fit in the picture')}
+  {const L=[['a','A','',0,0],['b','B','',1,0],['c','C','',0,1]],m=[[0,1,'x','api',0,'x'],[1,2,'y','data',0,'y']],mk=o=>Flow.fromMsgs({lanes:L,frames:[],phases:[['One',0],['Two',1]],msgs:m,...o});
+    const f=mk({fail:true,phases:[['One',0],['Two',1],['Three',null]]}),o=f.stateAt(f.dur).objects[0],c=f.scene.comps.c;
+    ok(f.stop&&f.stop.kind==='drop'&&Math.abs(f.stop.t-f.steps[1].arrive)<.001&&o&&o.bad&&o.opacity===1&&o.x>c.x&&o.x<c.x+c.w&&o.y>c.y&&o.y<c.y+c.h,'a failed message rests at its receiver');
+    ok(!f.stateAt(f.stop.t-.01).objects[0].bad&&f.phases.map(p=>p.reached).join()==='true,true,false','the failure shows on arrival, later phases are not reached');
+    const g=mk({run:{phase:1,keep:['b']}});ok(!g.stop&&g.stateAt(0).off.length===0&&g.stateAt(g.phases[1].t0-.01).off.length===0&&g.stateAt(g.phases[1].t0+.01).off.join()==='a,c'&&g.stateAt(g.dur).off.join()==='a,c','other parts fade in the run phase');
+    ok(Math.abs(mk({work:.5}).dur-(mk({}).dur-1.2))<.001,'the work time can be shorter');
+    ok(g.stateAt(g.steps[1].t0+.5).objects[0].layers[0].net==='tun','data has the storage network colour')}
+  ok(NFLOW.bind.map(b=>{const f=Flow.fromMsgs(b);return createHash('sha1').update(JSON.stringify([f.scene,f.steps,f.phases,f.dur])).digest('hex').slice(0,12)}).join()==='4b6d0bb919b2,a68878c4f886','the port flows keep their layout and times');
   let threw=false;try{Flow.fromHops(Flow.scene('ovs','remote'),[{n:'c9.x',h:{}}])}catch{threw=true}ok(threw,'an unknown node is an error');
 }
 if(process.argv[1]&&process.argv[1].endsWith('test-flow.mjs')){
