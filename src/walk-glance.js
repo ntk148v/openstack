@@ -42,7 +42,7 @@ Create vm-a :: =Create vm-a
 nova-compute prepares :: =Build vm-a, from Nova
 # Locate
 ctl3 serves the image record :: ncomp>gapi3+Image record?
-The image is deactivated :: ncomp>gapi3+Image record?
+The image is deactivated :: ncomp>gapi3+GET the data
 nova-compute reads the location :: gapi3>ncomp+Location in Ceph
 # Data
 ctl3 streams the image data :: gapi3>ncomp+Image record ; ncomp>gapi3+GET the data
@@ -65,9 +65,9 @@ Policy copy_image :: cli>gapi1+Copy to the store
 # Copy
 ctl1 reads :: gapi1>*Read the data
 The data is copied :: @>gapi1*Image data ; gapi1>stg1*Image data
-The write to the target :: @>gapi1*Image data ; gapi1>stg1*Image data
 # Store
 glance_store writes :: stg1>gapi1*Image data ; gapi1>*Write the image
+The write to the target :: stg1>gapi1*Image data ; gapi1>*Write the image
 The image has two :: gapi1>db~Second location`,
 share:`# Share
 alice adds :: =Add member ops

@@ -229,6 +229,7 @@ svg.seq .snote { fill: var(--dg-note-fill); stroke: var(--dg-note-line); }
 .count { font: 500 var(--text-sm)/1.2 var(--font-outlier); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .fl-stage { overflow-x: auto; background: var(--color-sheet); padding: var(--space-xs) 0; }
 svg.fl { display: block; width: 100%; min-width: 760px; height: auto; }
+@media print { .fl-stage { overflow: visible; } svg.fl { min-width: 0; } .fl-controls { display: none; } }
 svg.fl text { font-family: var(--font-outlier); fill: var(--color-ink-2); }
 svg.fl .fl-host { stroke: var(--dg-host); font: 600 13px var(--font-display); fill: var(--color-ink); }
 svg.fl .fl-name { font: 600 13px var(--font-display); fill: var(--color-ink); }
@@ -954,7 +955,7 @@ delete = admin</pre>
 </div>
 <div id="simFlow"></div>
 <div class="inspector"><div aria-live="polite"><div id="where" class="meta"></div><h3 id="what"></h3><p id="how"></p></div><div><div class="fields" id="fields"></div><div id="observe" class="obs"></div></div></div>
-<div class="scene2"><div class="legend3" aria-label="Legend"><span><i style="--c:var(--net-ext)"></i>API (HTTPS)</span><span><i style="--c:var(--net-ctl)"></i>Database</span><span><i style="--c:var(--net-tun)"></i>Image bytes</span><span><i style="--c:var(--net-lan1)"></i>Guest disk</span><span class="full-only"><i class="plan"></i>Remaining steps</span><span class="full-only"><b class="bdg">3</b>Step</span><span class="full-only"><b class="bdg cur">4</b>Current step</span><span class="full-only"><b class="bdg drop">✕</b>Failure</span><span class="full-only"><b class="bdg gap">?</b>Unlocated failure</span></div></div>
+<div class="scene2"><div class="legend3" aria-label="Legend"><span><i style="--c:var(--net-ext)"></i>API (HTTPS)</span><span><i style="--c:var(--net-ctl)"></i>Database</span><span><i style="--c:var(--net-tun)"></i>Image data and storage access</span><span><i style="--c:var(--net-lan1)"></i>Guest disk</span><span class="full-only"><i class="plan"></i>Remaining steps</span><span class="full-only"><b class="bdg">3</b>Step</span><span class="full-only"><b class="bdg cur">4</b>Current step</span><span class="full-only"><b class="bdg drop">✕</b>Failure</span><span class="full-only"><b class="bdg gap">?</b>Unlocated failure</span></div></div>
 <details class="hops"><summary>All steps as text</summary><ol id="hoplist"></ol></details></div>
 <div id="insight" class="hint"></div>
 <details open><summary>Lab map and assumptions</summary>
@@ -1894,13 +1895,16 @@ const Flow=(()=>{
     paths.forEach((p,i)=>{const k=[msgs[i][0],msgs[i][1]].sort().join();if(p&&!seen.has(k)){seen.add(k);links.push(p)}});
     const phases=names.map(([name,f],j)=>{if(f===null)return {name,first:msgs.length,last:msgs.length,t0:dur,t1:dur,reached:false};
       const l=(names[j+1]?.[1]??msgs.length)-1;return {name,first:f,last:l,t0:steps[f].t0,t1:steps[l+1]?steps[l+1].t0:dur,reached:true}});
+    /* nobody knows where an unlocated failure is, so its message stops between the two components: in the middle of the longest horizontal part, or between the two rows */
+    const lost=fail==='gap'&&paths[paths.length-1],half=!lost?1:(()=>{const d=lost.slice(1).map((p,i)=>Math.hypot(p[0]-lost[i][0],p[1]-lost[i][1])),flat=d.map((x,i)=>lost[i][1]===lost[i+1][1]?x:0),L=d.reduce((a,b)=>a+b,0),k=flat.indexOf(Math.max(...flat));
+      return flat[k]?(d.slice(0,k).reduce((a,b)=>a+b,0)+d[k]/2)/L:Math.abs(mid(Math.min(...msgs[msgs.length-1].slice(0,2).map(n=>lanes[n][4])))-lost[0][1])/L})();
     const end1=steps[steps.length-1],stop=fail?{t:end1.arrive,kind:fail}:null,away=run?ids.filter(k=>!run.keep.includes(k)):[];
     function stateAt(time){
       const t=lim(time,0,dur),step=at(steps,t),objects=[],active=new Set(),rules={},trail=[];
       steps.forEach((s,i)=>{const [a,z,,kind,,short]=msgs[i],net=KIND[kind]||kind;if(t<s.t0||t>s.t1)return;
-        if(t<s.arrive){const u=(t-s.t0)/GO,q=along(paths[i],ramp(t,s.t0,s.arrive));active.add(ids[a]);
-          objects.push({id:'m'+i,x:q.p[0],y:q.p[1],opacity:lim(Math.min(u,1-u)*8,0,1),bad:false,layers:[{id:'sum',text:short,net,k:1,hot:false}]});trail.push({pts:clean([...paths[i].slice(0,q.i+1),q.p]),net})}
-        else if(t<s.t1||t===dur){active.add(ids[z]);if(stop&&s===end1){const [x,y]=comps[ids[z]].lane;objects.push({id:'m'+i,x,y,opacity:1,bad:true,gap:fail==='gap',layers:[{id:'sum',text:short,net,k:1,hot:false}]})}else rules[ids[z]]=short}});
+        if(t<s.arrive){const u=(t-s.t0)/GO,gone=lost&&s===end1,q=along(paths[i],ramp(t,s.t0,s.arrive)*(gone?half:1));active.add(ids[a]);
+          objects.push({id:'m'+i,x:q.p[0],y:q.p[1],opacity:lim((gone?u:Math.min(u,1-u))*8,0,1),bad:false,layers:[{id:'sum',text:short,net,k:1,hot:false}]});trail.push({pts:clean([...paths[i].slice(0,q.i+1),q.p]),net})}
+        else if(t<s.t1||t===dur){if(!lost||s!==end1)active.add(ids[z]);if(stop&&s===end1){const [x,y]=lost?along(lost,half).p:comps[ids[z]].lane;objects.push({id:'m'+i,x,y,opacity:1,bad:true,gap:fail==='gap',layers:[{id:'sum',text:short,net,k:1,hot:false}]})}else rules[ids[z]]=short}});
       return {step,phase:phases.findIndex(p=>step>=p.first&&step<=p.last),objects,active:[...active],rules,trail,off:run&&t>=phases[run.phase].t0?away:[]};
     }
     return {scene:{w:16+(wide-1)*198+W+16,h:TOP(rows)+H+18,comps,frames:fr,links,...m},dur,steps,phases,stop,stateAt};
@@ -2069,7 +2073,7 @@ Create vm-a :: =Create vm-a
 nova-compute prepares :: =Build vm-a, from Nova
 # Locate
 ctl3 serves the image record :: ncomp>gapi3+Image record?
-The image is deactivated :: ncomp>gapi3+Image record?
+The image is deactivated :: ncomp>gapi3+GET the data
 nova-compute reads the location :: gapi3>ncomp+Location in Ceph
 # Data
 ctl3 streams the image data :: gapi3>ncomp+Image record ; ncomp>gapi3+GET the data
@@ -2092,9 +2096,9 @@ Policy copy_image :: cli>gapi1+Copy to the store
 # Copy
 ctl1 reads :: gapi1>*Read the data
 The data is copied :: @>gapi1*Image data ; gapi1>stg1*Image data
-The write to the target :: @>gapi1*Image data ; gapi1>stg1*Image data
 # Store
 glance_store writes :: stg1>gapi1*Image data ; gapi1>*Write the image
+The write to the target :: stg1>gapi1*Image data ; gapi1>*Write the image
 The image has two :: gapi1>db~Second location`,
 share:`# Share
 alice adds :: =Add member ops
@@ -2250,8 +2254,8 @@ function glanceWalk(v,sc,f='none'){
     api('gapi1','ctl1 accepts the copy as admin','The admin token passes <code>copy_image</code>. The target store must be in <code>enabled_backends</code> and must not hold the image already. The image stays active during the copy.',{task:'processing'},{obs:'The reserved property <code>os_glance_importing_to_stores</code> lists '+O.storeName+'.'});
     store(B.store,'ctl1 reads the existing data','The task reads the image from its current location.',{});
     add('stg1','none','Staging','The data is copied to staging','copy-image also passes through the staging store. A 3.5 GiB raw image needs 3.5 GiB of free staging space on ctl1.',{staged:'ctl1 only'});
-    if(f==='target')return stop({drop:1,title:'The write to the target store fails',desc:O.storeName==='ceph'?'The Ceph cluster rejects the write: a cephx error or a full pool.':'The NFS share is full or read-only.',s:{task:'failure',stores:B.storeName},obs:'<code>os_glance_failed_import</code> lists '+O.storeName+'. The image stays active in '+B.storeName+'.',check:'openstack image show <id> -c properties | grep os_glance'});
     writeStore(B.otherNode,{});
+    if(f==='target')return stop({drop:1,title:'The write to the target store fails',desc:O.storeName==='ceph'?'The Ceph cluster rejects the write: a cephx error or a full pool.':'The NFS share is full or read-only.',s:{task:'failure',stores:B.storeName},obs:'<code>os_glance_failed_import</code> lists '+O.storeName+'. The image stays active in '+B.storeName+'.',check:'openstack image show <id> -c properties | grep os_glance'});
     add('db','ctl','Database','The image has two locations','The record lists both stores. Each location counts against <code>image_size_total</code>: one image in two stores counts twice.',{stores:'file, ceph',loc:'2 locations',task:'success',staged:'deleted'},{check:'openstack image show <id> -c stores'});
     return {hops:H,kind:'copy-image',meaning:'The copy did not change the ID or the status. It added a location. Check disk_format after a copy into Ceph: Nova clones only raw images. Nova can trigger the same copy when <code>[libvirt] images_rbd_glance_store_name</code> names the local RBD store.'};
   }

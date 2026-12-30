@@ -229,6 +229,7 @@ svg.seq .snote { fill: var(--dg-note-fill); stroke: var(--dg-note-line); }
 .count { font: 500 var(--text-sm)/1.2 var(--font-outlier); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .fl-stage { overflow-x: auto; background: var(--color-sheet); padding: var(--space-xs) 0; }
 svg.fl { display: block; width: 100%; min-width: 760px; height: auto; }
+@media print { .fl-stage { overflow: visible; } svg.fl { min-width: 0; } .fl-controls { display: none; } }
 svg.fl text { font-family: var(--font-outlier); fill: var(--color-ink-2); }
 svg.fl .fl-host { stroke: var(--dg-host); font: 600 13px var(--font-display); fill: var(--color-ink); }
 svg.fl .fl-name { font: 600 13px var(--font-display); fill: var(--color-ink); }
@@ -1868,13 +1869,16 @@ const Flow=(()=>{
     paths.forEach((p,i)=>{const k=[msgs[i][0],msgs[i][1]].sort().join();if(p&&!seen.has(k)){seen.add(k);links.push(p)}});
     const phases=names.map(([name,f],j)=>{if(f===null)return {name,first:msgs.length,last:msgs.length,t0:dur,t1:dur,reached:false};
       const l=(names[j+1]?.[1]??msgs.length)-1;return {name,first:f,last:l,t0:steps[f].t0,t1:steps[l+1]?steps[l+1].t0:dur,reached:true}});
+    /* nobody knows where an unlocated failure is, so its message stops between the two components: in the middle of the longest horizontal part, or between the two rows */
+    const lost=fail==='gap'&&paths[paths.length-1],half=!lost?1:(()=>{const d=lost.slice(1).map((p,i)=>Math.hypot(p[0]-lost[i][0],p[1]-lost[i][1])),flat=d.map((x,i)=>lost[i][1]===lost[i+1][1]?x:0),L=d.reduce((a,b)=>a+b,0),k=flat.indexOf(Math.max(...flat));
+      return flat[k]?(d.slice(0,k).reduce((a,b)=>a+b,0)+d[k]/2)/L:Math.abs(mid(Math.min(...msgs[msgs.length-1].slice(0,2).map(n=>lanes[n][4])))-lost[0][1])/L})();
     const end1=steps[steps.length-1],stop=fail?{t:end1.arrive,kind:fail}:null,away=run?ids.filter(k=>!run.keep.includes(k)):[];
     function stateAt(time){
       const t=lim(time,0,dur),step=at(steps,t),objects=[],active=new Set(),rules={},trail=[];
       steps.forEach((s,i)=>{const [a,z,,kind,,short]=msgs[i],net=KIND[kind]||kind;if(t<s.t0||t>s.t1)return;
-        if(t<s.arrive){const u=(t-s.t0)/GO,q=along(paths[i],ramp(t,s.t0,s.arrive));active.add(ids[a]);
-          objects.push({id:'m'+i,x:q.p[0],y:q.p[1],opacity:lim(Math.min(u,1-u)*8,0,1),bad:false,layers:[{id:'sum',text:short,net,k:1,hot:false}]});trail.push({pts:clean([...paths[i].slice(0,q.i+1),q.p]),net})}
-        else if(t<s.t1||t===dur){active.add(ids[z]);if(stop&&s===end1){const [x,y]=comps[ids[z]].lane;objects.push({id:'m'+i,x,y,opacity:1,bad:true,gap:fail==='gap',layers:[{id:'sum',text:short,net,k:1,hot:false}]})}else rules[ids[z]]=short}});
+        if(t<s.arrive){const u=(t-s.t0)/GO,gone=lost&&s===end1,q=along(paths[i],ramp(t,s.t0,s.arrive)*(gone?half:1));active.add(ids[a]);
+          objects.push({id:'m'+i,x:q.p[0],y:q.p[1],opacity:lim((gone?u:Math.min(u,1-u))*8,0,1),bad:false,layers:[{id:'sum',text:short,net,k:1,hot:false}]});trail.push({pts:clean([...paths[i].slice(0,q.i+1),q.p]),net})}
+        else if(t<s.t1||t===dur){if(!lost||s!==end1)active.add(ids[z]);if(stop&&s===end1){const [x,y]=lost?along(lost,half).p:comps[ids[z]].lane;objects.push({id:'m'+i,x,y,opacity:1,bad:true,gap:fail==='gap',layers:[{id:'sum',text:short,net,k:1,hot:false}]})}else rules[ids[z]]=short}});
       return {step,phase:phases.findIndex(p=>step>=p.first&&step<=p.last),objects,active:[...active],rules,trail,off:run&&t>=phases[run.phase].t0?away:[]};
     }
     return {scene:{w:16+(wide-1)*198+W+16,h:TOP(rows)+H+18,comps,frames:fr,links,...m},dur,steps,phases,stop,stateAt};
@@ -2016,9 +2020,9 @@ The resource tracker builds :: @>~Host resources
 nova-compute uses a token :: nc>ks+Password of nova ; ks>nc+Token
 # Compare
 Read the provider tree :: nc>plc+Read the tree
-placement-api rejects :: nc>plc+Read the tree
+Keystone refuses the password :: nc>ks+Password of nova
 placement-api does not support :: nc>plc+Read the tree
-Creating the provider fails :: nc>plc+Create compute01
+Creating the provider fails :: nc>plc+Create the provider
 compute01 has generation :: plc>~Read the provider
 compute02 has generation :: plc>~Read the provider
 # Update
@@ -2470,8 +2474,8 @@ function walk(v,sc,f){
     add(C.hw,'ctl',C.host,'nova-compute reads the host','The periodic task update_available_resource asks the virt driver for the CPUs, the memory and the disk of '+C.host+'.',{inv:C.inv+' (from the host)'},{obs:'The compute log shows the final resource view of the host.',check:'grep "Final resource view" /var/log/nova/nova-compute.log'});
     if(nest)add('pgpu','ctl','compute02','The driver finds a physical GPU','The libvirt driver lists the mediated device types of 0000:84:00.0. The type in [devices] enabled_mdev_types gives VGPU 4.',{inv:C.inv+' · VGPU 4 (child)'},{obs:'The mdev types appear in sysfs on the host.',check:'ls /sys/class/mdev_bus/0000:84:00.0/mdev_supported_types'});
     add(C.nc,'ctl',C.host,'The resource tracker builds the provider tree','It applies the reserved amounts and the allocation ratios from nova.conf and adds the traits of the driver, such as CPU flags.',{inv:C.inv+' · reserved MEMORY_MB 512'},{obs:'The values that nova-compute will send.',check:'grep -E "allocation_ratio|reserved_host" /etc/nova/nova.conf'});
+    if(f==='token')return drop('ks','ext','Identity','Keystone refuses the password of nova','The [placement] section of nova.conf on '+C.host+' has a wrong password for the service user. Keystone answers 401 and issues no token, so no request reaches placement-api. The inventory stays as it was. The scheduler uses old values.',{http:'401 Unauthorized'},{check:'grep -i "401\\|Unauthorized" /var/log/nova/nova-compute.log'});
     add('ks','ext','Identity','nova-compute uses a token of the service user nova','keystoneauth reads the Placement endpoint from the catalog and sends the token. placement-api validates it with keystonemiddleware.',{},{obs:'A 401 from Placement points to the token or the [placement] auth options in nova.conf.',check:'openstack catalog show placement'});
-    if(f==='token')return drop('plc','ext','Controller · Placement','placement-api rejects the token','The [placement] section of nova.conf on '+C.host+' has a wrong password for the service user. Keystone refuses to issue a token, or placement-api answers 401. The inventory stays as it was. The scheduler uses old values.',{http:'401 Unauthorized'},{check:'grep -i "401\\|Unauthorized" /var/log/nova/nova-compute.log'});
     if(f==='mv')return drop('plc','ext','Controller · Placement','placement-api does not support the microversion','Nova on '+C.host+' was upgraded before Placement. It asks for a microversion that the old Placement does not have. Placement refuses the request. No record changes.',{http:'406 Not Acceptable'},{check:'curl -s https://api.example.com:8778/ | python3 -m json.tool'});
     plc('Read the provider tree','GET /resource_providers?in_tree='+C.id+'. The answer contains the providers of the tree with their generations.',{gen:'41',http:'200'},'openstack resource provider list --in-tree '+C.id);
     if(f==='dup')return drop('plc','ext','Controller · Placement','Creating the provider fails: the name exists','The host was reinstalled without its compute_id file. nova-compute has a new compute node UUID and tries POST /resource_providers with the name '+C.host+'. A provider with that name already exists.',{http:'409 placement.duplicate_name'},{check:'openstack resource provider list --name '+C.host});

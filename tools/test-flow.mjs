@@ -152,7 +152,8 @@ The client reads :: api>cli+Answer`}};
     ok(f.phases.map(p=>p.name+p.first+p.last).join()==='Ask01,Work22,Done33'&&f.phases[0].t0===0&&f.phases.at(-1).t1===f.dur,'phases follow the steps: '+f.phases.map(p=>p.name+p.first+p.last));
     ok(f.steps.length===4&&f.steps.every((s,i)=>s.title===base[i].title&&s.comp===base[i].n&&f.stateAt(Flow.rest(f,i)).step===i),'one step for each hop, with its title');
     ok(!f.stop&&b.stop.kind==='drop'&&b.stateAt(b.dur).objects[0].bad&&b.phases.map(p=>p.name+p.reached).join()==='Asktrue,Workfalse,Donefalse','a fault stops, later phases are not reached: '+b.phases.map(p=>p.name+p.reached));
-    ok(mk([base[0],H('api2','An API accepts nothing',{gap:1})]).stop.kind==='gap','an unlocated fault is a gap');
+    {const g=mk([base[0],H('api2','An API accepts nothing',{gap:1})]),o=g.stateAt(g.dur).objects[0],A=g.scene.comps.cli.lane,Z=g.scene.comps.api2.lane;let j=0,p=null;for(let t=g.steps[1].t0+.01;t<=g.dur;t+=1/60){const q=g.stateAt(t).objects[0];if(p)j=Math.max(j,Math.hypot(p.x-q.x,p.y-q.y));p=q}
+      ok(g.stop.kind==='gap'&&o.gap&&o.x>A[0]+30&&o.x<Z[0]-30&&!g.stateAt(g.dur).active.includes('api2')&&j<60,'an unlocated fault stays between sender and receiver, without a jump: '+[o.x,o.y,j])}
     ok(JSON.stringify(f.scene.comps)===JSON.stringify(b.scene.comps)&&f.scene.w===b.scene.w,'a fault keeps the place of each component');
     ok(f.scene.comps.hv.label==='Compute'&&f.scene.comps.db.sub==='a long sub text'&&f.scene.comps.hv.y-f.scene.comps.db.y===f.scene.comps.db.y-f.scene.comps.cli.y,'short names, short subs, no empty rows');
     const no=x=>{try{x();return false}catch{return true}};ok(no(()=>mk([H('cli','Unknown title')]))&&no(()=>Flow.parseMoves('a :: b>c no mark')),'a step without a message and a bad message are errors')}

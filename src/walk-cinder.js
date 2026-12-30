@@ -3,8 +3,8 @@
    the phase and the messages with their real sender. The format is explained at Flow.fromWalk in src/flow.js:
    "title prefix :: from>to+label ; ..."  kinds: + API, ~ database, RPC or management, * data, % LAN 1, & LAN 2, = work inside the component. */
 const WALK={
-  cells:{cli:[0,0],capi:[1,0],csch:[2,0],glance:[3,0],cvol:[0,1],cbak:[1,1],rbd:[2,1],vg:[3,1],mnt:[3,1],lio:[4,1],pimg:[1,2],pvol:[2,2],pbak:[3,2],nfsx:[4,2],ncomp:[0,3],dev:[1,3],qemu:[2,3],vmA:[3,3]},
-  frames:[['Controller roles',['capi','csch','glance']],['storage01',['cvol','cbak','lio','vg','rbd','mnt']],['Ceph cluster',['pvol','pimg','pbak']],['nfs01',['nfsx']],['compute01',['ncomp','dev','qemu','vmA']]],
+  cells:{cli:[0,0],capi:[1,0],csch:[2,0],napi:[2,0],glance:[3,0],cvol:[0,1],cbak:[1,1],rbd:[2,1],vg:[3,1],mnt:[3,1],lio:[4,1],pimg:[1,2],pvol:[2,2],pbak:[3,2],nfsx:[4,2],ncomp:[0,3],dev:[1,3],qemu:[2,3],vmA:[3,3]},
+  frames:[['Controller roles',['capi','csch','napi','glance']],['storage01',['cvol','cbak','lio','vg','rbd','mnt']],['Ceph cluster',['pvol','pimg','pbak']],['nfs01',['nfsx']],['compute01',['ncomp','dev','qemu','vmA']]],
   names:{cli:'openstack CLI',vg:'LVM volume group',dev:'Host connection'},
   moves:{
 create:`# Accept
@@ -23,7 +23,7 @@ Ceph rejects :: rbd>pvol*Create 10 GB
 The RBD driver returns :: pvol>rbd*Created
 The NFS driver uses :: cvol>mnt~Create the volume
 The volume is a file :: mnt>nfsx*Create 10 GB
-The share is not mounted :: mnt>nfsx*Create 10 GB
+The share is not mounted :: cvol>mnt~Create the volume
 The NFS driver returns :: nfsx>mnt*Created
 # Report
 The volume is available :: @>cvol~Volume is ready`,
@@ -52,10 +52,10 @@ The NFS driver returns :: nfsx>mnt*Written
 # Report
 The volume is available :: @>cvol~Volume is ready`,
 attach:`# Reserve
-Ask Nova :: =Attach the volume
-Nova reserves :: cli>capi+Reserve, through Nova
+Ask Nova :: =Attach vol-a
+Nova reserves :: cli>napi+Attach vol-a ; napi>capi+Reserve the volume
 # Connect
-nova-compute collects :: =Connector of compute01
+nova-compute collects :: napi>ncomp~Attach vol-a
 nova-compute updates :: ncomp>capi+Connector
 cinder-volume creates :: capi>cvol~Connector
 No answer from cinder-volume :: capi>cvol~Connector
@@ -86,15 +86,17 @@ Ceph records :: rbd>pvol*Snapshot
 The RBD driver returns :: pvol>rbd*Created
 The NFS driver takes :: cvol>mnt~Take a snapshot
 A new active file :: mnt>nfsx*New active file
-The driver refuses :: mnt>nfsx*New active file
+The driver refuses :: cvol>mnt~Take a snapshot
 The NFS driver returns :: nfsx>mnt*Created
 # Report
 The snapshot is available :: @>cvol~Snapshot is ready`,
 backup:`# Accept
 Request a backup :: =Back up the volume
 cinder-api writes :: cli>capi+POST /backups
+# Schedule
+The scheduler chooses a backup :: capi>csch~Create a backup
 # Copy
-cinder-backup receives :: capi>cbak~Create a backup
+cinder-backup receives :: csch>cbak~Create a backup
 cinder-backup reads :: cbak>*Read the volume
 cinder-backup cannot read :: cbak>*Read the volume
 The backup data :: @>cbak*Volume data ; cbak>pbak*Backup data

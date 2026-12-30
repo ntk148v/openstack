@@ -229,6 +229,7 @@ svg.seq .snote { fill: var(--dg-note-fill); stroke: var(--dg-note-line); }
 .count { font: 500 var(--text-sm)/1.2 var(--font-outlier); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .fl-stage { overflow-x: auto; background: var(--color-sheet); padding: var(--space-xs) 0; }
 svg.fl { display: block; width: 100%; min-width: 760px; height: auto; }
+@media print { .fl-stage { overflow: visible; } svg.fl { min-width: 0; } .fl-controls { display: none; } }
 svg.fl text { font-family: var(--font-outlier); fill: var(--color-ink-2); }
 svg.fl .fl-host { stroke: var(--dg-host); font: 600 13px var(--font-display); fill: var(--color-ink); }
 svg.fl .fl-name { font: 600 13px var(--font-display); fill: var(--color-ink); }
@@ -1935,13 +1936,16 @@ const Flow=(()=>{
     paths.forEach((p,i)=>{const k=[msgs[i][0],msgs[i][1]].sort().join();if(p&&!seen.has(k)){seen.add(k);links.push(p)}});
     const phases=names.map(([name,f],j)=>{if(f===null)return {name,first:msgs.length,last:msgs.length,t0:dur,t1:dur,reached:false};
       const l=(names[j+1]?.[1]??msgs.length)-1;return {name,first:f,last:l,t0:steps[f].t0,t1:steps[l+1]?steps[l+1].t0:dur,reached:true}});
+    /* nobody knows where an unlocated failure is, so its message stops between the two components: in the middle of the longest horizontal part, or between the two rows */
+    const lost=fail==='gap'&&paths[paths.length-1],half=!lost?1:(()=>{const d=lost.slice(1).map((p,i)=>Math.hypot(p[0]-lost[i][0],p[1]-lost[i][1])),flat=d.map((x,i)=>lost[i][1]===lost[i+1][1]?x:0),L=d.reduce((a,b)=>a+b,0),k=flat.indexOf(Math.max(...flat));
+      return flat[k]?(d.slice(0,k).reduce((a,b)=>a+b,0)+d[k]/2)/L:Math.abs(mid(Math.min(...msgs[msgs.length-1].slice(0,2).map(n=>lanes[n][4])))-lost[0][1])/L})();
     const end1=steps[steps.length-1],stop=fail?{t:end1.arrive,kind:fail}:null,away=run?ids.filter(k=>!run.keep.includes(k)):[];
     function stateAt(time){
       const t=lim(time,0,dur),step=at(steps,t),objects=[],active=new Set(),rules={},trail=[];
       steps.forEach((s,i)=>{const [a,z,,kind,,short]=msgs[i],net=KIND[kind]||kind;if(t<s.t0||t>s.t1)return;
-        if(t<s.arrive){const u=(t-s.t0)/GO,q=along(paths[i],ramp(t,s.t0,s.arrive));active.add(ids[a]);
-          objects.push({id:'m'+i,x:q.p[0],y:q.p[1],opacity:lim(Math.min(u,1-u)*8,0,1),bad:false,layers:[{id:'sum',text:short,net,k:1,hot:false}]});trail.push({pts:clean([...paths[i].slice(0,q.i+1),q.p]),net})}
-        else if(t<s.t1||t===dur){active.add(ids[z]);if(stop&&s===end1){const [x,y]=comps[ids[z]].lane;objects.push({id:'m'+i,x,y,opacity:1,bad:true,gap:fail==='gap',layers:[{id:'sum',text:short,net,k:1,hot:false}]})}else rules[ids[z]]=short}});
+        if(t<s.arrive){const u=(t-s.t0)/GO,gone=lost&&s===end1,q=along(paths[i],ramp(t,s.t0,s.arrive)*(gone?half:1));active.add(ids[a]);
+          objects.push({id:'m'+i,x:q.p[0],y:q.p[1],opacity:lim((gone?u:Math.min(u,1-u))*8,0,1),bad:false,layers:[{id:'sum',text:short,net,k:1,hot:false}]});trail.push({pts:clean([...paths[i].slice(0,q.i+1),q.p]),net})}
+        else if(t<s.t1||t===dur){if(!lost||s!==end1)active.add(ids[z]);if(stop&&s===end1){const [x,y]=lost?along(lost,half).p:comps[ids[z]].lane;objects.push({id:'m'+i,x,y,opacity:1,bad:true,gap:fail==='gap',layers:[{id:'sum',text:short,net,k:1,hot:false}]})}else rules[ids[z]]=short}});
       return {step,phase:phases.findIndex(p=>step>=p.first&&step<=p.last),objects,active:[...active],rules,trail,off:run&&t>=phases[run.phase].t0?away:[]};
     }
     return {scene:{w:16+(wide-1)*198+W+16,h:TOP(rows)+H+18,comps,frames:fr,links,...m},dur,steps,phases,stop,stateAt};
@@ -2112,10 +2116,11 @@ Request a live migration :: =Live migrate vm-a
 nova-api accepts :: cli>napi+Live migrate vm-a
 # Schedule
 The super conductor starts :: napi>sc~Migrate vm-a
+The super conductor moves :: sc>plc+compute01 to migration
 nova-scheduler receives :: sc>sch~Select a host
 Placement returns :: sch>plc+Which hosts fit?
 No valid host: the server stays :: plc>sch+No other host
-Claim compute02 :: sc>plc+compute01 to migration ; sch>plc+Claim compute02
+Claim compute02 :: sch>plc+Claim compute02
 # Check
 The destination check passes :: sc>nc2~Can vm-a move here?
 The destination precheck fails :: sc>nc2~Can vm-a move here?
@@ -2137,6 +2142,7 @@ Request a resize :: =Resize to m1.medium
 nova-api accepts :: cli>napi+Resize to m1.medium
 # Schedule
 The super conductor starts :: napi>sc~Resize vm-a
+The super conductor moves :: sc>plc+compute01 to migration
 nova-scheduler receives :: sc>sch~Select a host
 Placement returns :: sch>plc+Which hosts fit?
 No valid host: the server stays :: plc>sch+No other host
@@ -2560,10 +2566,12 @@ function walk(v,sc,f){
   const fail=(o,n,net,place,title,desc,s={},x={})=>{H.push(h(n,net,place,title,desc,s,{...x,...o}));return R('')};
   const drop=(...a)=>fail({drop:1},...a),gap=(...a)=>fail({gap:1},...a);
   const api=(title,desc,s,check)=>add('napi','ext','Controller · API level',title,desc,s,{obs:'nova-api logs the request with its request ID and the response code.',fail:'A 4xx answer stops the request before any state changes. A 5xx answer needs the nova-api log.',check});
-  const sched=()=>{add('sc','ctl','Controller · API level','The super conductor starts the task','The message travels as an RPC cast on the API message queue. The super conductor loads the RequestSpec from the nova_api database.',{},{obs:'The request ID appears in the nova-conductor log.',fail:'If the message waits in the queue, no conductor log line appears and task_state does not change.',check:'grep REQ_ID /var/log/nova/nova-conductor.log'});
+  /* move: live and cold migrations give the source allocation to the migration record before they ask for a host */
+  const sched=(move)=>{add('sc','ctl','Controller · API level','The super conductor starts the task','The message travels as an RPC cast on the API message queue. The super conductor loads the RequestSpec from the nova_api database.',{},{obs:'The request ID appears in the nova-conductor log.',fail:'If the message waits in the queue, no conductor log line appears and task_state does not change.',check:'grep REQ_ID /var/log/nova/nova-conductor.log'});
+    if(move)add('plc','ext','Controller · Placement','The super conductor moves the source allocation','The compute01 allocation goes from the server UUID to the migration UUID. The source keeps its place, and the server can claim a new host.',{alloc:'migration '+MIG+' → compute01'},{obs:'The migration UUID holds an allocation.',check:'openstack resource provider allocation show '+MIG});
     add('sch','ctl','Controller · API level','nova-scheduler receives select_destinations','The super conductor calls the scheduler and waits for the answer. The call has a timeout.',{},{obs:'The scheduler log shows the request and the host count.',fail:'A MessagingTimeout in the conductor log means that the scheduler did not answer in time.',check:'grep REQ_ID /var/log/nova/nova-scheduler.log'})};
   const cands=(list,s={})=>add('plc','ext','Controller · Placement','Placement returns allocation candidates','The scheduler sends GET /allocation_candidates with the resources of the flavor and the prefilter conditions. Placement answers with the providers that fit: '+list+'.',s,{obs:'The scheduler log states how many candidates Placement returned.',fail:'Zero candidates: capacity, traits, zone or a disabled host. No filter has run yet.',check:'openstack allocation candidate list --resource VCPU=1 --resource MEMORY_MB=2048'});
-  const novalid=(keep)=>drop(keep?'sch':'c0','ctl',keep?'Controller · API level':'Controller · cell0','No valid host: '+(keep?'the server stays where it was':'the server is written to cell0'),keep?'The scheduler found no host. The move fails before any data moves. The server stays ACTIVE on compute01 and task_state returns to None. The migration record goes to error.':'The scheduler found no host. The super conductor creates the server in cell0 with vm_state error and the fault "No valid host was found". The instance mapping points to cell0.',keep?{task:'None',mig:'error'}:{vm:'error',task:'None',host:'— (cell0)'},{obs:'openstack server show displays the fault. The scheduler log shows the stage that left zero hosts.',fail:'This is the failure.',check:'openstack server show vm-a -c status -c fault'});
+  const novalid=(keep,back)=>drop(keep?'sch':'c0','ctl',keep?'Controller · API level':'Controller · cell0','No valid host: '+(keep?'the server stays where it was':'the server is written to cell0'),keep?'The scheduler found no host. The move fails before any data moves. '+(back?'The super conductor gives the source allocation back to the server. ':'')+'The server stays ACTIVE on compute01 and task_state returns to None. The migration record goes to error.':'The scheduler found no host. The super conductor creates the server in cell0 with vm_state error and the fault "No valid host was found". The instance mapping points to cell0.',keep?{task:'None',mig:'error',...(back?{alloc:'vm-a → compute01: '+bfvRes}:{})}:{vm:'error',task:'None',host:'— (cell0)'},{obs:'openstack server show displays the fault. The scheduler log shows the stage that left zero hosts.',fail:'This is the failure.',check:'openstack server show vm-a -c status -c fault'});
   const bfvRes=v==='bfv'?'VCPU 1 · MEMORY_MB 2048 (root disk is a volume)':'VCPU 1 · MEMORY_MB 2048 · DISK_GB 20';
   const lane=n=>n==='nc1'?'compute01':'compute02';
   if(sc==='create'){
@@ -2602,9 +2610,9 @@ function walk(v,sc,f){
   if(sc==='live'){
     add('cli','ext','Client','Request a live migration','An administrator requests the move without a host. The scheduler will choose the destination.',{...base,req:'—'},{obs:'The command returns at once.',check:'openstack server migrate --live-migration vm-a'});
     api('nova-api accepts the live migration','nova-api checks the admin policy, creates a migration record and sets task_state migrating.',{task:'migrating',mig:'live-migration · accepted',req:'req-9b02…'},'grep req-9b02 /var/log/nova/nova-api.log');
-    sched();
-    if(f==='novalid'){cands('none (compute01 is excluded as the source)');return novalid(true)}
-    add('plc','ext','Controller · Placement','Claim compute02 and move the source allocation','The scheduler claims m1.small on compute02 for the server UUID. The super conductor moves the compute01 allocation to the migration UUID.',{alloc:'vm-a → compute02 · migration '+MIG+' → compute01'},{obs:'Two consumers now hold allocations.',check:'openstack resource provider allocation show '+MIG});
+    sched(true);
+    if(f==='novalid'){cands('none (compute01 is excluded as the source)');return novalid(true,true)}
+    add('plc','ext','Controller · Placement','Claim compute02 for the server','The scheduler claims m1.small on compute02 for the server UUID. The migration UUID still holds compute01.',{alloc:'vm-a → compute02 · migration '+MIG+' → compute01'},{obs:'Two consumers now hold allocations.',check:'openstack resource provider allocation show '+MIG});
     if(f==='precheck')return drop('nc2','ctl','compute02','The destination precheck fails','check_can_live_migrate_destination compares the CPU of the guest with the CPU of compute02. The CPU is not compatible. The conductor deletes the new allocation, gives the source allocation back to the server and clears task_state.',{task:'None',mig:'error',alloc:'vm-a → compute01'},{obs:'The conductor log shows MigrationPreCheckError.',fail:'This is the failure.',check:'grep MigrationPreCheckError /var/log/nova/nova-conductor.log'});
     if(f==='rpc')return gap('nc2','ctl','compute02','The destination check gets no answer','The conductor calls compute02 and waits. No reply arrives before the timeout. The evidence cannot tell if the message was lost, the service is blocked or the reply was lost.',{},{obs:'MessagingTimeout in the conductor log.',fail:'Check the cell1 queue, the nova-compute service on compute02 and its log for the request ID.',check:'grep -E "MessagingTimeout|req-9b02" /var/log/nova/nova-conductor.log'});
     add('nc2','ctl','compute02','The destination check passes','compute02 checks the CPU compatibility and the free resources. It asks compute01 to check the source.',{mig:'live-migration · preparing'},{obs:'The compute02 log has the request ID.',check:'grep req-9b02 /var/log/nova/nova-compute.log'});
@@ -2622,8 +2630,8 @@ function walk(v,sc,f){
   if(sc==='cold'){
     add('cli','ext','Client','Request a resize to m1.medium','The user asks for a bigger flavor. Nova moves the server to the host that the scheduler chooses.',{...base,req:'—'},{obs:'The command returns at once.',check:'openstack server resize --flavor m1.medium vm-a'});
     api('nova-api accepts the resize','nova-api checks the policy and the quota for the difference between the flavors. It sets task_state resize_prep and creates a migration record.',{task:'resize_prep',mig:'resize · pre-migrating',req:'req-2d77…'},'grep req-2d77 /var/log/nova/nova-api.log');
-    sched();
-    if(f==='novalid'){cands('none for m1.medium');return novalid(true)}
+    sched(true);
+    if(f==='novalid'){cands('none for m1.medium');return novalid(true,true)}
     add('plc','ext','Controller · Placement','Claim m1.medium on compute02','The server UUID gets the new flavor on compute02. The migration UUID keeps m1.small on compute01, so a revert has its place.',{alloc:'vm-a → compute02 (m1.medium) · migration '+MIG+' → compute01 (m1.small)'},{obs:'Two consumers hold allocations.',check:'openstack resource provider allocation show '+SID});
     if(f==='rpc')return gap('nc2','ctl','compute02','prep_resize does not reach compute02','The conductor cast prep_resize on the cell1 queue. compute02 has no log line for the request. The server stays in resize_prep.',{},{obs:'No request ID in the compute02 log.',fail:'Check the queue and the nova-compute service on compute02.',check:'grep req-2d77 /var/log/nova/nova-compute.log'});
     add('nc2','ctl','compute02','prep_resize on compute02','compute02 claims the resources locally and casts resize_instance to compute01.',{mig:'resize · migrating'},{obs:'The compute02 log has the request ID.',check:'grep req-2d77 /var/log/nova/nova-compute.log'});
@@ -2715,7 +2723,7 @@ const ISSUES=[
 /* ---- 06.1 quiz ---- */
 const QS=[
  ['nova-api returned 202 for a create request. What do you know?',['A host was chosen','The request was stored','The guest runs'],1,'202 means that nova-api accepted and stored the request. Scheduling happens after the answer.','start'],
- ['Where does a server that never got a host end up?',['In cell1 without a host','In cell0','It is deleted'],1,'cell0 holds the servers that failed to schedule, in ERROR.','arch'],
+ ['Where does a server end up when the scheduler finds no valid host?',['In cell1 without a host','In cell0','It is deleted'],1,'cell0 holds the servers that failed to schedule, in ERROR.','arch'],
  ['Which service lets nova-compute read the database without database credentials?',['nova-scheduler','The cell conductor','Placement'],1,'nova-compute reaches its cell database through the conductor over RPC.','arch'],
  ['A server shows task_state spawning for a long time. Who owns the request?',['The scheduler','The compute host','nova-api'],1,'spawning is set on the compute host after the claim.','states'],
  ['A new compute host is up, but the scheduler never chooses it. What is missing most often?',['A host mapping','A flavor','A quota'],0,'discover_hosts creates the host mapping that links the host to its cell.','cells'],

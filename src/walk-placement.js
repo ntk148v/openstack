@@ -15,9 +15,9 @@ The resource tracker builds :: @>~Host resources
 nova-compute uses a token :: nc>ks+Password of nova ; ks>nc+Token
 # Compare
 Read the provider tree :: nc>plc+Read the tree
-placement-api rejects :: nc>plc+Read the tree
+Keystone refuses the password :: nc>ks+Password of nova
 placement-api does not support :: nc>plc+Read the tree
-Creating the provider fails :: nc>plc+Create compute01
+Creating the provider fails :: nc>plc+Create the provider
 compute01 has generation :: plc>~Read the provider
 compute02 has generation :: plc>~Read the provider
 # Update

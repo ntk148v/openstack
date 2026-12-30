@@ -19,7 +19,7 @@ The worker finds :: worker>glance+Image with the tag?
 No image has :: worker>glance+Image with the tag?
 The worker asks Nova :: glance>worker+Image ID ; worker>nova+Create the amphora
 Nova schedules :: nova>nc1~Build amphora-1
-Nova finds no valid :: nova>nc1~Build amphora-1
+Nova finds no valid :: =No valid host
 amphora-1 boots :: nc1>amp1~Start amphora-1
 Anti-affinity :: nova>nc2~Build amphora-2
 amphora-2 boots :: nc2>amp2~Start amphora-2
@@ -45,9 +45,9 @@ R delivers :: fip>R*To 10.10.1.100
 The gateway chassis :: fip>R*To 10.10.1.100
 # Balance
 HAProxy accepts :: R>amp1*HTTP request
-ROUND_ROBIN :: amp1>vmC&New TCP connection
-The security group of VM C drops the SYN :: amp1>vmC&New TCP connection
-No answer from the member :: @>vmC&New TCP connection
+ROUND_ROBIN :: amp1>vmC&TCP SYN
+The security group of VM C drops the SYN :: amp1>vmC&TCP SYN
+No answer from the member :: @>vmC&TCP SYN
 VM C receives :: R>vmC&From 198.51.100.9
 The security group of VM C drops the client :: R>vmC&From 198.51.100.9
 # Answer
@@ -88,8 +88,8 @@ The circuit breaker :: =Too many stale
 # Rebuild
 The health manager asks :: hm>nova+Create amphora-3
 Nova places :: nova>~Build amphora-3
-Nova finds no valid :: nova>~Build amphora-3
-No host satisfies :: nova>~Build amphora-3
+Nova finds no valid :: =No valid host
+No host satisfies :: =No valid host
 amphora-3 boots :: nc>~Start amphora-3
 # Configure
 The health manager reaches :: hm>amp~GET agent info ; amp>hm~Agent info

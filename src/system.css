@@ -220,6 +220,7 @@ svg.seq .snote { fill: var(--dg-note-fill); stroke: var(--dg-note-line); }
 .count { font: 500 var(--text-sm)/1.2 var(--font-outlier); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .fl-stage { overflow-x: auto; background: var(--color-sheet); padding: var(--space-xs) 0; }
 svg.fl { display: block; width: 100%; min-width: 760px; height: auto; }
+@media print { .fl-stage { overflow: visible; } svg.fl { min-width: 0; } .fl-controls { display: none; } }
 svg.fl text { font-family: var(--font-outlier); fill: var(--color-ink-2); }
 svg.fl .fl-host { stroke: var(--dg-host); font: 600 13px var(--font-display); fill: var(--color-ink); }
 svg.fl .fl-name { font: 600 13px var(--font-display); fill: var(--color-ink); }

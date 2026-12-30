@@ -229,6 +229,7 @@ svg.seq .snote { fill: var(--dg-note-fill); stroke: var(--dg-note-line); }
 .count { font: 500 var(--text-sm)/1.2 var(--font-outlier); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .fl-stage { overflow-x: auto; background: var(--color-sheet); padding: var(--space-xs) 0; }
 svg.fl { display: block; width: 100%; min-width: 760px; height: auto; }
+@media print { .fl-stage { overflow: visible; } svg.fl { min-width: 0; } .fl-controls { display: none; } }
 svg.fl text { font-family: var(--font-outlier); fill: var(--color-ink-2); }
 svg.fl .fl-host { stroke: var(--dg-host); font: 600 13px var(--font-display); fill: var(--color-ink); }
 svg.fl .fl-name { font: 600 13px var(--font-display); fill: var(--color-ink); }
@@ -1820,13 +1821,16 @@ const Flow=(()=>{
     paths.forEach((p,i)=>{const k=[msgs[i][0],msgs[i][1]].sort().join();if(p&&!seen.has(k)){seen.add(k);links.push(p)}});
     const phases=names.map(([name,f],j)=>{if(f===null)return {name,first:msgs.length,last:msgs.length,t0:dur,t1:dur,reached:false};
       const l=(names[j+1]?.[1]??msgs.length)-1;return {name,first:f,last:l,t0:steps[f].t0,t1:steps[l+1]?steps[l+1].t0:dur,reached:true}});
+    /* nobody knows where an unlocated failure is, so its message stops between the two components: in the middle of the longest horizontal part, or between the two rows */
+    const lost=fail==='gap'&&paths[paths.length-1],half=!lost?1:(()=>{const d=lost.slice(1).map((p,i)=>Math.hypot(p[0]-lost[i][0],p[1]-lost[i][1])),flat=d.map((x,i)=>lost[i][1]===lost[i+1][1]?x:0),L=d.reduce((a,b)=>a+b,0),k=flat.indexOf(Math.max(...flat));
+      return flat[k]?(d.slice(0,k).reduce((a,b)=>a+b,0)+d[k]/2)/L:Math.abs(mid(Math.min(...msgs[msgs.length-1].slice(0,2).map(n=>lanes[n][4])))-lost[0][1])/L})();
     const end1=steps[steps.length-1],stop=fail?{t:end1.arrive,kind:fail}:null,away=run?ids.filter(k=>!run.keep.includes(k)):[];
     function stateAt(time){
       const t=lim(time,0,dur),step=at(steps,t),objects=[],active=new Set(),rules={},trail=[];
       steps.forEach((s,i)=>{const [a,z,,kind,,short]=msgs[i],net=KIND[kind]||kind;if(t<s.t0||t>s.t1)return;
-        if(t<s.arrive){const u=(t-s.t0)/GO,q=along(paths[i],ramp(t,s.t0,s.arrive));active.add(ids[a]);
-          objects.push({id:'m'+i,x:q.p[0],y:q.p[1],opacity:lim(Math.min(u,1-u)*8,0,1),bad:false,layers:[{id:'sum',text:short,net,k:1,hot:false}]});trail.push({pts:clean([...paths[i].slice(0,q.i+1),q.p]),net})}
-        else if(t<s.t1||t===dur){active.add(ids[z]);if(stop&&s===end1){const [x,y]=comps[ids[z]].lane;objects.push({id:'m'+i,x,y,opacity:1,bad:true,gap:fail==='gap',layers:[{id:'sum',text:short,net,k:1,hot:false}]})}else rules[ids[z]]=short}});
+        if(t<s.arrive){const u=(t-s.t0)/GO,gone=lost&&s===end1,q=along(paths[i],ramp(t,s.t0,s.arrive)*(gone?half:1));active.add(ids[a]);
+          objects.push({id:'m'+i,x:q.p[0],y:q.p[1],opacity:lim((gone?u:Math.min(u,1-u))*8,0,1),bad:false,layers:[{id:'sum',text:short,net,k:1,hot:false}]});trail.push({pts:clean([...paths[i].slice(0,q.i+1),q.p]),net})}
+        else if(t<s.t1||t===dur){if(!lost||s!==end1)active.add(ids[z]);if(stop&&s===end1){const [x,y]=lost?along(lost,half).p:comps[ids[z]].lane;objects.push({id:'m'+i,x,y,opacity:1,bad:true,gap:fail==='gap',layers:[{id:'sum',text:short,net,k:1,hot:false}]})}else rules[ids[z]]=short}});
       return {step,phase:phases.findIndex(p=>step>=p.first&&step<=p.last),objects,active:[...active],rules,trail,off:run&&t>=phases[run.phase].t0?away:[]};
     }
     return {scene:{w:16+(wide-1)*198+W+16,h:TOP(rows)+H+18,comps,frames:fr,links,...m},dur,steps,phases,stop,stateAt};
@@ -1972,7 +1976,7 @@ The worker finds :: worker>glance+Image with the tag?
 No image has :: worker>glance+Image with the tag?
 The worker asks Nova :: glance>worker+Image ID ; worker>nova+Create the amphora
 Nova schedules :: nova>nc1~Build amphora-1
-Nova finds no valid :: nova>nc1~Build amphora-1
+Nova finds no valid :: =No valid host
 amphora-1 boots :: nc1>amp1~Start amphora-1
 Anti-affinity :: nova>nc2~Build amphora-2
 amphora-2 boots :: nc2>amp2~Start amphora-2
@@ -1998,9 +2002,9 @@ R delivers :: fip>R*To 10.10.1.100
 The gateway chassis :: fip>R*To 10.10.1.100
 # Balance
 HAProxy accepts :: R>amp1*HTTP request
-ROUND_ROBIN :: amp1>vmC&New TCP connection
-The security group of VM C drops the SYN :: amp1>vmC&New TCP connection
-No answer from the member :: @>vmC&New TCP connection
+ROUND_ROBIN :: amp1>vmC&TCP SYN
+The security group of VM C drops the SYN :: amp1>vmC&TCP SYN
+No answer from the member :: @>vmC&TCP SYN
 VM C receives :: R>vmC&From 198.51.100.9
 The security group of VM C drops the client :: R>vmC&From 198.51.100.9
 # Answer
@@ -2041,8 +2045,8 @@ The circuit breaker :: =Too many stale
 # Rebuild
 The health manager asks :: hm>nova+Create amphora-3
 Nova places :: nova>~Build amphora-3
-Nova finds no valid :: nova>~Build amphora-3
-No host satisfies :: nova>~Build amphora-3
+Nova finds no valid :: =No valid host
+No host satisfies :: =No valid host
 amphora-3 boots :: nc>~Start amphora-3
 # Configure
 The health manager reaches :: hm>amp~GET agent info ; amp>hm~Agent info
@@ -2191,7 +2195,7 @@ function octWalk(v,sc,f='none'){
       {obs:'Nova servers named amphora-&lt;id&gt; in project service.',check:'openstack server list --project service --name amphora'});
     add('nc1','ctl','compute01 · nova-compute','Nova schedules amphora-1 on compute01','The Nova scheduler asks Placement for a host with room for the amphora flavor. compute01 receives the build.',{},
       {obs:'nova-compute on compute01 logs the build of the server.',fail:'NoValidHost: the server goes to ERROR.',check:'openstack server show <amphora-server-id> -c OS-EXT-SRV-ATTR:host -c fault'});
-    if(f==='novalid')return fail({title:'Nova finds no valid host',desc:'No compute host has room for the amphora flavor'+(as?', or no second host is free for anti-affinity':'')+'. The server goes to ERROR. The worker stops waiting and reverts the flow. lb-web goes to ERROR.',s:{prov:'ERROR',amp:'ERROR'},obs:'The server fault says No valid host was found.',check:'openstack server show <amphora-server-id> -c fault'});
+    if(f==='novalid')return fail({n:'nova',place:'Controller · Nova',title:'Nova finds no valid host',desc:'No compute host has room for the amphora flavor'+(as?', or no second host is free for anti-affinity':'')+'. The server goes to ERROR. The worker stops waiting and reverts the flow. lb-web goes to ERROR.',s:{prov:'ERROR',amp:'ERROR'},obs:'The server fault says No valid host was found.',check:'openstack server show <amphora-server-id> -c fault'});
     add('amp1','ctl','compute01 · amphora-1','amphora-1 boots','The amphora gets '+OLAB.amp1.mgmt+' on lb-mgmt-net. The amphora agent starts and listens on TCP 9443. The worker polls Nova until the server is ACTIVE: <code>amp_active_retries</code> × <code>amp_active_wait_sec</code>.',{amp:'amphora-1 BOOTING · '+OLAB.amp1.mgmt},
       {obs:'The server is ACTIVE and has an address on lb-mgmt-net.',check:'openstack loadbalancer amphora list --loadbalancer lb-web'});
     if(as){add('nc2','ctl','compute02 · nova-compute','Anti-affinity places amphora-2 on compute02','The server group forbids a second amphora on compute01. compute02 builds amphora-2.',{},{check:'openstack server group show <server-group-id>'});
@@ -2290,7 +2294,7 @@ function octWalk(v,sc,f='none'){
     add('nova','ext','Controller · Nova','The health manager asks Nova for amphora-3','The failover flow builds a new amphora with the same flavor and image tag.'+(as?' The server group still applies: amphora-3 cannot run on compute02, where amphora-2 runs.':''),{amp:'amphora-3 BOOTING'});
     add(as?'nc1':'nc2','ctl',(as?'compute01':'compute02')+' · nova-compute','Nova places amphora-3 on '+(as?'compute01':'compute02'),'The scheduler finds a host with room.'+(as?' compute01 is healthy: only the guest of amphora-1 failed.':''),{},
       {fail:'NoValidHost stops the failover.',check:'openstack server show <amphora-3-server-id> -c OS-EXT-SRV-ATTR:host -c fault'});
-    if(f==='novalid')return fail({title:as?'No host satisfies anti-affinity':'Nova finds no valid host',desc:as?'amphora-2 runs on compute02, and no other host has room. The strict anti-affinity policy forbids compute02. The failover fails. lb-web keeps working on amphora-2 alone, without a standby.':'No host has room for the amphora flavor. The failover fails and lb-web has no amphora.',s:{amp:'amphora-3 ERROR',prov:'ERROR'},check:'openstack server show <amphora-3-server-id> -c fault'});
+    if(f==='novalid')return fail({n:'nova',place:'Controller · Nova',title:as?'No host satisfies anti-affinity':'Nova finds no valid host',desc:as?'amphora-2 runs on compute02, and no other host has room. The strict anti-affinity policy forbids compute02. The failover fails. lb-web keeps working on amphora-2 alone, without a standby.':'No host has room for the amphora flavor. The failover fails and lb-web has no amphora.',s:{amp:'amphora-3 ERROR',prov:'ERROR'},check:'openstack server show <amphora-3-server-id> -c fault'});
     add(as?'amp1':'amp2','ctl',(as?'compute01':'compute02')+' · amphora-3','amphora-3 boots','amphora-3 gets a new address on lb-mgmt-net.',{});
     add('hm','ctl','Controller · health manager','The health manager reaches the new agent','The failover flow connects to the agent of amphora-3 over lb-mgmt-net. Failover connections use their own retry options.',{});
     add('neutron','ext','Controller · Neutron','The ports move to amphora-3','A new base port on LAN 1 gets the allowed address pair 10.10.1.100. A new port on LAN 2 serves VM C. The ports of amphora-1 are deleted.',{},

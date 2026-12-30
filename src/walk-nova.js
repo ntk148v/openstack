@@ -44,10 +44,11 @@ Request a live migration :: =Live migrate vm-a
 nova-api accepts :: cli>napi+Live migrate vm-a
 # Schedule
 The super conductor starts :: napi>sc~Migrate vm-a
+The super conductor moves :: sc>plc+compute01 to migration
 nova-scheduler receives :: sc>sch~Select a host
 Placement returns :: sch>plc+Which hosts fit?
 No valid host: the server stays :: plc>sch+No other host
-Claim compute02 :: sc>plc+compute01 to migration ; sch>plc+Claim compute02
+Claim compute02 :: sch>plc+Claim compute02
 # Check
 The destination check passes :: sc>nc2~Can vm-a move here?
 The destination precheck fails :: sc>nc2~Can vm-a move here?
@@ -69,6 +70,7 @@ Request a resize :: =Resize to m1.medium
 nova-api accepts :: cli>napi+Resize to m1.medium
 # Schedule
 The super conductor starts :: napi>sc~Resize vm-a
+The super conductor moves :: sc>plc+compute01 to migration
 nova-scheduler receives :: sc>sch~Select a host
 Placement returns :: sch>plc+Which hosts fit?
 No valid host: the server stays :: plc>sch+No other host

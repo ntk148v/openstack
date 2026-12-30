@@ -5,6 +5,16 @@ const DIRS=['keystone','nova','placement','glance','cinder','octavia'],url=d=>'f
 const sleep=t=>new Promise(r=>setTimeout(r,t));
 /* these components start something without a request: a daemon, a health check, a client at another time */
 const SELF=['octavia amp1','octavia amp2','octavia cli','octavia web','octavia R','glance scrub','glance ops'];
+/* the real sender or receiver, and what a fault must not show: [guide, deployment/request/fault, expected messages, forbidden text] */
+const FACTS=[
+  ['cinder','lvm/attach/none','cli>napi Attach vol-a; napi>capi Reserve the volume; napi>ncomp Attach vol-a',/^cli>capi/],
+  ['cinder','ceph/backup/none','capi>csch Create a backup; csch>cbak Create a backup',/^capi>cbak/],
+  ['cinder','nfs/create/driver','cvol>mnt Create the volume',/>nfsx/],['cinder','nfs/snapshot/driver','cvol>mnt Take a snapshot',/>nfsx/],
+  ['nova','local/live/none','sc>plc compute01 to migration; sc>sch Select a host; sch>plc Which hosts fit?|Claim compute02'],['nova','ceph/live/novalid','sc>plc compute01 to migration; sc>sch Select a host'],['nova','bfv/cold/none','sc>plc compute01 to migration; sc>sch Select a host'],
+  ['keystone','sql/svc/nosend','nc>neu User token only; neu>ks1 Is the token valid?',/service|both/],
+  ['octavia','single/create/novalid','nova=No valid host',/>nc/],['octavia','as/failover/novalid','nova=No valid host',/>nc/],['octavia','ovn/request/route','R>vmC TCP SYN',/^amp/],
+  ['glance','file/copy/target','gapi1>pimg Write the image'],['glance','ceph/copy/target','gapi1>nfsx Write the image'],
+  ['placement','flat/register/token','nc1>ks Password of nova',/Token|>plc/],['placement','nested/register/dup','nc2>plc Create the provider',/Create compute01/]];
 /* every deployment, request and fault: the data fits the walk and the picture is readable */
 async function data(ok,dir){
   const p=await open(url(dir),{width:1280,height:900}),T=s=>dir+': '+s;
@@ -26,9 +36,15 @@ async function data(ok,dir){
         K.forEach((a,i)=>K.slice(i+1).forEach(b=>{if(hit(C[a],C[b]))say('boxes overlap '+a+' '+b)}));
         F.scene.frames.forEach((g,i)=>{const own=WALK.frames.find(x=>x[0]===g.label)[1];K.forEach(k=>{if(own.includes(k)!==hit(C[k],g))say('frame '+g.label+' and '+k)});F.scene.frames.slice(i+1).forEach(h=>{if(hit(g,h))say('frames overlap '+g.label+' '+h.label)})});
         const list=f==='none'?hops.map((_,i)=>i):[hops.length-1];for(const i of list){xShow(i);if(G.at!==i||$('what').textContent!==hops[i].title||!document.querySelectorAll('#hoplist li')[i].classList.contains('on'))say('details of step '+i);look()}
+        if(F.stop&&F.stop.kind==='gap'){const o=F.stateAt(F.dur).objects[0],m=S.at(-1);if(m.a!==m.z&&[m.a,m.z].some(k=>{const l=C[k].lane;return Math.hypot(o.x-l[0],o.y-l[1])<30}))say('an unlocated failure must stay between two components');
+          xShow(99);const b=R(document.querySelector('#simFlow [data-obj] rect'));document.querySelectorAll('#simFlow .fl-lab').forEach(e=>{const a=R(e);if(a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1)say('the lost message covers '+e.textContent)})}
         const last=hops.at(-1),x=document.querySelector('#simFlow .fl-x');if(f==='none'?x:!x||(x.textContent==='?')!==!!last.gap||F.phases.filter(p=>!p.reached).length!==document.querySelectorAll('#simFlow [data-phase]:disabled').length)say('end mark')}}}
     for(const sc in WALK.moves)Flow.parseMoves(WALK.moves[sc]).forEach(r=>{if(!used.has(sc+'|'+r.key))bad.add('unused line '+sc+': '+r.key)});
     return {bad:[...bad],n,max}})()`);
+  for(const [,c,want,not] of FACTS.filter(x=>x[0]===dir)){
+    const s=await p.eval(`(()=>{const [v,s,f]='${c}'.split('/');$('variant').value=v;$('variant').onchange();$('scenario').value=s;$('scenario').onchange();$('fault').value=f;$('fault').onchange();return simPlayer.flow.sends.map(m=>m.a+(m.a===m.z?'=':'>'+m.z+' ')+m.text)})()`);
+    let i=-1;const miss=want.split('; ').filter(w=>{const [head,...alt]=w.split('|'),j=s.findIndex((x,k)=>k>i&&(x===head||alt.some(a=>x===head.split(' ')[0]+' '+a)));if(j<0)return true;i=j;return false});
+    ok(!miss.length&&!(not&&s.some(x=>not.test(x))),T(c+' has the real messages: '+(miss.length?'missing '+miss:'')+' · '+s.join('; ')))}
   ok(r.n>=12,T('combinations: '+r.n));ok(r.bad.length===0,T('messages fit every walk: '+r.bad.length+' · '+r.bad.slice(0,8).join(' | ')));ok(r.max<=60,T('at most one minute: '+r.max.toFixed(1)));
   ok(p.errors.length===0,T('no errors: '+p.errors.join(' | ')));await p.close();
 }

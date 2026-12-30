@@ -75,8 +75,10 @@ nova-api validates :: cli>nova+POST /servers, token
 # Call
 Nova calls Neutron :: nova>nc~Build the server
 Neutron receives :: nc>neu+User + service token
+Neutron receives only :: nc>neu+User token only
 # Validate
 keystone validates :: neu>ks1+Are both tokens valid?
+keystone validates only :: neu>ks1+Is the token valid?
 ctl1 decrypts both :: ks1>k1~Keys on ctl1
 ctl1 rejects :: ks1>k1~Keys on ctl1
 The middleware confirms :: ks1>neu+Valid, role service
