@@ -262,7 +262,9 @@ svg.fl .fl-x text { fill: var(--dg-node); font-size: 13px; font-weight: 700; }
 .fl-title { padding: var(--space-sm) var(--space-lg) 0; font: 600 var(--text-md)/1.3 var(--font-display); color: var(--color-ink); }
 .fl-views.pair .fl-phases button { padding: 0 3px; font-size: 0.6875rem; }
 @media (max-width: 60rem) { .fl-views.pair { grid-template-columns: minmax(0, 1fr); } .fl-views.pair .fl-view + .fl-view { border-left: 0; } }
-svg.fl .off { opacity: 0.35; }
+svg.fl g.off:not(.fl-comp) { opacity: 0.45; }
+svg.fl .fl-comp.off rect { stroke-opacity: 0.35; }
+svg.fl:has(.fl-comp.off) .fl-link { opacity: 0.3; }
 @media (max-width: 730px) {
   .controls { padding: var(--space-sm); gap: var(--space-xs); }
   .controls button { min-height: 44px; }
@@ -2177,7 +2179,8 @@ const Flow=(()=>{
   const FULL={chip:182,row:16,col:206,pad:10,label:36,rows:{small:3,big:5},min:900},COMPACT={compact:true,chip:104,row:17,col:122,pad:8,label:22,rows:{small:1,big:1},min:0};
   const lim=(x,a,b)=>Math.max(a,Math.min(b,x)),ease=u=>u<.5?2*u*u:1-2*(1-u)*(1-u),ramp=(t,a,b)=>b<=a?(t>=a?1:0):ease(lim((t-a)/(b-a),0,1));
   const size=(o,m=FULL)=>({w:m.chip,h:o.layers.reduce((s,l)=>s+m.row*l.k,0)});
-  const rest=(flow,i)=>i===flow.steps.length-1?flow.dur:flow.steps[i].t1-.01;
+  /* where the clock rests on a step: at its end, or just before the next message when the two overlap */
+  const rest=(flow,i)=>i===flow.steps.length-1?flow.dur:Math.min(flow.steps[i].t1,flow.steps[i+1].t0)-.01;
 
   /* ---------- packets: layout ---------- */
   const VM={A:['VM A','10.10.1.11'],B:['VM B','10.10.1.22'],C:['VM C','10.10.2.33'],P:['VM P','10.120.0.11']};
@@ -2335,7 +2338,7 @@ const Flow=(()=>{
     const fr=frames.map(([label,a,b,r])=>({x:X(a)-8,y:TOP(r)-30,w:X(b)-X(a)+W+16,h:H+38,label})),mid=r=>(TOP(r)+H+8+TOP(r+1)-30)/2;
     /* horizontal parts run between two rows; a route over more than one row changes rows between two columns */
     const route=(a,z)=>{const [x0,y0]=comps[ids[a]].lane,[x1,y1]=comps[ids[z]].lane,[,,,c0,r0]=lanes[a],[,,,c1,r1]=lanes[z],far=Math.abs(r1-r0);
-      if(!far&&Math.abs(c1-c0)===1||far===1&&c0===c1)return [[x0,y0],[x1,y1]];
+      if(!far&&Math.abs(c1-c0)===1||c0===c1&&!lanes.some(l=>l[3]===c0&&(l[4]-r0)*(l[4]-r1)<0))return [[x0,y0],[x1,y1]];
       if(far<2){const m=mid(far?Math.min(r0,r1):Math.min(r0,rows-1));return clean([[x0,y0],[x0,m],[x1,m],[x1,y1]])}
       const m0=mid(r1>r0?r0:r0-1),m1=mid(r1>r0?r1-1:r1),g=c0<c1?X(c1)-11:X(c1)+W+11;return clean([[x0,y0],[x0,m0],[g,m0],[g,m1],[x1,m1],[x1,y1]])};
     const steps=[],paths=msgs.map(([a,z])=>a===z?null:route(a,z));let end=0,first=0;

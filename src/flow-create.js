@@ -70,7 +70,7 @@ const CREATE=(()=>{
     const ix=k=>lanes.findIndex(l=>l[0]===k),msgs=P.flatMap(p=>p[1]);let first=0;
     const phases=P.map(([name,m])=>{const p=[name,first];first+=m.length;return p}).concat(bad?['Network','Storage','Start','Run'].map(n=>[n,null]):[]);
     return {lanes,phases,work:.7,fail:bad,run:bad?null:{phase:6,keep:['qemu','ovs','disk']},
-      frames:[['API services',1,4,0],['Nova control plane and database',0,3,1],...(vol?[['compute01',0,2,2],['Storage',4,4,2]]:[['compute01',0,3,2]])],
+      frames:[['API services',1,4,0],['Nova',0,3,1],...(vol?[['compute01',0,2,2],['Storage',4,4,2]]:[['compute01',0,3,2]])],
       msgs:msgs.map(([a,z,...m])=>[ix(a),ix(z),...m.slice(0,4)]),text:msgs.map(m=>m[6]),
       guide:{Authenticate:['Tokens in the Keystone guide','keystone/#tokens'],Accept:['The Nova architecture','nova/#arch'],Schedule:['Candidates in the Placement guide','placement/#candidates'],Network:['Port binding in the Neutron guide','neutron/#binding'],
         Storage:vol?['Bootable volumes in the Cinder guide','cinder/#images']:['The image cache in the Glance guide','glance/#cache'],Start:['Server states in the Nova guide','nova/#states'],Run:['The first packet in the Neutron guide','neutron/#firstpacket']}};

@@ -253,7 +253,9 @@ svg.fl .fl-x text { fill: var(--dg-node); font-size: 13px; font-weight: 700; }
 .fl-title { padding: var(--space-sm) var(--space-lg) 0; font: 600 var(--text-md)/1.3 var(--font-display); color: var(--color-ink); }
 .fl-views.pair .fl-phases button { padding: 0 3px; font-size: 0.6875rem; }
 @media (max-width: 60rem) { .fl-views.pair { grid-template-columns: minmax(0, 1fr); } .fl-views.pair .fl-view + .fl-view { border-left: 0; } }
-svg.fl .off { opacity: 0.35; }
+svg.fl g.off:not(.fl-comp) { opacity: 0.45; }
+svg.fl .fl-comp.off rect { stroke-opacity: 0.35; }
+svg.fl:has(.fl-comp.off) .fl-link { opacity: 0.3; }
 @media (max-width: 730px) {
   .controls { padding: var(--space-sm); gap: var(--space-xs); }
   .controls button { min-height: 44px; }

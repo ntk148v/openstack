@@ -97,6 +97,7 @@ export function testFlow(ok){
       ok(s.every((o,k)=>!k||Math.hypot(o.x-s[k-1].x,o.y-s[k-1].y)<=60),'message '+i+' does not jump')});
     M.forEach((m,i)=>{if(!m[4]&&i)ok(f.steps[i].t0>=Math.max(...f.steps.slice(0,i).map(s=>s.t1))-.001,'message '+i+' waits for the ones before it');
       for(let j=i-1;j>=0&&m[4]&&M[j][4];j--)if(M[j][1]===m[0])ok(f.steps[i].t0>=f.steps[j].arrive,'message '+i+' starts after its cause '+j)});
+    ok(f.steps.every(s=>f.stateAt(Flow.rest(f,s.i)).step===s.i),'Next stops once at each message, also when messages overlap '+tag);
     M.forEach((m,i)=>ok(f.stateAt(f.steps[i].t1-.01).active.includes(ids[m[1]]),'the receiver works on message '+i))}
   {const f=Flow.fromMsgs(NFLOW.bind[0]);ok(f.steps[11].t0>=f.steps[10].arrive&&f.steps[10].t0<f.steps[9].t1,'compute 02 installs flows only after the l2population message')}
   /* more rows, a failure end and faded parts */
@@ -130,6 +131,7 @@ export function testFlow(ok){
         const r=ix('Resume vm-a');ok(s(r).t0>=s(ix('Port event')).arrive&&s(r).t0>=s(ix('Start vm-a, paused')).arrive&&ix('Status ACTIVE')>r,'the guest runs after the port event '+tag)}}
     const q=D.imagenone.msgs.findIndex(m=>/allocation_candidates/.test(m[2])),j=(d,a,b)=>JSON.stringify([d.msgs,d.text].map(l=>l.slice(a,b).filter((_,i)=>i!==q))),n=D.imagenone.phases[4][1];ok(n===D.volumenone.phases[4][1]&&j(D.imagenone,0,n)===j(D.volumenone,0,n),'image and volume differ only from Storage on, and in the request to Placement');
     ok(/20 GB/.test(D.imagenone.msgs[q][2])&&!/20 GB/.test(D.volumenone.msgs[q][2]),'a volume root disk asks for no disk space on the host');
+    ok(D.volumenone.f.scene.links.some(l=>l.length===2&&l[0][0]===l[1][0]&&Math.abs(l[0][1]-l[1][1])>300),'a free column gives a straight line from Cinder to the storage');
     ok(D.imagenone.lanes.some(l=>l[1]==='Glance')&&D.volumenone.lanes.some(l=>l[1]==='Cinder'),'the storage choice shows the right service');
     ok(!/compute01/.test(D.imagenone.msgs.find(m=>/cell1/.test(m[5]))[2]),'the new server record has no host yet')}
   let threw=false;try{Flow.fromHops(Flow.scene('ovs','remote'),[{n:'c9.x',h:{}}])}catch{threw=true}ok(threw,'an unknown node is an error');

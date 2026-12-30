@@ -113,5 +113,6 @@ const {testGuides}=await import('./test-guides.mjs');await testGuides(ok);
 if(part('flow')){
 const {testFlow}=await import('./test-flow.mjs');testFlow(ok);
 const {default:testNeutronFlow}=await import('./test-neutron-flow.mjs');await testNeutronFlow(ok);
+const {testHomeFlow}=await import('./test-home-flow.mjs');await testHomeFlow(ok);
 }
 console.log(`${passes} passed, ${fails} failed`);process.exit(fails?1:0);
