@@ -7,6 +7,7 @@
 //   <script id="flow-neutron"> src/flow-neutron.js the Neutron guide
 //   <script id="flow-create">  src/flow-create.js  the home page
 //   <script id="models">     src/models-<dir>.js guide pages with their own diagram models
+//   <script id="walk">       src/walk-<dir>.js   the messages of the request explorer, same pages
 //   <script id="guide-js">   src/guide.js        guide pages that use the shared page behaviour
 import {readFileSync,writeFileSync} from 'node:fs';
 const src=f=>readFileSync('src/'+f,'utf8');
@@ -24,6 +25,7 @@ for(const [page,fonts,svc] of PAGES){
   html=inline(html,'<script id="flow-neutron">','</script>',src('flow-neutron.js'),page,true);
   html=inline(html,'<script id="flow-create">','</script>',src('flow-create.js'),page,true);
   if(svc)html=inline(html,'<script id="models">','</script>',src('models-'+svc+'.js'),page,true);
+  if(svc)html=inline(html,'<script id="walk">','</script>',src('walk-'+svc+'.js'),page,true);
   html=inline(html,'<script id="guide-js">','</script>',src('guide.js'),page,true);
   writeFileSync(page,html);console.log('inlined into',page);
 }

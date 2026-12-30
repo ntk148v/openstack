@@ -25,6 +25,7 @@ export async function testGuides(ok,dirs=['keystone','nova','cinder','glance','p
     ok(s.first,T('the opening ink-band figure renders'));ok(s.svgs>=4,T('diagrams render: '+s.svgs));ok(s.empty.length===0,T('interactive figures start with content: '+s.empty.join(' ')));
     /* request explorer: every variant, scenario and fault through the real UI */
     const xr=await p.eval(`(()=>{if(!document.getElementById('sim'))return null;const out=[];
+      $('full').click();/* the badges are on the full deployment map */
       for(const v of [...$('variant').options].map(o=>o.value))for(const sc of [...$('scenario').options].map(o=>o.value)){
         $('variant').value=v;$('scenario').value=sc;$('scenario').onchange();
         for(const f of [...$('fault').options].map(o=>o.value)){$('fault').value=f;$('fault').onchange();xShow(G.steps.length-1,false);

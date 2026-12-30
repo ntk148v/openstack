@@ -29,10 +29,12 @@ function hint(t){return '<p class="interpret">'+t+'</p>'}
          faults(variant,scenario) -> [[id,label]...]   'none' is added first
          walk(variant,scenario,fault) -> {hops:[{n,net,place,title,desc,s:{key:value},obs,fail,check,drop,gap}], meaning, kind}
        }
-   Markup ids: sim variant scenario fault mode map play back next progress count speed where what how fields observe hoplist insight */
-const G={steps:[],at:0,cur:null,timer:null,X:null};
+   Markup ids: sim variant scenario fault mode full map simFlow where what how fields observe hoplist insight
+   The messages of each step come from WALK in src/walk-<guide>.js. The player (Flow.player) owns the clock. xDetail() fills
+   the text and the full deployment map for one step. */
+const G={steps:[],at:0,cur:null,X:null};let simPlayer=null;
 function xBuild(clear=true){
-  const X=G.X;xStop();G.at=0;
+  const X=G.X;
   const v=$('variant').value,sc=$('scenario').value;
   const opts=[['none','Healthy path'],...X.faults(v,sc)];
   let f=clear?'none':$('fault').value;
@@ -42,15 +44,15 @@ function xBuild(clear=true){
   const S=G.steps,last=S[S.length-1];
   $('mode').textContent=(r.kind?r.kind+', ':'')+S.length+' steps'+(r.halted?', fault: '+opts.find(o=>o[0]===f)[1].toLowerCase():'');
   $('insight').innerHTML=r.halted?'<p><b>Fault selected.</b> Last confirmed observation: step '+(S.length-1)+' · '+xesc(S[S.length-2].title)+'. '+(last.gap?'The failure is somewhere between that step and the next expected one. The evidence cannot place it more precisely.':'First failure: '+xesc(last.title)+'.')+'</p>':'<p>'+r.meaning+'</p>';
-  $('progress').max=S.length-1;
   $('hoplist').innerHTML=S.map((s,i)=>'<li'+(s.drop||s.gap?' class="bad"':r.halted&&i===S.length-2?' class="lastok"':'')+'><button data-step="'+i+'">'+xesc(s.place)+'</button> '+xesc(s.title)+(r.halted&&i===S.length-2?' <b class="pill">last confirmed</b>':'')+'</li>').join('');
-  xShow(0,false);
+  const hops=k=>X.walk(v,sc,k).hops;
+  simPlayer.load(Flow.fromWalk({hops:S,base:hops('none'),all:X.faults(v,sc).map(o=>hops(o[0])),model:r.model,walk:WALK,scenario:sc}));
 }
-function xShow(i,motion=true){
-  const S=G.steps;if(!S.length)return;G.at=Math.max(0,Math.min(i,S.length-1));const at=G.at,s=S[at],m=G.cur.model,X=G.X;
-  $('count').textContent=(at+1)+' / '+S.length;$('progress').value=at;$('back').disabled=!at;$('next').disabled=at===S.length-1;
+function xShow(i){simPlayer.step(i)}
+function xDetail(at){
+  G.at=at;const S=G.steps,s=S[at],m=G.cur.model,X=G.X;
   $('map').dataset.focus='all';
-  $('map').innerHTML=topoSVG(m,{id:'xp',route:S,at,reduced:!motion||RM.matches,title:m.title,desc:'Step '+(at+1)+' of '+S.length+': '+s.title});
+  if($('full').checked)$('map').innerHTML=topoSVG(m,{id:'xp',route:S,at,reduced:!simPlayer.playing||RM.matches,title:m.title,desc:'Step '+(at+1)+' of '+S.length+': '+s.title});
   const nl=m.nodes[s.n].label||s.n;$('where').textContent=String(at+1).padStart(2,'0')+' · '+s.place+(nl.startsWith(s.place)?'':' · '+nl);
   $('what').textContent=s.title;$('how').innerHTML=s.desc;
   const st={},old={};S.slice(0,at+1).forEach((h,j)=>{if(j<at)Object.assign(old,h.s||{});Object.assign(st,h.s||{})});
@@ -58,16 +60,13 @@ function xShow(i,motion=true){
   $('observe').innerHTML=(s.drop||s.gap?'<p class="badline"><b>'+(s.gap?'Unlocated failure':'Failure')+'.</b> Last confirmed: step '+at+' · '+xesc(S[at-1].title)+'</p>':'')
     +(s.obs?'<p><b>Observe</b>'+s.obs+'</p>':'')+(s.fail?'<p><b>If this step fails</b>'+s.fail+'</p>':'')+(s.check?'<p><b>Discriminating check</b><code>'+xesc(s.check)+'</code></p>':'');
   all('#hoplist li').forEach((el,j)=>el.classList.toggle('on',j===at));
-  if(at===S.length-1)xStop();
 }
-function xStop(){clearInterval(G.timer);G.timer=null;if($('play'))$('play').textContent='▶︎ Play'}
-function xPlay(){if(G.timer){xStop();return}if(G.at===G.steps.length-1)xShow(0,false);$('play').textContent='Ⅱ Pause';G.timer=setInterval(()=>xShow(G.at+1),+$('speed').value)}
 function initExplorer(X){
   G.X=X;
-  $('play').onclick=xPlay;$('back').onclick=()=>{xStop();xShow(G.at-1)};$('next').onclick=()=>{xStop();xShow(G.at+1)};
-  $('speed').onchange=()=>{if(G.timer){xStop();xPlay()}};$('progress').oninput=e=>{xStop();xShow(+e.target.value)};
-  $('sim').addEventListener('click',e=>{const b=e.target.closest('[data-hop],[data-step]');if(!b)return;xStop();xShow(+(b.dataset.hop??b.dataset.step))});
-  $('sim').addEventListener('keydown',e=>{const b=e.target.closest('[data-hop]');if(b&&[' ','Enter'].includes(e.key)){e.preventDefault();xStop();xShow(+b.dataset.hop)}});
+  simPlayer=Flow.player($('simFlow'),{label:'Request path',onStep:xDetail});
+  $('sim').addEventListener('click',e=>{const b=e.target.closest('[data-hop],[data-step]');if(b)xShow(+(b.dataset.hop??b.dataset.step))});
+  $('sim').addEventListener('keydown',e=>{const b=e.target.closest('[data-hop]');if(b&&[' ','Enter'].includes(e.key)){e.preventDefault();xShow(+b.dataset.hop)}});
+  $('full').checked=false;$('full').onchange=()=>{$('sim').classList.toggle('full',$('full').checked);xDetail(G.at)};
   $('variant').onchange=$('scenario').onchange=()=>xBuild();$('fault').onchange=()=>xBuild(false);
   /* deep links: <a data-explore="variant/scenario[/fault]" href="#sim"> */
   document.addEventListener('click',e=>{const a=e.target.closest('[data-explore]');if(!a)return;const [v,sc,f]=a.dataset.explore.split('/');
@@ -142,6 +141,6 @@ function initGuide(o={}){
   if(o.symptoms&&$('symptom'))initSymptoms(o.symptoms);
   if(o.quiz&&$('questions'))initQuiz(o.quiz);
   initReference();
-  window.onbeforeprint=()=>{xStop();all('details').forEach(e=>{e.dataset.open=e.open;e.open=true})};
+  window.onbeforeprint=()=>{if(simPlayer)simPlayer.pause();all('details').forEach(e=>{e.dataset.open=e.open;e.open=true})};
   window.onafterprint=()=>all('details').forEach(e=>e.open=e.dataset.open==='true');
 }

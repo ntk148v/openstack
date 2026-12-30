@@ -27,4 +27,12 @@ await p.shot(`${out}/after-incident${tag}.png`,'#incident');
 if(p.errors.length)console.log('ERRORS',p.errors);await p.close();
 const h=await open('file://'+resolve('index.html'),{width:w,height:900,mobile:w<600});
 for(const [name,disk,result] of [['image',0,0],['volume',1,0],['nohost',0,1]]){await h.eval(`document.querySelectorAll('#createDisk button')[${disk}].click();document.querySelectorAll('#createResult button')[${result}].click();createPlayer.seek(createPlayer.dur)`);await h.shot(`${out}/after-create-${name}${tag}.png`,'#create')}
-if(h.errors.length)console.log('ERRORS',h.errors);await h.close();console.log('done');
+if(h.errors.length)console.log('ERRORS',h.errors);await h.close();
+/* one request, one fault and the full map of each guide with a request explorer */
+await Promise.all([['keystone','oidc/token','sql/svc/nosvc'],['nova','local/create','ceph/live/precheck'],['placement','nested/claim','flat/live/novalid'],['glance','file/direct','ceph/boot/store'],['cinder','lvm/attach','ceph/retype/copy'],['octavia','as/create','ovn/member/agent']].map(async([dir,one,two])=>{
+  const g=await open('file://'+resolve(dir+'/index.html'),{width:w,height:900,mobile:w<600});
+  const set=s=>g.eval(`(()=>{const [v,s,f]='${s}'.split('/');$('variant').value=v;$('variant').onchange();$('scenario').value=s;$('scenario').onchange();if(f){$('fault').value=f;$('fault').onchange()}})()`);
+  await set(one);await g.eval(`simPlayer.seek(simPlayer.flow.steps[6].t0+.45)`);await g.shot(`${out}/after-${dir}-request${tag}.png`,'#sim');
+  await set(two);await g.eval('xShow(99)');await g.shot(`${out}/after-${dir}-fault${tag}.png`,'#sim');
+  await g.eval(`$('full').click()`);await sleep(300);await g.shot(`${out}/after-${dir}-full${tag}.png`,'#sim');
+  if(g.errors.length)console.log('ERRORS',dir,g.errors);await g.close()}));console.log('done');
