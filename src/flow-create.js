@@ -69,7 +69,7 @@ const CREATE=(()=>{
       ['nc','nova-compute','agent on the host',0,2],['qemu','QEMU · vm-a','the guest',1,2],['ovs','Open vSwitch','br-int',2,2],vol?['disk','Storage backend','Ceph or LVM',4,2]:['disk','Root disk','file on compute01',3,2]];
     const ix=k=>lanes.findIndex(l=>l[0]===k),msgs=P.flatMap(p=>p[1]);let first=0;
     const phases=P.map(([name,m])=>{const p=[name,first];first+=m.length;return p}).concat(bad?['Network','Storage','Start','Run'].map(n=>[n,null]):[]);
-    return {lanes,phases,work:.7,fail:bad,run:bad?null:{phase:6,keep:['qemu','ovs','disk']},
+    return {lanes,phases,work:.7,fail:bad?'drop':null,run:bad?null:{phase:6,keep:['qemu','ovs','disk']},
       frames:[['API services',1,4,0],['Nova',0,3,1],...(vol?[['compute01',0,2,2],['Storage',4,4,2]]:[['compute01',0,3,2]])],
       msgs:msgs.map(([a,z,...m])=>[ix(a),ix(z),...m.slice(0,4)]),text:msgs.map(m=>m[6]),
       guide:{Authenticate:['Tokens in the Keystone guide','keystone/#tokens'],Accept:['The Nova architecture','nova/#arch'],Schedule:['Candidates in the Placement guide','placement/#candidates'],Network:['Port binding in the Neutron guide','neutron/#binding'],

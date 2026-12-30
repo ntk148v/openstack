@@ -161,12 +161,12 @@ const Flow=(()=>{
   /* messages between components: each one appears at its sender, travels and is absorbed at its receiver.
      Messages that can overlap run together, but never before the message that causes them.
      lanes: [id, name, note, column, row]. phases: [name, first message], null when the flow does not reach the phase.
-     fail: the last message rests at its receiver in the error state. run: {phase, keep}, from this phase on, other components fade. */
+     fail: 'drop' or 'gap', the last message rests at its receiver in the error state. run: {phase, keep}, from this phase on, other components fade. */
   const KIND={api:'lan1',rpc:'ext',db:'lan2',local:'ctl',data:'tun'};
-  function fromMsgs({lanes,frames,phases:names,msgs,work=WORK,fail=false,run=null}){
-    const m={...FULL,chip:156,label:36},W=176,H=72,GO=1,WAIT=.6,cols=Math.max(...lanes.map(l=>l[3])),rows=Math.max(...lanes.map(l=>l[4])),TOP=r=>40+r*194,X=c=>16+c*198,comps={},ids=lanes.map(l=>l[0]);
+  function fromMsgs({lanes,frames,phases:names,msgs,work=WORK,fail=null,run=null,pitch=194,minCols=1}){
+    const m={...FULL,chip:156,label:36},W=176,H=72,GO=1,WAIT=.6,cols=Math.max(...lanes.map(l=>l[3])),rows=Math.max(...lanes.map(l=>l[4])),TOP=r=>40+r*pitch,left=Math.min(...lanes.map(l=>l[3])),wide=Math.max(cols+1,minCols),X=c=>16+c*198+(minCols>1?(wide-cols-1-left)*99:0),comps={},ids=lanes.map(l=>l[0]);
     lanes.forEach(([id,label,sub,c,r])=>{comps[id]={x:X(c),y:TOP(r),w:W,h:H,label,sub,lane:[X(c)+W/2,TOP(r)+54],wide:false}});
-    const fr=frames.map(([label,a,b,r])=>({x:X(a)-8,y:TOP(r)-30,w:X(b)-X(a)+W+16,h:H+38,label})),mid=r=>(TOP(r)+H+8+TOP(r+1)-30)/2;
+    const fr=frames.map(([label,a,b,r,r2=r])=>({x:X(a)-8,y:TOP(r)-30,w:X(b)-X(a)+W+16,h:TOP(r2)-TOP(r)+H+38,label})),mid=r=>(TOP(r)+H+8+TOP(r+1)-30)/2;
     /* horizontal parts run between two rows; a route over more than one row changes rows between two columns */
     const route=(a,z)=>{const [x0,y0]=comps[ids[a]].lane,[x1,y1]=comps[ids[z]].lane,[,,,c0,r0]=lanes[a],[,,,c1,r1]=lanes[z],far=Math.abs(r1-r0);
       if(!far&&Math.abs(c1-c0)===1||c0===c1&&!lanes.some(l=>l[3]===c0&&(l[4]-r0)*(l[4]-r1)<0))return [[x0,y0],[x1,y1]];
@@ -182,16 +182,41 @@ const Flow=(()=>{
     paths.forEach((p,i)=>{const k=[msgs[i][0],msgs[i][1]].sort().join();if(p&&!seen.has(k)){seen.add(k);links.push(p)}});
     const phases=names.map(([name,f],j)=>{if(f===null)return {name,first:msgs.length,last:msgs.length,t0:dur,t1:dur,reached:false};
       const l=(names[j+1]?.[1]??msgs.length)-1;return {name,first:f,last:l,t0:steps[f].t0,t1:steps[l+1]?steps[l+1].t0:dur,reached:true}});
-    const end1=steps[steps.length-1],stop=fail?{t:end1.arrive,kind:'drop'}:null,away=run?ids.filter(k=>!run.keep.includes(k)):[];
+    const end1=steps[steps.length-1],stop=fail?{t:end1.arrive,kind:fail}:null,away=run?ids.filter(k=>!run.keep.includes(k)):[];
     function stateAt(time){
       const t=lim(time,0,dur),step=at(steps,t),objects=[],active=new Set(),rules={},trail=[];
-      steps.forEach((s,i)=>{const [a,z,,kind,,short]=msgs[i],net=KIND[kind];if(t<s.t0||t>s.t1)return;
+      steps.forEach((s,i)=>{const [a,z,,kind,,short]=msgs[i],net=KIND[kind]||kind;if(t<s.t0||t>s.t1)return;
         if(t<s.arrive){const u=(t-s.t0)/GO,q=along(paths[i],ramp(t,s.t0,s.arrive));active.add(ids[a]);
           objects.push({id:'m'+i,x:q.p[0],y:q.p[1],opacity:lim(Math.min(u,1-u)*8,0,1),bad:false,layers:[{id:'sum',text:short,net,k:1,hot:false}]});trail.push({pts:clean([...paths[i].slice(0,q.i+1),q.p]),net})}
-        else if(t<s.t1||t===dur){active.add(ids[z]);if(stop&&s===end1){const [x,y]=comps[ids[z]].lane;objects.push({id:'m'+i,x,y,opacity:1,bad:true,layers:[{id:'sum',text:short,net,k:1,hot:false}]})}else rules[ids[z]]=short}});
+        else if(t<s.t1||t===dur){active.add(ids[z]);if(stop&&s===end1){const [x,y]=comps[ids[z]].lane;objects.push({id:'m'+i,x,y,opacity:1,bad:true,gap:fail==='gap',layers:[{id:'sum',text:short,net,k:1,hot:false}]})}else rules[ids[z]]=short}});
       return {step,phase:phases.findIndex(p=>step>=p.first&&step<=p.last),objects,active:[...active],rules,trail,off:run&&t>=phases[run.phase].t0?away:[]};
     }
-    return {scene:{w:X(cols)+W+16,h:TOP(rows)+H+18,comps,frames:fr,links,...m},dur,steps,phases,stop,stateAt};
+    return {scene:{w:16+(wide-1)*198+W+16,h:TOP(rows)+H+18,comps,frames:fr,links,...m},dur,steps,phases,stop,stateAt};
+  }
+
+  /* a request walk of a guide. hops: the steps of walk(). base: the healthy steps, they name the phases that a fault does not reach.
+     all: the steps of every fault of this request, so that a component keeps its place. walk: see src/walk-<guide>.js */
+  const MARK={'+':'ext','~':'ctl','*':'tun','%':'lan1','&':'lan2','=':'none'};
+  function parseMoves(text){
+    let phase='';return text.trim().split('\n').map(l=>l.trim()).flatMap(l=>{if(l[0]==='#'){phase=l.slice(2);return []}const [key,m]=l.split(' :: ');
+      return [{key,phase,msgs:m.split(' ; ').map(x=>{const p=/^(?:([\w@]*)>([\w@]*))?([+~*%&=])(.+)$/.exec(x);if(!p)throw new Error('flow: bad message '+x);return {from:p[1],to:p[2],net:MARK[p[3]],text:p[4]}})}]});
+  }
+  function fromWalk({hops,base,all,model,walk,scenario}){
+    const rows=parseMoves(walk.moves[scenario]),rowOf=h=>{const r=rows.filter(r=>h.title.startsWith(r.key)).sort((a,b)=>b.key.length-a.key.length)[0];if(!r)throw new Error('flow: no message for '+scenario+': '+h.title);return r};
+    /* names in a message: a component, '' for the component of the step, @ for the one of the step before, or a prefix for the last one visited */
+    const sends=list=>list.flatMap((h,i)=>{const id=k=>!k?h.n:k==='@'?list[i-1].n:walk.cells[k]?k:list.slice(0,i+1).findLast(x=>x.n.startsWith(k)).n,r=rowOf(h);
+      /* a message from a component to itself does not move, for example "@>R" when the step before was already at R */
+      return r.msgs.filter(m=>!(m.from&&m.to&&id(m.from)===id(m.to))).map((m,j,M)=>({i,a:id(m.net==='none'?'':m.from),z:id(m.to),net:m.net,text:m.text,end:j===M.length-1}))});
+    const list=sends(hops),used=[...new Set([base,...all,hops].flatMap(sends).flatMap(m=>[m.a,m.z]))],lines=[...new Set(used.map(k=>walk.cells[k][1]))].sort((a,b)=>a-b);
+    const cut=(s='')=>s.length<=26?s:cut(s.includes(' · ')?s.split(' · ')[0]:'');
+    const lanes=used.map(k=>[k,walk.names[k]||model.nodes[k].label,cut(model.nodes[k].sub),walk.cells[k][0],lines.indexOf(walk.cells[k][1])]);
+    const frames=walk.frames.map(([label,ids])=>[label,lanes.filter(l=>ids.includes(l[0]))]).filter(f=>f[1].length).map(([label,l])=>{const c=l.map(x=>x[3]),r=l.map(x=>x[4]);return [label,Math.min(...c),Math.max(...c),Math.min(...r),Math.max(...r)]});
+    const last=hops[hops.length-1],ix=k=>used.indexOf(k),f=fromMsgs({lanes,frames,phases:[['all',0]],work:.8,pitch:160,minCols:5,fail:last.drop?'drop':last.gap?'gap':null,
+      msgs:list.map(m=>[ix(m.a),ix(m.z),m.text,m.net,0,m.text])});
+    const steps=hops.map((h,i)=>{const S=f.steps.filter((_,j)=>list[j].i===i),e=S[S.length-1];return {i,t0:S[0].t0,arrive:e.arrive,t1:e.t1,comp:h.n,title:h.title}}),phases=[];
+    hops.forEach((h,i)=>{const name=rowOf(h).phase,p=phases[phases.length-1];if(p&&p.name===name){p.last=i;p.t1=steps[i].t1}else phases.push({name,first:i,last:i,t0:steps[i].t0,t1:steps[i].t1,reached:true})});
+    if(f.stop){const names=base.map(h=>rowOf(h).phase),after=names.slice(names.lastIndexOf(phases[phases.length-1].name)+1);[...new Set(after)].filter(n=>!phases.some(p=>p.name===n)).forEach(name=>phases.push({name,first:hops.length,last:hops.length,t0:f.dur,t1:f.dur,reached:false}))}
+    return {...f,steps,phases,sends:list,stateAt(t){const s=f.stateAt(t),step=list[s.step].i;return {...s,step,phase:phases.findIndex(p=>p.reached&&step>=p.first&&step<=p.last)}}};
   }
 
   /* ---------- drawing ---------- */
@@ -283,5 +308,5 @@ const Flow=(()=>{
     document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
     return {load,seek,step:toStep,play,pause,get t(){return t},get dur(){return dur},get playing(){return playing},get flows(){return views.map(v=>v.flow)},get flow(){return views[0]&&views[0].flow}};
   }
-  return {CHIP:FULL.chip,scene,fromHops,fromTables,fromMsgs,rest,size,svg,player};
+  return {CHIP:FULL.chip,scene,fromHops,fromTables,fromMsgs,fromWalk,parseMoves,rest,size,svg,player};
 })();

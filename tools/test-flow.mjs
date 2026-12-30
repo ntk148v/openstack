@@ -109,7 +109,7 @@ export function testFlow(ok){
     ok(cross.size===0,'no message crosses another component: '+[...cross].slice(0,4).join(' | '));
     ok(Object.values(C).every(c=>c.x>=0&&c.x+c.w<=f.scene.w&&c.y+c.h<=f.scene.h),'three rows and five columns fit in the picture')}
   {const L=[['a','A','',0,0],['b','B','',1,0],['c','C','',0,1]],m=[[0,1,'x','api',0,'x'],[1,2,'y','data',0,'y']],mk=o=>Flow.fromMsgs({lanes:L,frames:[],phases:[['One',0],['Two',1]],msgs:m,...o});
-    const f=mk({fail:true,phases:[['One',0],['Two',1],['Three',null]]}),o=f.stateAt(f.dur).objects[0],c=f.scene.comps.c;
+    const f=mk({fail:'drop',phases:[['One',0],['Two',1],['Three',null]]}),o=f.stateAt(f.dur).objects[0],c=f.scene.comps.c;
     ok(f.stop&&f.stop.kind==='drop'&&Math.abs(f.stop.t-f.steps[1].arrive)<.001&&o&&o.bad&&o.opacity===1&&o.x>c.x&&o.x<c.x+c.w&&o.y>c.y&&o.y<c.y+c.h,'a failed message rests at its receiver');
     ok(!f.stateAt(f.stop.t-.01).objects[0].bad&&f.phases.map(p=>p.reached).join()==='true,true,false','the failure shows on arrival, later phases are not reached');
     const g=mk({run:{phase:1,keep:['b']}});ok(!g.stop&&g.stateAt(0).off.length===0&&g.stateAt(g.phases[1].t0-.01).off.length===0&&g.stateAt(g.phases[1].t0+.01).off.join()==='a,c'&&g.stateAt(g.dur).off.join()==='a,c','other parts fade in the run phase');
@@ -135,6 +135,27 @@ export function testFlow(ok){
     ok(D.volumenone.f.scene.links.some(l=>l.length===2&&l[0][0]===l[1][0]&&Math.abs(l[0][1]-l[1][1])>300),'a free column gives a straight line from Cinder to the storage');
     ok(D.imagenone.lanes.some(l=>l[1]==='Glance')&&D.volumenone.lanes.some(l=>l[1]==='Cinder'),'the storage choice shows the right service');
     ok(!/compute01/.test(D.imagenone.msgs.find(m=>/cell1/.test(m[5]))[2]),'the new server record has no host yet')}
+  /* a request walk of a guide */
+  {const cells={cli:[0,0],api1:[1,0],api2:[2,0],db:[1,2],hv:[3,4]},model={nodes:Object.fromEntries(Object.keys(cells).map(k=>[k,{label:'N '+k,sub:k==='db'?'a long sub text · that does not fit':'sub'}]))};
+    const walk={cells,frames:[['Controllers',['api1','api2','db']],['compute01',['hv']]],names:{hv:'Compute'},moves:{a:`# Ask
+The client asks :: =Ask
+An API accepts :: cli>+Request ; >db~Store
+An API accepts nothing :: cli>+Request
+# Work
+The host works :: api>*Data ; @>api1~Twice ; hv>hv~Itself
+# Done
+The client reads :: api>cli+Answer`}};
+    const H=(n,title,o={})=>({n,title,...o}),base=[H('cli','The client asks for x'),H('api2','An API accepts x'),H('hv','The host works'),H('cli','The client reads x')],bad=[base[0],H('api2','An API accepts nothing',{drop:1})];
+    const mk=(hops,all=[bad])=>Flow.fromWalk({hops,base,all,model,walk,scenario:'a'}),f=mk(base),b=mk(bad),say=f=>f.sends.map(m=>m.a+(m.a===m.z?'=':'>'+m.z+' ')+m.text).join('; ');
+    ok(say(f)==='cli=Ask; cli>api2 Request; api2>db Store; api2>hv Data; api2>api1 Twice; api2>cli Answer','names, prefixes, @ and the own component resolve: '+say(f));
+    ok(say(b)==='cli=Ask; cli>api2 Request','the longest title wins: '+say(b));
+    ok(f.phases.map(p=>p.name+p.first+p.last).join()==='Ask01,Work22,Done33'&&f.phases[0].t0===0&&f.phases.at(-1).t1===f.dur,'phases follow the steps: '+f.phases.map(p=>p.name+p.first+p.last));
+    ok(f.steps.length===4&&f.steps.every((s,i)=>s.title===base[i].title&&s.comp===base[i].n&&f.stateAt(Flow.rest(f,i)).step===i),'one step for each hop, with its title');
+    ok(!f.stop&&b.stop.kind==='drop'&&b.stateAt(b.dur).objects[0].bad&&b.phases.map(p=>p.name+p.reached).join()==='Asktrue,Workfalse,Donefalse','a fault stops, later phases are not reached: '+b.phases.map(p=>p.name+p.reached));
+    ok(mk([base[0],H('api2','An API accepts nothing',{gap:1})]).stop.kind==='gap','an unlocated fault is a gap');
+    ok(JSON.stringify(f.scene.comps)===JSON.stringify(b.scene.comps)&&f.scene.w===b.scene.w,'a fault keeps the place of each component');
+    ok(f.scene.comps.hv.label==='Compute'&&f.scene.comps.db.sub==='a long sub text'&&f.scene.comps.hv.y-f.scene.comps.db.y===f.scene.comps.db.y-f.scene.comps.cli.y,'short names, short subs, no empty rows');
+    const no=x=>{try{x();return false}catch{return true}};ok(no(()=>mk([H('cli','Unknown title')]))&&no(()=>Flow.parseMoves('a :: b>c no mark')),'a step without a message and a bad message are errors')}
   let threw=false;try{Flow.fromHops(Flow.scene('ovs','remote'),[{n:'c9.x',h:{}}])}catch{threw=true}ok(threw,'an unknown node is an error');
 }
 if(process.argv[1]&&process.argv[1].endsWith('test-flow.mjs')){
