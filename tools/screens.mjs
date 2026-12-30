@@ -24,4 +24,7 @@ await p.eval(`document.querySelectorAll('#direction button')[0].click();document
 await p.shot(`${out}/after-binding${tag}.png`,'#binding figure.diagram');
 await p.shot(`${out}/after-firewall${tag}.png`,'#fwFigure');
 await p.shot(`${out}/after-incident${tag}.png`,'#incident');
-if(p.errors.length)console.log('ERRORS',p.errors);await p.close();console.log('done');
+if(p.errors.length)console.log('ERRORS',p.errors);await p.close();
+const h=await open('file://'+resolve('index.html'),{width:w,height:900,mobile:w<600});
+for(const [name,disk,result] of [['image',0,0],['volume',1,0],['nohost',0,1]]){await h.eval(`document.querySelectorAll('#createDisk button')[${disk}].click();document.querySelectorAll('#createResult button')[${result}].click();createPlayer.seek(createPlayer.dur)`);await h.shot(`${out}/after-create-${name}${tag}.png`,'#create')}
+if(h.errors.length)console.log('ERRORS',h.errors);await h.close();console.log('done');
