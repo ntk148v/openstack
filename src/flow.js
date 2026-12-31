@@ -162,7 +162,7 @@ const Flow=(()=>{
      Messages that can overlap run together, but never before the message that causes them.
      lanes: [id, name, note, column, row]. phases: [name, first message], null when the flow does not reach the phase.
      fail: 'drop' or 'gap', the last message rests at its receiver in the error state. run: {phase, keep}, from this phase on, other components fade. */
-  const KIND={api:'lan1',rpc:'ext',db:'lan2',local:'ctl',data:'tun'};
+  const KIND={api:'ext',rpc:'ctl',db:'ctl',local:'ctl',data:'tun'};
   function fromMsgs({lanes,frames,phases:names,msgs,work=WORK,fail=null,run=null,pitch=194,minCols=1}){
     const m={...FULL,chip:156,label:36},W=176,H=72,GO=1,WAIT=.6,cols=Math.max(...lanes.map(l=>l[3])),rows=Math.max(...lanes.map(l=>l[4])),TOP=r=>40+r*pitch,left=Math.min(...lanes.map(l=>l[3])),wide=Math.max(cols+1,minCols),X=c=>16+c*198+(minCols>1?(wide-cols-1-left)*99:0),comps={},ids=lanes.map(l=>l[0]);
     lanes.forEach(([id,label,sub,c,r])=>{comps[id]={x:X(c),y:TOP(r),w:W,h:H,label,sub,lane:[X(c)+W/2,TOP(r)+54],wide:false}});

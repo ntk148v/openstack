@@ -64,11 +64,8 @@
   --dg-cur: oklch(77% 0.16 70); --dg-cur-line: oklch(40% 0.1 45);
   --dg-par: oklch(95% 0.06 90); --dg-note-fill: oklch(96% 0.03 165); --dg-note-line: oklch(68% 0.13 165);
   /* Tints for the guide's flow boxes and packet headers */
-  --tint-blue-fill: oklch(92% 0.03 255); --tint-blue-ink: oklch(36% 0.12 260);
   --tint-green-fill: oklch(92% 0.035 165); --tint-green-ink: oklch(35% 0.08 165);
-  --tint-violet-fill: oklch(92% 0.03 295); --tint-violet-ink: oklch(38% 0.12 295);
   --tint-gold-fill: oklch(92% 0.05 80); --tint-gold-ink: oklch(40% 0.09 65);
-  --tint-slate-fill: oklch(89% 0.01 245);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -148,7 +145,8 @@ figure.diagram figcaption { margin-top: var(--space-md); max-width: 75ch; }
 .legend3 { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-md); font: 500 var(--text-sm)/1.4 var(--font-body); color: var(--color-ink-2); margin: var(--space-sm) 0 var(--space-2xs); }
 .legend3 span { display: inline-flex; align-items: center; gap: var(--space-xs); }
 .legend3 i { display: inline-block; width: 22px; height: 0; border-top: 3.5px solid var(--c); }
-.legend3 i.dash { border-top: 2px dashed var(--color-muted); }
+.legend3 i.dash { border-top: 2px dashed var(--c, var(--color-muted)); }
+.legend3 i.dot { border-top: 2px dotted var(--c); }
 .legend3 i.plan { border-top: 2px dotted var(--dg-plan); }
 .bdg { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--color-ink-2); color: var(--color-sheet); font: 600 10px/1 var(--font-display); }
 .bdg.cur { background: var(--dg-cur); color: var(--color-ink); }
@@ -207,14 +205,14 @@ svg.seq .lane { fill: var(--dg-host); stroke: var(--dg-line); }
 svg.seq .lanet { font-size: 12px; font-weight: 600; text-anchor: middle; fill: var(--color-ink); }
 svg.seq .life { stroke: var(--color-rule); stroke-dasharray: 3 4; }
 svg.seq .sm { fill: none; stroke-width: 1.8; }
-svg.seq .sm.api { stroke: var(--net-lan1); }
-svg.seq .sm.rpc { stroke: var(--net-ext); stroke-dasharray: 6 3; }
-svg.seq .sm.db { stroke: var(--net-lan2); stroke-dasharray: 2 3; }
+svg.seq .sm.api { stroke: var(--net-ext); }
+svg.seq .sm.rpc { stroke: var(--net-ctl); stroke-dasharray: 6 3; }
+svg.seq .sm.db { stroke: var(--net-ctl); stroke-dasharray: 2 3; }
 svg.seq .sm.local { stroke: var(--net-ctl); }
 svg.seq .sm.pkt { stroke: var(--net-tun); stroke-width: 2.4; }
-svg.seq .sm-api { fill: var(--net-lan1); }
-svg.seq .sm-rpc { fill: var(--net-ext); }
-svg.seq .sm-db { fill: var(--net-lan2); }
+svg.seq .sm-api { fill: var(--net-ext); }
+svg.seq .sm-rpc { fill: var(--net-ctl); }
+svg.seq .sm-db { fill: var(--net-ctl); }
 svg.seq .sm-local { fill: var(--net-ctl); }
 svg.seq .sm-pkt { fill: var(--net-tun); }
 svg.seq .sl { font-size: 11.5px; text-anchor: middle; fill: var(--color-ink-2); paint-order: stroke; stroke: var(--color-sheet); stroke-width: 3px; }
@@ -406,7 +404,7 @@ svg.topo .pkt { display: none; }
 <div class="pick"><div><span id="createDiskL">Root disk</span><div class="chips" id="createDisk" role="group" aria-labelledby="createDiskL"><button type="button">Boot from image</button><button type="button">Boot from volume</button></div></div>
 <div><span id="createResultL">Result</span><div class="chips" id="createResult" role="group" aria-labelledby="createResultL"><button type="button">The VM starts</button><button type="button">No host has capacity</button></div></div></div>
 <div id="createFlow"></div>
-<div class="legend3"><span><i style="--c:var(--net-lan1)"></i>API (HTTPS)</span><span><i style="--c:var(--net-ext)"></i>RPC (RabbitMQ)</span><span><i style="--c:var(--net-lan2)"></i>Database</span><span><i style="--c:var(--net-ctl)"></i>Inside one host or service</span><span><i style="--c:var(--net-tun)"></i>Image, disk and packet data</span></div>
+<div class="legend3"><span><i style="--c:var(--net-ext)"></i>API (HTTPS)</span><span><i style="--c:var(--net-ctl)"></i>RPC, database and calls inside one service</span><span><i style="--c:var(--net-tun)"></i>Image, disk and packet data</span></div>
 <div class="stepbox"><div aria-live="off" id="createLive"><p id="createStep"></p><p id="createText"></p></div><p>Read more: <a id="createGuide" href="keystone/#tokens"></a></p></div>
 <figcaption>The time shows the order of the steps, not their duration. nova-compute can prepare the network and the storage at the same time. Checked against the Nova 2026.1 source code.</figcaption></figure></div></section>
 
@@ -1192,7 +1190,7 @@ const Flow=(()=>{
      Messages that can overlap run together, but never before the message that causes them.
      lanes: [id, name, note, column, row]. phases: [name, first message], null when the flow does not reach the phase.
      fail: 'drop' or 'gap', the last message rests at its receiver in the error state. run: {phase, keep}, from this phase on, other components fade. */
-  const KIND={api:'lan1',rpc:'ext',db:'lan2',local:'ctl',data:'tun'};
+  const KIND={api:'ext',rpc:'ctl',db:'ctl',local:'ctl',data:'tun'};
   function fromMsgs({lanes,frames,phases:names,msgs,work=WORK,fail=null,run=null,pitch=194,minCols=1}){
     const m={...FULL,chip:156,label:36},W=176,H=72,GO=1,WAIT=.6,cols=Math.max(...lanes.map(l=>l[3])),rows=Math.max(...lanes.map(l=>l[4])),TOP=r=>40+r*pitch,left=Math.min(...lanes.map(l=>l[3])),wide=Math.max(cols+1,minCols),X=c=>16+c*198+(minCols>1?(wide-cols-1-left)*99:0),comps={},ids=lanes.map(l=>l[0]);
     lanes.forEach(([id,label,sub,c,r])=>{comps[id]={x:X(c),y:TOP(r),w:W,h:H,label,sub,lane:[X(c)+W/2,TOP(r)+54],wide:false}});

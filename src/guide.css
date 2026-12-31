@@ -157,23 +157,34 @@ tr:last-child td { border-bottom: var(--rule-hair) solid var(--color-rule); }
 
 /* Flows, boxes and packet headers */
 .flow { display: flex; align-items: stretch; gap: 0; margin: var(--space-md) 0; }
-.box, .packet > div { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: var(--space-sm) var(--space-xs); font: 500 var(--text-md)/1.35 var(--font-display); overflow-wrap: anywhere; background: var(--tint-blue-fill); color: var(--tint-blue-ink); }
-.box span, .packet span { display: block; margin-top: var(--space-2xs); font: 400 var(--text-sm)/1.3 var(--font-body); }
-.arr { display: grid; place-content: center; padding: var(--space-2xs) var(--space-xs); font: 400 var(--text-lg)/1 var(--font-display); color: var(--color-muted); }
-.green, .packet .green { background: var(--tint-green-fill); color: var(--tint-green-ink); }
-.purple, .packet .purple { background: var(--tint-violet-fill); color: var(--tint-violet-ink); }
-.gold, .packet .gold { background: var(--tint-gold-fill); color: var(--tint-gold-ink); }
-.slate, .packet .slate { background: var(--tint-slate-fill); color: var(--color-ink-2); }
+.box, .packet > div { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: var(--space-sm) var(--space-xs); font: 600 var(--text-md)/1.35 var(--font-display); overflow-wrap: anywhere; background: var(--dg-node); border: var(--rule-hair) solid var(--dg-line); border-radius: 2px; color: var(--color-ink); }
+.box span, .packet span { display: block; margin-top: var(--space-2xs); font: 400 var(--text-sm)/1.3 var(--font-body); color: var(--color-muted); }
+.box.on { outline: 2px solid var(--color-accent); outline-offset: -1px; }
+.box.off { border-style: dashed; background: transparent; }
+.first .box.off { color: var(--color-on-ink); }
+.first .box.off span { color: var(--color-on-ink-2); }
+/* A connector is a thin line with a head. The glyph stays in the markup for screen readers. */
+.arr { position: relative; flex: 0 0 28px; height: 28px; align-self: center; font-size: 0; color: var(--color-muted); }
+.arr::before { content: ""; position: absolute; top: 13px; left: 2px; right: 2px; border-top: 1.5px solid currentColor; }
+.arr::after { content: ""; position: absolute; top: 10px; right: 2px; width: 6px; height: 6px; border: solid currentColor; border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); }
+.arr.rev { transform: scaleX(-1); }
+.arr.both { background: linear-gradient(currentColor, currentColor) center / 24px 1.5px no-repeat; }
+.arr.both::before { top: 10px; right: auto; width: 6px; height: 6px; border: solid currentColor; border-width: 0 0 1.5px 1.5px; transform: rotate(45deg); }
+.arr.plus { font: 500 var(--text-lg)/28px var(--font-display); text-align: center; }
+.arr.plus::before, .arr.plus::after { content: none; }
+.first .arr { color: var(--color-on-ink-2); }
+/* Five or more boxes in a row: smaller names and shorter connectors, so that names stay on one line. */
+.flow:has(> .box:nth-child(9)) .box { font-size: var(--text-sm); padding-inline: var(--space-3xs); }
+.flow:has(> .box:nth-child(9)) .arr { flex-basis: 20px; }
 .packet { display: flex; flex-wrap: wrap; gap: var(--space-3xs); margin: var(--space-sm) 0; }
-.packet > div { flex: 1 1 74px; min-height: 68px; font: 500 var(--text-sm)/1.35 var(--font-display); }
+.packet > div { flex: 1 1 74px; min-height: 68px; font: 600 var(--text-sm)/1.35 var(--font-display); }
 .packet span { font: 400 var(--text-xs)/1.3 var(--font-outlier); }
-.packet.hdr > div { flex: 1 1 90px; padding: var(--space-xs); font: 500 var(--text-sm)/1.3 var(--font-display); align-items: flex-start; text-align: left; }
+.packet.hdr > div { flex: 1 1 90px; padding: var(--space-xs); font: 600 var(--text-sm)/1.3 var(--font-display); }
 .packet.hdr span { margin-top: var(--space-2xs); font: 400 var(--text-xs)/1.35 var(--font-outlier); }
-.packet.hdr .o { background: var(--tint-slate-fill); color: var(--color-ink-2); }
-.packet.hdr .t { background: var(--tint-gold-fill); color: var(--tint-gold-ink); }
-.packet.hdr .i { background: var(--tint-blue-fill); color: var(--tint-blue-ink); }
+.packet .o { border-top: 3px solid var(--net-ctl); }
+.packet .t { border-top: 3px solid var(--net-tun); }
+.packet .i { border-top: 3px solid var(--net-lan1); }
 .flow.tight .box { font-size: var(--text-sm); }
-.flow.tight .arr { padding: var(--space-2xs); }
 .stack { background: var(--color-sheet); border-top: var(--rule-bar) solid var(--color-rule-2); padding: var(--space-md); }
 .stack .box { background: var(--dg-node); border: var(--rule-hair) solid var(--color-rule); color: var(--color-ink); }
 .stack .arr { padding: 0; }
@@ -182,19 +193,22 @@ tr:last-child td { border-bottom: var(--rule-hair) solid var(--color-rule); }
 .stack .box.driver { background: var(--color-ink); color: var(--color-sheet); border-color: var(--color-ink); }
 .stack .box.dp { background: var(--tint-green-fill); color: var(--tint-green-ink); }
 .stack p { margin: var(--space-sm) 0 0; font-size: var(--text-md); }
-#learnView .box { border: var(--rule-hair) solid var(--color-rule); }
 
 /* Layered architecture boxes */
 .layer { display: flex; gap: var(--space-sm); margin: var(--space-xs) 0; position: relative; }
 .arch { background: var(--color-sheet); }
 .arch:has(#physical) { background: var(--color-sheet); }
 .arch .box { font-size: var(--text-md); padding: var(--space-sm); min-height: 67px; }
-.bus, .down { font: 500 var(--text-sm)/1.45 var(--font-display); text-align: center; }
-.bus { padding: var(--space-xs) var(--space-sm); background: var(--color-ink); color: var(--color-on-ink); }
-.down { color: var(--color-muted); padding: var(--space-3xs) 0; }
-.arch .layer + .layer::before { content: ""; position: absolute; top: calc(var(--space-xs) * -1); height: var(--space-xs); width: 2px; left: 50%; background: var(--dg-line); }
-.arch .layer:has(.box:nth-child(2):last-child) + .layer:has(.box:nth-child(2):last-child)::before { width: 100%; left: 0; background: linear-gradient(to right, transparent 24.5%, var(--dg-line) 24.5% 24.8%, transparent 24.8% 75.2%, var(--dg-line) 75.2% 75.5%, transparent 75.5%); }
-.arch .layer:has(.box:nth-child(3)) + .layer:has(.box:nth-child(3))::before { width: 100%; left: 0; background: linear-gradient(to right, transparent 16%, var(--dg-line) 16% 16.3%, transparent 16.3% 49.85%, var(--dg-line) 49.85% 50.15%, transparent 50.15% 83.7%, var(--dg-line) 83.7% 84%, transparent 84%); }
+.bus, .down { font: 500 var(--text-sm)/1.45 var(--font-display); text-align: center; margin: 14px 0; }
+.arch .bus { padding: var(--space-3xs) var(--space-sm); background: var(--color-sheet-2); border: var(--rule-hair) solid var(--dg-line); border-radius: 999px; color: var(--color-ink); }
+.down { color: var(--color-muted); }
+.arch .layer { margin: 14px 0; }
+/* Connectors between layers: each box has a short line to the layer, label or bus above and below it. .alone has no line below it. */
+.arch .layer ~ .layer > .box::before, .arch .layer:has(+ .down, + .bus) > .box::after { content: ""; position: absolute; left: 50%; height: 14px; border-left: 1.5px solid var(--dg-line); }
+.arch .layer ~ .layer > .box::before { bottom: 100%; }
+.arch .layer:has(+ .down, + .bus) > .box::after { top: 100%; }
+.arch .layer:has(.box + .box) + .layer > .box:only-child::before, .arch .layer > .box.alone::after { content: none; }
+.arch .layer:has(.box + .box):has(+ .layer > .box:only-child) > .box::after { content: ""; position: absolute; left: 50%; top: 100%; height: 14px; border-left: 1.5px solid var(--dg-line); }
 
 /* Frame fields, calculators, bars */
 #framefields button { flex: 1; min-width: 100px; min-height: 56px; text-align: center; }
@@ -280,8 +294,8 @@ button[data-case] { margin: var(--space-xs) var(--space-2xs) 0 0; background: va
   .scene { padding: var(--space-sm) var(--space-xs); }
   .inspector, .opts { padding: var(--space-md); }
   .flow { flex-direction: column; }
-  .arr { padding: 0; line-height: 1.35; }
-  .flow .arr { transform: rotate(90deg); align-self: center; }
+  .flow .arr { flex-basis: 28px; width: 28px; transform: rotate(90deg); }
+  .flow .arr.rev { transform: rotate(-90deg); }
   .box { padding: var(--space-sm); }
   .calc { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .calc label:first-child { grid-column: 1 / -1; }
@@ -291,9 +305,11 @@ button[data-case] { margin: var(--space-xs) var(--space-2xs) 0 0; background: va
   .tbl table { min-width: 520px; }
   .packet > div { flex-basis: 82px; }
   .layer { gap: var(--space-2xs); }
+  .layer:has(> .box:nth-child(4)) { flex-wrap: wrap; }
+  .layer:has(> .box:nth-child(4)) > .box { flex-basis: 45%; }
   .arch .box { font-size: var(--text-sm); padding: var(--space-sm) var(--space-2xs); }
   .arch .layer:has(.box:nth-child(3)) { flex-direction: column; }
-  .arch .layer:has(.box:nth-child(3))::before { display: none; }
+  .arch .layer:has(.box:nth-child(3)) > .box:not(:first-child)::before, .arch .layer:has(.box:nth-child(3)) > .box:not(:last-child)::after { content: none; }
   .answers button { min-height: 44px; }
   .viewbar .seg { width: 100%; overflow: auto; flex-wrap: nowrap; }
   .viewbar .seg button { flex: 1 0 auto; }

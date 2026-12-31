@@ -49,14 +49,14 @@ svg.seq .lane { fill: #f2f5f8; stroke: #8a939c; }
 svg.seq .lanet { font-size: 12px; font-weight: 600; text-anchor: middle; fill: #060e15; }
 svg.seq .life { stroke: #a1a9af; stroke-dasharray: 3 4; }
 svg.seq .sm { fill: none; stroke-width: 1.8; }
-svg.seq .sm.api { stroke: #2563eb; }
-svg.seq .sm.rpc { stroke: #7c3aed; stroke-dasharray: 6 3; }
-svg.seq .sm.db { stroke: #0d8a5a; stroke-dasharray: 2 3; }
+svg.seq .sm.api { stroke: #7c3aed; }
+svg.seq .sm.rpc { stroke: #475569; stroke-dasharray: 6 3; }
+svg.seq .sm.db { stroke: #475569; stroke-dasharray: 2 3; }
 svg.seq .sm.local { stroke: #475569; }
 svg.seq .sm.pkt { stroke: #b06a00; stroke-width: 2.4; }
-svg.seq .sm-api { fill: #2563eb; }
-svg.seq .sm-rpc { fill: #7c3aed; }
-svg.seq .sm-db { fill: #0d8a5a; }
+svg.seq .sm-api { fill: #7c3aed; }
+svg.seq .sm-rpc { fill: #475569; }
+svg.seq .sm-db { fill: #475569; }
 svg.seq .sm-local { fill: #475569; }
 svg.seq .sm-pkt { fill: #b06a00; }
 svg.seq .sl { font-size: 11.5px; text-anchor: middle; fill: #182027; paint-order: stroke; stroke: #e5eaef; stroke-width: 3px; }

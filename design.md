@@ -31,6 +31,14 @@ The diagram palette (`--net-lan1` and the other `--net-*` tokens) must match `NC
 - At most two ink bands a page (the example cloud on `/`, the opening figure of each guide).
 - Chapter numbers hang in the left margin beside the `h2` (`data-no`); never a label above a heading.
 
+## Figures
+One style for every illustration: box figures, maps, sequences and flow figures.
+- Box: `--dg-node` fill, thin `--dg-line` border, 2px radius, name in Hanken 600 ink, second line small and muted. A host or a group is a `--dg-host` frame with the same border. No solid ink headers.
+- Connector: a thin line with a small head. Between layers, a short line from box to box. A shared medium is a rounded `--color-sheet-2` bar.
+- State: selected or active has a 2px magenta border (`.box.on`); failed, standby or missing has a dashed border and no fill (`.box.off`). Amber marks the current step on a map.
+- Colour is only for a network or a message type, never for decoration: API violet, RPC and database slate (dashed and dotted in a sequence), data amber, LAN 1 blue, LAN 2 green. Packet headers show it as a 3px top line: outer slate, tunnel amber, inner blue.
+- `tools/test-figures.mjs` checks the boxes.
+
 ## Controls
 - Primary: magenta fill, `--color-accent-ink` text · 2px radius · 48px. One per page.
 - Secondary: ink hairline outline, same radius and height.

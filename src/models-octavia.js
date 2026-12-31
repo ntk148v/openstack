@@ -284,7 +284,7 @@ const OSEQ={
 /* 01.3 What is inside lb-web? A containment picture: the object tree on top, the hosts and networks below.
    o.mode: 'objects' | 'run' | 'status' | 'fail' | 'l7' | 'as'. */
 function lbTreeSVG(o={}){
-  const id=o.id||'lbt',m=o.mode||'objects',as=m==='as',INK='#1b2430',MUT='#56606c',ACC='#a0186a',RED='#c0262d',AMB='#b06a00',GRN='#0d8a5a',
+  const id=o.id||'lbt',m=o.mode||'objects',as=m==='as',INK='#1b2430',LINE='#8e97a0',HOST='#f3f6f8',MUT='#56606c',ACC='#a0186a',RED='#c0262d',AMB='#b06a00',GRN='#0d8a5a',
     C={mgmt:'#475569',lan1:'#2563eb',lan2:'#0d8a5a'},Y={mgmt:352,lan1:382,lan2:412};
   const HI={objects:['lb','lh','lhs','l7','pw','hm','ma','mc','ps','ref'],run:['bands','c1','c2','amp1','vma','vmc','links','ma','mc'],status:null,
     fail:['lb','lh','lhs','pw','hm','ma','mc','amp1','vmc','c1','c2','bands','links'],l7:['lb','lh','l7','ps','ref7','amp1','c1','bands'],as:['lb','bands','c1','c2','amp1','amp2']}[m];
@@ -294,11 +294,11 @@ function lbTreeSVG(o={}){
   const t=(x,y,s,sz=15,fill=INK,a='')=>'<text x="'+x+'" y="'+y+'"'+a+' style="fill:'+fill+';font-size:'+sz+'px">'+s+'</text>';
   const B='font-weight="600"',E=' text-anchor="end"';
   const g=(k,inner)=>'<g data-k="'+k+'"'+(HI&&!HI.includes(k)?' opacity="0.3"':'')+'>'+inner+'</g>';
-  const box=(k,x,y,w,h,fill='none',dash='')=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+fill+'" stroke="'+(MARK[k]||INK)+'" stroke-width="'+(MARK[k]?3:1.5)+'"'+(dash?' stroke-dasharray="'+dash+'"':'')+'/>';
+  const box=(k,x,y,w,h,fill='none',dash='')=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+fill+'" stroke="'+(MARK[k]||LINE)+'" stroke-width="'+(MARK[k]?3:1.2)+'"'+(dash?' stroke-dasharray="'+dash+'"':'')+'/>';
   const tag=(k,x,y)=>TAG[k]?t(x,y,TAG[k][0],13,TAG[k][1],E+' '+B):'';
   const ref=(pts,label,lx,ly)=>'<path d="M'+pts.map(p=>p.join(',')).join(' L')+'" fill="none" stroke="'+MUT+'" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#'+id+'-a)"/>'+(label?t(lx,ly,label,12,MUT):'');
   const port=(x,top,net,label)=>'<line x1="'+x+'" y1="'+(top-5)+'" x2="'+x+'" y2="'+Y[net]+'" stroke="'+C[net]+'" stroke-width="2"/><circle cx="'+x+'" cy="'+Y[net]+'" r="4" fill="'+C[net]+'"/><rect x="'+(x-5)+'" y="'+(top-5)+'" width="10" height="10" fill="'+C[net]+'"/>'+t(x+6,436,label,12,C[net]);
-  const vm=(k,x,y,w,title,lines,fill='#fbfcfd',dash='')=>box(k,x,y,w,100,fill,dash)+'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="24" fill="'+(dash?'#c3cad2':INK)+'"/>'+t(x+10,y+17,title,15,dash?INK:'#eef1f4','  '+B)+lines.map((l,i)=>t(x+10,y+46+i*20,l,13,INK)).join('');
+  const vm=(k,x,y,w,title,lines,fill='#fbfcfd',dash='')=>box(k,x,y,w,100,fill,dash)+t(x+10,y+17,title,15,INK,'  '+B)+lines.map((l,i)=>t(x+10,y+46+i*20,l,13,INK)).join('');
   let s='<svg xmlns="http://www.w3.org/2000/svg" class="topo lbtree" viewBox="0 0 1000 660" role="img" aria-labelledby="'+id+'-t '+id+'-d"><title id="'+id+'-t">What is inside lb-web</title><desc id="'+id+'-d">The load balancer lb-web, VIP 10.10.1.100, provider amphora, contains two listeners and two pools. listener-http, HTTP port 80, holds the L7 policy static that sends paths that start with /static to pool-static. listener-https, TERMINATED_HTTPS port 443, uses a certificate from Barbican. Both listeners use pool-web as the default pool. pool-web holds the health monitor hm-web and the members vm-a 10.10.1.11 and vm-c 10.10.2.33, port 80. Below, three networks: lb-mgmt-net 172.31.0.0/24, LAN 1 10.10.1.0/24 and LAN 2 10.10.2.0/24. amphora-1 runs on compute01 with ports on all three networks; the VIP is an allowed address pair on its LAN 1 port. VM A runs on compute01 on LAN 1. VM C runs on compute02 on LAN 2. amphora-2 runs on compute02 only in ACTIVE_STANDBY.</desc>';
   s+='<defs><marker id="'+id+'-a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="'+MUT+'"/></marker></defs>';
   /* the object tree */
@@ -315,8 +315,8 @@ function lbTreeSVG(o={}){
   s+=g('ref7',ref([[324,150],[356,150],[356,52],[892,52],[892,58]],'redirect',600,48));
   /* networks and hosts */
   s+=g('bands',[['mgmt','lb-mgmt-net · 172.31.0.0/24'],['lan1','LAN 1 · 10.10.1.0/24'],['lan2','LAN 2 · 10.10.2.0/24']].map(([n,l])=>'<line x1="20" y1="'+Y[n]+'" x2="980" y2="'+Y[n]+'" stroke="'+C[n]+'" stroke-width="5"/>'+t(976,Y[n]-7,l,13,C[n],E+' '+B)).join(''));
-  s+=g('c1','<rect x="20" y="446" width="470" height="164" fill="none" stroke="'+INK+'" stroke-width="2"/>'+t(476,600,'compute01',16,INK,E+' '+B));
-  s+=g('c2','<rect x="510" y="446" width="470" height="164" fill="none" stroke="'+INK+'" stroke-width="2"/>'+t(966,600,'compute02',16,INK,E+' '+B));
+  s+=g('c1','<rect x="20" y="446" width="470" height="164" fill="'+HOST+'" stroke="'+LINE+'" stroke-width="1.2"/>'+t(476,600,'compute01',16,INK,E+' '+B));
+  s+=g('c2','<rect x="510" y="446" width="470" height="164" fill="'+HOST+'" stroke="'+LINE+'" stroke-width="1.2"/>'+t(966,600,'compute02',16,INK,E+' '+B));
   s+=g('amp1',vm('amp1',40,478,250,'amphora-1',as?['HAProxy · keepalived MASTER','holds the VIP 10.10.1.100']:['HAProxy · STANDALONE','topology SINGLE'])+port(60,478,'mgmt','.107')+port(100,478,'lan2','.104')+port(140,478,'lan1','.104 + VIP .100'));
   s+=g('amp2',as?vm('amp2',530,478,250,'amphora-2',['HAProxy · keepalived BACKUP','takes the VIP on failure'])+port(550,478,'mgmt','.145')+port(590,478,'lan2','.105')+port(630,478,'lan1','.105 + VIP .100')
     :'<g opacity="0.45">'+vm('amp2',530,478,250,'amphora-2',['exists only with','ACTIVE_STANDBY'],'none','6 4')+'</g>');

@@ -55,11 +55,8 @@
   --dg-cur: oklch(77% 0.16 70); --dg-cur-line: oklch(40% 0.1 45);
   --dg-par: oklch(95% 0.06 90); --dg-note-fill: oklch(96% 0.03 165); --dg-note-line: oklch(68% 0.13 165);
   /* Tints for the guide's flow boxes and packet headers */
-  --tint-blue-fill: oklch(92% 0.03 255); --tint-blue-ink: oklch(36% 0.12 260);
   --tint-green-fill: oklch(92% 0.035 165); --tint-green-ink: oklch(35% 0.08 165);
-  --tint-violet-fill: oklch(92% 0.03 295); --tint-violet-ink: oklch(38% 0.12 295);
   --tint-gold-fill: oklch(92% 0.05 80); --tint-gold-ink: oklch(40% 0.09 65);
-  --tint-slate-fill: oklch(89% 0.01 245);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -139,7 +136,8 @@ figure.diagram figcaption { margin-top: var(--space-md); max-width: 75ch; }
 .legend3 { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-md); font: 500 var(--text-sm)/1.4 var(--font-body); color: var(--color-ink-2); margin: var(--space-sm) 0 var(--space-2xs); }
 .legend3 span { display: inline-flex; align-items: center; gap: var(--space-xs); }
 .legend3 i { display: inline-block; width: 22px; height: 0; border-top: 3.5px solid var(--c); }
-.legend3 i.dash { border-top: 2px dashed var(--color-muted); }
+.legend3 i.dash { border-top: 2px dashed var(--c, var(--color-muted)); }
+.legend3 i.dot { border-top: 2px dotted var(--c); }
 .legend3 i.plan { border-top: 2px dotted var(--dg-plan); }
 .bdg { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--color-ink-2); color: var(--color-sheet); font: 600 10px/1 var(--font-display); }
 .bdg.cur { background: var(--dg-cur); color: var(--color-ink); }
@@ -198,14 +196,14 @@ svg.seq .lane { fill: var(--dg-host); stroke: var(--dg-line); }
 svg.seq .lanet { font-size: 12px; font-weight: 600; text-anchor: middle; fill: var(--color-ink); }
 svg.seq .life { stroke: var(--color-rule); stroke-dasharray: 3 4; }
 svg.seq .sm { fill: none; stroke-width: 1.8; }
-svg.seq .sm.api { stroke: var(--net-lan1); }
-svg.seq .sm.rpc { stroke: var(--net-ext); stroke-dasharray: 6 3; }
-svg.seq .sm.db { stroke: var(--net-lan2); stroke-dasharray: 2 3; }
+svg.seq .sm.api { stroke: var(--net-ext); }
+svg.seq .sm.rpc { stroke: var(--net-ctl); stroke-dasharray: 6 3; }
+svg.seq .sm.db { stroke: var(--net-ctl); stroke-dasharray: 2 3; }
 svg.seq .sm.local { stroke: var(--net-ctl); }
 svg.seq .sm.pkt { stroke: var(--net-tun); stroke-width: 2.4; }
-svg.seq .sm-api { fill: var(--net-lan1); }
-svg.seq .sm-rpc { fill: var(--net-ext); }
-svg.seq .sm-db { fill: var(--net-lan2); }
+svg.seq .sm-api { fill: var(--net-ext); }
+svg.seq .sm-rpc { fill: var(--net-ctl); }
+svg.seq .sm-db { fill: var(--net-ctl); }
 svg.seq .sm-local { fill: var(--net-ctl); }
 svg.seq .sm-pkt { fill: var(--net-tun); }
 svg.seq .sl { font-size: 11.5px; text-anchor: middle; fill: var(--color-ink-2); paint-order: stroke; stroke: var(--color-sheet); stroke-width: 3px; }

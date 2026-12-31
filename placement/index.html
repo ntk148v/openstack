@@ -64,11 +64,8 @@
   --dg-cur: oklch(77% 0.16 70); --dg-cur-line: oklch(40% 0.1 45);
   --dg-par: oklch(95% 0.06 90); --dg-note-fill: oklch(96% 0.03 165); --dg-note-line: oklch(68% 0.13 165);
   /* Tints for the guide's flow boxes and packet headers */
-  --tint-blue-fill: oklch(92% 0.03 255); --tint-blue-ink: oklch(36% 0.12 260);
   --tint-green-fill: oklch(92% 0.035 165); --tint-green-ink: oklch(35% 0.08 165);
-  --tint-violet-fill: oklch(92% 0.03 295); --tint-violet-ink: oklch(38% 0.12 295);
   --tint-gold-fill: oklch(92% 0.05 80); --tint-gold-ink: oklch(40% 0.09 65);
-  --tint-slate-fill: oklch(89% 0.01 245);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -148,7 +145,8 @@ figure.diagram figcaption { margin-top: var(--space-md); max-width: 75ch; }
 .legend3 { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-md); font: 500 var(--text-sm)/1.4 var(--font-body); color: var(--color-ink-2); margin: var(--space-sm) 0 var(--space-2xs); }
 .legend3 span { display: inline-flex; align-items: center; gap: var(--space-xs); }
 .legend3 i { display: inline-block; width: 22px; height: 0; border-top: 3.5px solid var(--c); }
-.legend3 i.dash { border-top: 2px dashed var(--color-muted); }
+.legend3 i.dash { border-top: 2px dashed var(--c, var(--color-muted)); }
+.legend3 i.dot { border-top: 2px dotted var(--c); }
 .legend3 i.plan { border-top: 2px dotted var(--dg-plan); }
 .bdg { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--color-ink-2); color: var(--color-sheet); font: 600 10px/1 var(--font-display); }
 .bdg.cur { background: var(--dg-cur); color: var(--color-ink); }
@@ -207,14 +205,14 @@ svg.seq .lane { fill: var(--dg-host); stroke: var(--dg-line); }
 svg.seq .lanet { font-size: 12px; font-weight: 600; text-anchor: middle; fill: var(--color-ink); }
 svg.seq .life { stroke: var(--color-rule); stroke-dasharray: 3 4; }
 svg.seq .sm { fill: none; stroke-width: 1.8; }
-svg.seq .sm.api { stroke: var(--net-lan1); }
-svg.seq .sm.rpc { stroke: var(--net-ext); stroke-dasharray: 6 3; }
-svg.seq .sm.db { stroke: var(--net-lan2); stroke-dasharray: 2 3; }
+svg.seq .sm.api { stroke: var(--net-ext); }
+svg.seq .sm.rpc { stroke: var(--net-ctl); stroke-dasharray: 6 3; }
+svg.seq .sm.db { stroke: var(--net-ctl); stroke-dasharray: 2 3; }
 svg.seq .sm.local { stroke: var(--net-ctl); }
 svg.seq .sm.pkt { stroke: var(--net-tun); stroke-width: 2.4; }
-svg.seq .sm-api { fill: var(--net-lan1); }
-svg.seq .sm-rpc { fill: var(--net-ext); }
-svg.seq .sm-db { fill: var(--net-lan2); }
+svg.seq .sm-api { fill: var(--net-ext); }
+svg.seq .sm-rpc { fill: var(--net-ctl); }
+svg.seq .sm-db { fill: var(--net-ctl); }
 svg.seq .sm-local { fill: var(--net-ctl); }
 svg.seq .sm-pkt { fill: var(--net-tun); }
 svg.seq .sl { font-size: 11.5px; text-anchor: middle; fill: var(--color-ink-2); paint-order: stroke; stroke: var(--color-sheet); stroke-width: 3px; }
@@ -437,23 +435,34 @@ tr:last-child td { border-bottom: var(--rule-hair) solid var(--color-rule); }
 
 /* Flows, boxes and packet headers */
 .flow { display: flex; align-items: stretch; gap: 0; margin: var(--space-md) 0; }
-.box, .packet > div { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: var(--space-sm) var(--space-xs); font: 500 var(--text-md)/1.35 var(--font-display); overflow-wrap: anywhere; background: var(--tint-blue-fill); color: var(--tint-blue-ink); }
-.box span, .packet span { display: block; margin-top: var(--space-2xs); font: 400 var(--text-sm)/1.3 var(--font-body); }
-.arr { display: grid; place-content: center; padding: var(--space-2xs) var(--space-xs); font: 400 var(--text-lg)/1 var(--font-display); color: var(--color-muted); }
-.green, .packet .green { background: var(--tint-green-fill); color: var(--tint-green-ink); }
-.purple, .packet .purple { background: var(--tint-violet-fill); color: var(--tint-violet-ink); }
-.gold, .packet .gold { background: var(--tint-gold-fill); color: var(--tint-gold-ink); }
-.slate, .packet .slate { background: var(--tint-slate-fill); color: var(--color-ink-2); }
+.box, .packet > div { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: var(--space-sm) var(--space-xs); font: 600 var(--text-md)/1.35 var(--font-display); overflow-wrap: anywhere; background: var(--dg-node); border: var(--rule-hair) solid var(--dg-line); border-radius: 2px; color: var(--color-ink); }
+.box span, .packet span { display: block; margin-top: var(--space-2xs); font: 400 var(--text-sm)/1.3 var(--font-body); color: var(--color-muted); }
+.box.on { outline: 2px solid var(--color-accent); outline-offset: -1px; }
+.box.off { border-style: dashed; background: transparent; }
+.first .box.off { color: var(--color-on-ink); }
+.first .box.off span { color: var(--color-on-ink-2); }
+/* A connector is a thin line with a head. The glyph stays in the markup for screen readers. */
+.arr { position: relative; flex: 0 0 28px; height: 28px; align-self: center; font-size: 0; color: var(--color-muted); }
+.arr::before { content: ""; position: absolute; top: 13px; left: 2px; right: 2px; border-top: 1.5px solid currentColor; }
+.arr::after { content: ""; position: absolute; top: 10px; right: 2px; width: 6px; height: 6px; border: solid currentColor; border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); }
+.arr.rev { transform: scaleX(-1); }
+.arr.both { background: linear-gradient(currentColor, currentColor) center / 24px 1.5px no-repeat; }
+.arr.both::before { top: 10px; right: auto; width: 6px; height: 6px; border: solid currentColor; border-width: 0 0 1.5px 1.5px; transform: rotate(45deg); }
+.arr.plus { font: 500 var(--text-lg)/28px var(--font-display); text-align: center; }
+.arr.plus::before, .arr.plus::after { content: none; }
+.first .arr { color: var(--color-on-ink-2); }
+/* Five or more boxes in a row: smaller names and shorter connectors, so that names stay on one line. */
+.flow:has(> .box:nth-child(9)) .box { font-size: var(--text-sm); padding-inline: var(--space-3xs); }
+.flow:has(> .box:nth-child(9)) .arr { flex-basis: 20px; }
 .packet { display: flex; flex-wrap: wrap; gap: var(--space-3xs); margin: var(--space-sm) 0; }
-.packet > div { flex: 1 1 74px; min-height: 68px; font: 500 var(--text-sm)/1.35 var(--font-display); }
+.packet > div { flex: 1 1 74px; min-height: 68px; font: 600 var(--text-sm)/1.35 var(--font-display); }
 .packet span { font: 400 var(--text-xs)/1.3 var(--font-outlier); }
-.packet.hdr > div { flex: 1 1 90px; padding: var(--space-xs); font: 500 var(--text-sm)/1.3 var(--font-display); align-items: flex-start; text-align: left; }
+.packet.hdr > div { flex: 1 1 90px; padding: var(--space-xs); font: 600 var(--text-sm)/1.3 var(--font-display); }
 .packet.hdr span { margin-top: var(--space-2xs); font: 400 var(--text-xs)/1.35 var(--font-outlier); }
-.packet.hdr .o { background: var(--tint-slate-fill); color: var(--color-ink-2); }
-.packet.hdr .t { background: var(--tint-gold-fill); color: var(--tint-gold-ink); }
-.packet.hdr .i { background: var(--tint-blue-fill); color: var(--tint-blue-ink); }
+.packet .o { border-top: 3px solid var(--net-ctl); }
+.packet .t { border-top: 3px solid var(--net-tun); }
+.packet .i { border-top: 3px solid var(--net-lan1); }
 .flow.tight .box { font-size: var(--text-sm); }
-.flow.tight .arr { padding: var(--space-2xs); }
 .stack { background: var(--color-sheet); border-top: var(--rule-bar) solid var(--color-rule-2); padding: var(--space-md); }
 .stack .box { background: var(--dg-node); border: var(--rule-hair) solid var(--color-rule); color: var(--color-ink); }
 .stack .arr { padding: 0; }
@@ -462,19 +471,22 @@ tr:last-child td { border-bottom: var(--rule-hair) solid var(--color-rule); }
 .stack .box.driver { background: var(--color-ink); color: var(--color-sheet); border-color: var(--color-ink); }
 .stack .box.dp { background: var(--tint-green-fill); color: var(--tint-green-ink); }
 .stack p { margin: var(--space-sm) 0 0; font-size: var(--text-md); }
-#learnView .box { border: var(--rule-hair) solid var(--color-rule); }
 
 /* Layered architecture boxes */
 .layer { display: flex; gap: var(--space-sm); margin: var(--space-xs) 0; position: relative; }
 .arch { background: var(--color-sheet); }
 .arch:has(#physical) { background: var(--color-sheet); }
 .arch .box { font-size: var(--text-md); padding: var(--space-sm); min-height: 67px; }
-.bus, .down { font: 500 var(--text-sm)/1.45 var(--font-display); text-align: center; }
-.bus { padding: var(--space-xs) var(--space-sm); background: var(--color-ink); color: var(--color-on-ink); }
-.down { color: var(--color-muted); padding: var(--space-3xs) 0; }
-.arch .layer + .layer::before { content: ""; position: absolute; top: calc(var(--space-xs) * -1); height: var(--space-xs); width: 2px; left: 50%; background: var(--dg-line); }
-.arch .layer:has(.box:nth-child(2):last-child) + .layer:has(.box:nth-child(2):last-child)::before { width: 100%; left: 0; background: linear-gradient(to right, transparent 24.5%, var(--dg-line) 24.5% 24.8%, transparent 24.8% 75.2%, var(--dg-line) 75.2% 75.5%, transparent 75.5%); }
-.arch .layer:has(.box:nth-child(3)) + .layer:has(.box:nth-child(3))::before { width: 100%; left: 0; background: linear-gradient(to right, transparent 16%, var(--dg-line) 16% 16.3%, transparent 16.3% 49.85%, var(--dg-line) 49.85% 50.15%, transparent 50.15% 83.7%, var(--dg-line) 83.7% 84%, transparent 84%); }
+.bus, .down { font: 500 var(--text-sm)/1.45 var(--font-display); text-align: center; margin: 14px 0; }
+.arch .bus { padding: var(--space-3xs) var(--space-sm); background: var(--color-sheet-2); border: var(--rule-hair) solid var(--dg-line); border-radius: 999px; color: var(--color-ink); }
+.down { color: var(--color-muted); }
+.arch .layer { margin: 14px 0; }
+/* Connectors between layers: each box has a short line to the layer, label or bus above and below it. .alone has no line below it. */
+.arch .layer ~ .layer > .box::before, .arch .layer:has(+ .down, + .bus) > .box::after { content: ""; position: absolute; left: 50%; height: 14px; border-left: 1.5px solid var(--dg-line); }
+.arch .layer ~ .layer > .box::before { bottom: 100%; }
+.arch .layer:has(+ .down, + .bus) > .box::after { top: 100%; }
+.arch .layer:has(.box + .box) + .layer > .box:only-child::before, .arch .layer > .box.alone::after { content: none; }
+.arch .layer:has(.box + .box):has(+ .layer > .box:only-child) > .box::after { content: ""; position: absolute; left: 50%; top: 100%; height: 14px; border-left: 1.5px solid var(--dg-line); }
 
 /* Frame fields, calculators, bars */
 #framefields button { flex: 1; min-width: 100px; min-height: 56px; text-align: center; }
@@ -560,8 +572,8 @@ button[data-case] { margin: var(--space-xs) var(--space-2xs) 0 0; background: va
   .scene { padding: var(--space-sm) var(--space-xs); }
   .inspector, .opts { padding: var(--space-md); }
   .flow { flex-direction: column; }
-  .arr { padding: 0; line-height: 1.35; }
-  .flow .arr { transform: rotate(90deg); align-self: center; }
+  .flow .arr { flex-basis: 28px; width: 28px; transform: rotate(90deg); }
+  .flow .arr.rev { transform: rotate(-90deg); }
   .box { padding: var(--space-sm); }
   .calc { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .calc label:first-child { grid-column: 1 / -1; }
@@ -571,9 +583,11 @@ button[data-case] { margin: var(--space-xs) var(--space-2xs) 0 0; background: va
   .tbl table { min-width: 520px; }
   .packet > div { flex-basis: 82px; }
   .layer { gap: var(--space-2xs); }
+  .layer:has(> .box:nth-child(4)) { flex-wrap: wrap; }
+  .layer:has(> .box:nth-child(4)) > .box { flex-basis: 45%; }
   .arch .box { font-size: var(--text-sm); padding: var(--space-sm) var(--space-2xs); }
   .arch .layer:has(.box:nth-child(3)) { flex-direction: column; }
-  .arch .layer:has(.box:nth-child(3))::before { display: none; }
+  .arch .layer:has(.box:nth-child(3)) > .box:not(:first-child)::before, .arch .layer:has(.box:nth-child(3)) > .box:not(:last-child)::after { content: none; }
   .answers button { min-height: 44px; }
   .viewbar .seg { width: 100%; overflow: auto; flex-wrap: nowrap; }
   .viewbar .seg button { flex: 1 0 auto; }
@@ -620,10 +634,8 @@ button[data-case] { margin: var(--space-xs) var(--space-2xs) 0 0; background: va
 #map svg { min-width: 860px; }
 .scroll { overflow: auto; }
 .tree { margin: var(--space-sm) 0; font-size: var(--text-sm); }
-.tree .rp { background: var(--dg-node); border: var(--rule-hair) solid var(--color-rule); padding: var(--space-xs) var(--space-sm); margin: var(--space-2xs) 0; }
-.tree .rp .rp { margin-left: var(--space-lg); background: var(--color-sheet); }
-.tree .rp.share { background: var(--tint-gold-fill); color: var(--tint-gold-ink); }
-.tree .rp.child { border-left: 3px solid var(--color-accent); }
+.tree .rp { background: var(--dg-host); border: var(--rule-hair) solid var(--dg-line); padding: var(--space-xs) var(--space-sm); margin: var(--space-2xs) 0; }
+.tree .rp .rp { margin-left: var(--space-lg); background: var(--dg-node); }
 .tree .rp h4 { margin: 0; font-size: var(--text-md); }
 .tree .rp p { margin: var(--space-3xs) 0 0; font-size: var(--text-sm); }
 .tree code { font-size: var(--text-xs); overflow-wrap: anywhere; }
@@ -739,7 +751,7 @@ $ openstack resource provider trait list 0c1d…c1 -f value | wc -l
 <div class="ref"><span>Further reading</span><a href="#s3">Modeling with provider trees</a><a href="#s30">os-traits</a><a href="#s22">Nova scheduling</a></div></section>
 
 <section id="agg"><h2 data-no="02.2">How does a provider share its resources?</h2><p class="lead">An aggregate in Placement is a UUID that groups providers. It has no name and no metadata. A provider with the trait <code>MISC_SHARES_VIA_AGGREGATE</code> shares its inventory with the other providers in the same aggregate.</p>
-<figure><div class="flow"><div class="box">compute01<span>VCPU · MEMORY_MB · DISK_GB</span></div><div class="arr">↔</div><div class="box gold">agg-ceph<span>aggregate UUID</span></div><div class="arr">↔</div><div class="box green">ceph-vms<span>DISK_GB 20000 · MISC_SHARES_VIA_AGGREGATE</span></div></div>
+<figure><div class="flow"><div class="box">compute01<span>VCPU · MEMORY_MB · DISK_GB</span></div><div class="arr both">↔</div><div class="box">agg-ceph<span>aggregate UUID</span></div><div class="arr both">↔</div><div class="box">ceph-vms<span>DISK_GB 20000 · MISC_SHARES_VIA_AGGREGATE</span></div></div>
 <figcaption>The sharing variant of the lab. An operator created ceph-vms and put it and both compute nodes into agg-ceph.</figcaption></figure>
 <p>With this layout, a request for <code>VCPU:1,MEMORY_MB:2048,DISK_GB:20</code> can return compute01 alone (its own DISK_GB) and compute01 together with ceph-vms (DISK_GB from the sharing provider). The upstream example shows the same result: both combinations are candidates. Placement does not know that the disk of compute01 is local. It only sees inventories.</p>
 <div class="tbl"><table>
@@ -912,7 +924,7 @@ $ openstack --os-placement-api-version 1.22 allocation candidate list --resource
 <div class="ref"><span>Further reading</span><a href="#s5">Placement API reference</a><a href="#s7">osc-placement commands</a></div></section>
 
 <section id="deploy"><h2 data-no="06.1">What does a Placement deployment need?</h2><p class="lead">Placement is one WSGI application, one database and a Keystone service user. It keeps no state outside the database, so you can run it on several controllers behind a load balancer.</p>
-<figure><div class="flow"><div class="box">Database<span>CREATE DATABASE placement</span></div><div class="arr">→</div><div class="box">Keystone<span>user placement · endpoints :8778</span></div><div class="arr">→</div><div class="box gold">placement.conf<span>[placement_database] · [keystone_authtoken]</span></div><div class="arr">→</div><div class="box">Schema<span>placement-manage db sync</span></div><div class="arr">→</div><div class="box green">Verify<span>placement-status upgrade check</span></div></div>
+<figure><div class="flow"><div class="box">Database<span>CREATE DATABASE placement</span></div><div class="arr">→</div><div class="box">Keystone<span>user placement · endpoints :8778</span></div><div class="arr">→</div><div class="box">placement.conf<span>[placement_database] · [keystone_authtoken]</span></div><div class="arr">→</div><div class="box">Schema<span>placement-manage db sync</span></div><div class="arr">→</div><div class="box">Verify<span>placement-status upgrade check</span></div></div>
 <figcaption>The order of the upstream installation guide. The install guide uses http://controller:8778. The lab uses HTTPS through HAProxy.</figcaption></figure>
 <div class="tbl"><table>
 <tr><th>Option</th><th>Default</th><th>Effect</th></tr>
@@ -948,7 +960,7 @@ $ openstack --os-placement-api-version 1.2 resource class list --sort-column nam
 </table></div>
 <p>The rules use project scope. <code>[oslo_policy] enforce_scope</code> and <code>enforce_new_defaults</code> control the new defaults, as in the other services. The service users nova and neutron need the service role in the project service. See the <a href="../keystone/">Keystone guide</a> for scopes and service roles.</p>
 <h3>Upgrade order</h3>
-<figure><div class="flow"><div class="box">Back up<span>the placement database</span></div><div class="arr">→</div><div class="box">Install the new code<span>on every API node</span></div><div class="arr">→</div><div class="box gold">Schema<span>placement-manage db sync</span></div><div class="arr">→</div><div class="box">Restart<span>placement-api</span></div><div class="arr">→</div><div class="box">Data<span>placement-manage db online_data_migrations</span></div><div class="arr">→</div><div class="box green">Check<span>placement-status upgrade check</span></div></div>
+<figure><div class="flow"><div class="box">Back up<span>the placement database</span></div><div class="arr">→</div><div class="box">Install the new code<span>on every API node</span></div><div class="arr">→</div><div class="box">Schema<span>placement-manage db sync</span></div><div class="arr">→</div><div class="box">Restart<span>placement-api</span></div><div class="arr">→</div><div class="box">Data<span>placement-manage db online_data_migrations</span></div><div class="arr">→</div><div class="box">Check<span>placement-status upgrade check</span></div></div>
 <figcaption>Upgrade Placement before the Nova services that use it. <code>online_data_migrations</code> runs in batches of 50 until complete and returns 0 when nothing is left.</figcaption></figure>
 <div class="tbl"><table>
 <tr><th>Return code of upgrade check</th><th>Meaning</th></tr>
@@ -1849,7 +1861,7 @@ const Flow=(()=>{
      Messages that can overlap run together, but never before the message that causes them.
      lanes: [id, name, note, column, row]. phases: [name, first message], null when the flow does not reach the phase.
      fail: 'drop' or 'gap', the last message rests at its receiver in the error state. run: {phase, keep}, from this phase on, other components fade. */
-  const KIND={api:'lan1',rpc:'ext',db:'lan2',local:'ctl',data:'tun'};
+  const KIND={api:'ext',rpc:'ctl',db:'ctl',local:'ctl',data:'tun'};
   function fromMsgs({lanes,frames,phases:names,msgs,work=WORK,fail=null,run=null,pitch=194,minCols=1}){
     const m={...FULL,chip:156,label:36},W=176,H=72,GO=1,WAIT=.6,cols=Math.max(...lanes.map(l=>l[3])),rows=Math.max(...lanes.map(l=>l[4])),TOP=r=>40+r*pitch,left=Math.min(...lanes.map(l=>l[3])),wide=Math.max(cols+1,minCols),X=c=>16+c*198+(minCols>1?(wide-cols-1-left)*99:0),comps={},ids=lanes.map(l=>l[0]);
     lanes.forEach(([id,label,sub,c,r])=>{comps[id]={x:X(c),y:TOP(r),w:W,h:H,label,sub,lane:[X(c)+W/2,TOP(r)+54],wide:false}});
@@ -2195,21 +2207,21 @@ const PL_PROV={
   ceph:{name:'ceph-vms',sub:'sharing provider',x:722,w:258,traits:['MISC_SHARES_VIA_AGGREGATE'],inv:[['DISK_GB',20000,0,1.0,2400]]}
 };
 function plProvSVG(o={}){
-  const id=o.id||'pp',INK='#1b2430',MUT='#56606c',ACC='#a0186a',WASH='#f4e2ec',ERR='#c0392b',ERRW='#fbe4e1',AGG='#7c3aed',sup=o.sup||null,bad=new Set(o.bad||[]);
+  const id=o.id||'pp',INK='#1b2430',LINE='#8e97a0',HOST='#f3f6f8',MUT='#56606c',ACC='#a0186a',WASH='#f4e2ec',ERR='#c0392b',ERRW='#fbe4e1',AGG='#7c3aed',sup=o.sup||null,bad=new Set(o.bad||[]);
   const T=(x,y,t,st)=>'<text x="'+x+'" y="'+y+'" style="'+st+'">'+t+'</text>';
   const H='fill:'+INK+';font-size:18px;font-weight:600',S='fill:'+MUT+';font-size:14px',L='fill:'+INK+';font-size:16px;font-weight:600';
   const dim=k=>o.focus&&o.focus!=='prov'&&o.focus!==k||o.focus==='prov'&&k!=='prov'?' opacity="0.28"':'';
   const pdim=pid=>sup&&!sup[pid]&&!bad.has(pid)?' opacity="0.3"':'';
-  const frame=pid=>bad.has(pid)?[ERR,ERRW,3]:sup&&sup[pid]?[ACC,WASH,3]:[INK,'#fbfcfd',1.5];
+  const frame=pid=>bad.has(pid)?[ERR,ERRW,3]:sup&&sup[pid]?[ACC,WASH,3]:[LINE,'#fbfcfd',1.2];
   const ask={VCPU:1,MEMORY_MB:2048,DISK_GB:20,VGPU:1};
   const bars=(pid,x,y,w,inv)=>{let s='';inv.forEach(([rc,total,res,ratio,used],k)=>{const by=y+k*80,cap=(total-res)*ratio,uw=Math.round(w*used/cap),on=sup&&sup[pid]&&sup[pid].includes(rc),aw=on?Math.max(4,Math.round(w*ask[rc]/cap)):0;
       s+='<g'+dim('inv')+(sup&&sup[pid]&&!on?' opacity="0.35"':'')+'>'+T(x,by,rc,on?'fill:'+ACC+';font-size:16px;font-weight:600':L)+
-        '<rect x="'+x+'" y="'+(by+7)+'" width="'+w+'" height="18" fill="#ffffff" stroke="'+INK+'" stroke-width="1.25"/><rect x="'+x+'" y="'+(by+7)+'" width="'+uw+'" height="18" fill="'+INK+'"/>'+
+        '<rect x="'+x+'" y="'+(by+7)+'" width="'+w+'" height="18" fill="#ffffff" stroke="'+LINE+'" stroke-width="1.2"/><rect x="'+x+'" y="'+(by+7)+'" width="'+uw+'" height="18" fill="#475569"/>'+
         (on?'<rect x="'+(x+uw)+'" y="'+(by+7)+'" width="'+aw+'" height="18" fill="'+ACC+'"/>':'')+
         T(x,by+43,'used '+used+' of '+cap,S)+T(x,by+60,'('+total+' − '+res+') × '+ratio.toFixed(1),S)+'</g>'});return s};
   const tags=(x,y,list,fs=14)=>{let s='<g'+dim('trait')+'>',cx=x;list.forEach(t=>{const w=Math.round(t.length*fs*0.67)+16;s+='<rect x="'+cx+'" y="'+y+'" width="'+w+'" height="26" fill="#eef1f4" stroke="'+MUT+'" stroke-width="1"/>'+T(cx+8,y+18,t,'fill:'+INK+';font-size:'+fs+'px');cx+=w+8});return s+'</g>'};
-  const server=(x,y)=>{let s='<rect x="'+x+'" y="'+y+'" width="46" height="34" fill="#fbfcfd" stroke="'+INK+'" stroke-width="1.25"/>';for(const d of [9,17,25])s+='<line x1="'+(x+7)+'" y1="'+(y+d)+'" x2="'+(x+30)+'" y2="'+(y+d)+'" stroke="'+MUT+'" stroke-width="4"/>';return s+'<circle cx="'+(x+38)+'" cy="'+(y+9)+'" r="2.5" fill="#0d8a5a"/>'};
-  const disk=(x,y)=>'<rect x="'+x+'" y="'+y+'" width="46" height="34" fill="#fbfcfd" stroke="'+INK+'" stroke-width="1.25"/><line x1="'+x+'" y1="'+(y+11)+'" x2="'+(x+46)+'" y2="'+(y+11)+'" stroke="'+MUT+'" stroke-width="1.25"/><line x1="'+x+'" y1="'+(y+22)+'" x2="'+(x+46)+'" y2="'+(y+22)+'" stroke="'+MUT+'" stroke-width="1.25"/>';
+  const server=(x,y)=>{let s='<rect x="'+x+'" y="'+y+'" width="46" height="34" fill="#fbfcfd" stroke="'+LINE+'" stroke-width="1.2"/>';for(const d of [9,17,25])s+='<line x1="'+(x+7)+'" y1="'+(y+d)+'" x2="'+(x+30)+'" y2="'+(y+d)+'" stroke="'+MUT+'" stroke-width="4"/>';return s+'<circle cx="'+(x+38)+'" cy="'+(y+9)+'" r="2.5" fill="#0d8a5a"/>'};
+  const disk=(x,y)=>'<rect x="'+x+'" y="'+y+'" width="46" height="34" fill="#fbfcfd" stroke="'+LINE+'" stroke-width="1.2"/><line x1="'+x+'" y1="'+(y+11)+'" x2="'+(x+46)+'" y2="'+(y+11)+'" stroke="'+MUT+'" stroke-width="1.25"/><line x1="'+x+'" y1="'+(y+22)+'" x2="'+(x+46)+'" y2="'+(y+22)+'" stroke="'+MUT+'" stroke-width="1.25"/>';
   let s='<svg xmlns="http://www.w3.org/2000/svg" class="topo plprov" viewBox="0 0 1000 656" role="img" aria-labelledby="'+id+'-t '+id+'-d"><title id="'+id+'-t">Resource providers, inventories, traits and an aggregate</title><desc id="'+id+'-d">Three root providers in one Placement aggregate agg-ceph. compute01 has VCPU 12 of 32 used, MEMORY_MB 9728 of 15872 and DISK_GB 200 of 500, and the trait HW_CPU_X86_AVX2. compute02 has VCPU 40 of 64, MEMORY_MB 44544 of 65024 and DISK_GB 310 of 1000, the traits HW_CPU_X86_AVX2 and HW_CPU_X86_AVX512F, and a child provider compute02_pci_0000_84_00_0 with VGPU 1 of 4. ceph-vms is a sharing provider with DISK_GB 2400 of 20000 and the trait MISC_SHARES_VIA_AGGREGATE. Capacity is (total minus reserved) times allocation ratio.</desc>';
   s+='<g'+dim('agg')+'><rect x="12" y="46" width="976" height="536" fill="none" stroke="'+AGG+'" stroke-width="2.5" stroke-dasharray="8 6"/>'+T(24,34,'agg-ceph','fill:'+AGG+';font-size:17px;font-weight:600')+T(112,34,'a Placement aggregate: a UUID that groups providers',S)+'</g>';
   for(const pid of ['c01','c02','ceph']){const P=PL_PROV[pid],[c,f,w]=frame(pid),y=64;
@@ -2222,7 +2234,7 @@ function plProvSVG(o={}){
   s+='<g'+pdim('c01')+'>'+T(50,500,'No child providers.',S)+T(50,518,'Its disk is local to the host.',S)+'</g>';
   s+='<g'+pdim('ceph')+'>'+T(742,280,'Not a compute host:',S)+T(742,298,'no VCPU, no MEMORY_MB.',S)+'</g>';
   /* legend */
-  s+='<rect x="20" y="618" width="30" height="16" fill="'+INK+'"/>'+T(58,631,'used','fill:'+INK+';font-size:15px')+'<rect x="120" y="618" width="30" height="16" fill="#ffffff" stroke="'+INK+'"/>'+T(158,631,'free','fill:'+INK+';font-size:15px')+
+  s+='<rect x="20" y="618" width="30" height="16" fill="#475569"/>'+T(58,631,'used','fill:'+INK+';font-size:15px')+'<rect x="120" y="618" width="30" height="16" fill="#ffffff" stroke="'+LINE+'"/>'+T(158,631,'free','fill:'+INK+';font-size:15px')+
     '<rect x="220" y="618" width="30" height="16" fill="'+ACC+'"/>'+T(258,631,'the amount a request asks','fill:'+INK+';font-size:15px')+
     '<line x1="480" y1="626" x2="520" y2="626" stroke="'+AGG+'" stroke-width="2.5" stroke-dasharray="8 6"/>'+T(528,631,'aggregate','fill:'+INK+';font-size:15px')+
     '<rect x="640" y="616" width="30" height="20" fill="'+WASH+'" stroke="'+ACC+'" stroke-width="3"/>'+T(678,631,'supplies the request','fill:'+INK+';font-size:15px');
@@ -2403,7 +2415,7 @@ const FIRST=[
  {rows:[['VCPU','(8 − 0) × 4.0 = 32 · used 13 · free 19 · asks 1',1],['MEMORY_MB','(16384 − 512) × 1.0 = 15872 · used 11776 · free 4096 · asks 2048',1],['DISK_GB','(500 − 0) × 1.0 = 500 · used 220 · free 280 · asks 20',1],['Traits','HW_CPU_X86_AVX2 · no COMPUTE_STATUS_DISABLED'],['Provider generation','43 → 44 (other claim) → 45 (this claim)',1],['Answer','claimed after a server-side retry',1]],
   t:'Another scheduler worker claimed compute01 at the same time. The provider generation changed between the check and the write. Placement retried the write itself, checked the capacity again and accepted it.',a:'Yes'}];
 choose('pick',0,i=>{const c=FIRST[i];
-  $('firstView').innerHTML=flow([['Flavor m1.small','VCPU 1 · MEMORY_MB 2048 · DISK_GB 20','purple'],['Query','GET /allocation_<wbr>candidates'],['compute01','(total − reserved) × ratio − used','gold'],['Answer',c.a,c.a==='Yes'?'green':'']])+fields(c.rows)+'<p class="summary">'+c.t+'</p>'});
+  $('firstView').innerHTML=flow([['Flavor m1.small','VCPU 1 · MEMORY_MB 2048 · DISK_GB 20'],['Query','GET /allocation_<wbr>candidates'],['compute01','(total − reserved) × ratio − used'],['Answer',c.a]])+fields(c.rows)+'<p class="summary">'+c.t+'</p>'});
 
 /* ---- 01.2 callers ---- */
 const ARCH=[['op','ks','api','nc','sch','sc','plc','pdb'],['op','ks','api','nc','sch','sc','plc','pdb','neu'],['op','ks','api','nc','sch','sc','plc','pdb','cyb'],['op','ks','api','plc','pdb']];

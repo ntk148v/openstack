@@ -92,21 +92,21 @@ const PL_PROV={
   ceph:{name:'ceph-vms',sub:'sharing provider',x:722,w:258,traits:['MISC_SHARES_VIA_AGGREGATE'],inv:[['DISK_GB',20000,0,1.0,2400]]}
 };
 function plProvSVG(o={}){
-  const id=o.id||'pp',INK='#1b2430',MUT='#56606c',ACC='#a0186a',WASH='#f4e2ec',ERR='#c0392b',ERRW='#fbe4e1',AGG='#7c3aed',sup=o.sup||null,bad=new Set(o.bad||[]);
+  const id=o.id||'pp',INK='#1b2430',LINE='#8e97a0',HOST='#f3f6f8',MUT='#56606c',ACC='#a0186a',WASH='#f4e2ec',ERR='#c0392b',ERRW='#fbe4e1',AGG='#7c3aed',sup=o.sup||null,bad=new Set(o.bad||[]);
   const T=(x,y,t,st)=>'<text x="'+x+'" y="'+y+'" style="'+st+'">'+t+'</text>';
   const H='fill:'+INK+';font-size:18px;font-weight:600',S='fill:'+MUT+';font-size:14px',L='fill:'+INK+';font-size:16px;font-weight:600';
   const dim=k=>o.focus&&o.focus!=='prov'&&o.focus!==k||o.focus==='prov'&&k!=='prov'?' opacity="0.28"':'';
   const pdim=pid=>sup&&!sup[pid]&&!bad.has(pid)?' opacity="0.3"':'';
-  const frame=pid=>bad.has(pid)?[ERR,ERRW,3]:sup&&sup[pid]?[ACC,WASH,3]:[INK,'#fbfcfd',1.5];
+  const frame=pid=>bad.has(pid)?[ERR,ERRW,3]:sup&&sup[pid]?[ACC,WASH,3]:[LINE,'#fbfcfd',1.2];
   const ask={VCPU:1,MEMORY_MB:2048,DISK_GB:20,VGPU:1};
   const bars=(pid,x,y,w,inv)=>{let s='';inv.forEach(([rc,total,res,ratio,used],k)=>{const by=y+k*80,cap=(total-res)*ratio,uw=Math.round(w*used/cap),on=sup&&sup[pid]&&sup[pid].includes(rc),aw=on?Math.max(4,Math.round(w*ask[rc]/cap)):0;
       s+='<g'+dim('inv')+(sup&&sup[pid]&&!on?' opacity="0.35"':'')+'>'+T(x,by,rc,on?'fill:'+ACC+';font-size:16px;font-weight:600':L)+
-        '<rect x="'+x+'" y="'+(by+7)+'" width="'+w+'" height="18" fill="#ffffff" stroke="'+INK+'" stroke-width="1.25"/><rect x="'+x+'" y="'+(by+7)+'" width="'+uw+'" height="18" fill="'+INK+'"/>'+
+        '<rect x="'+x+'" y="'+(by+7)+'" width="'+w+'" height="18" fill="#ffffff" stroke="'+LINE+'" stroke-width="1.2"/><rect x="'+x+'" y="'+(by+7)+'" width="'+uw+'" height="18" fill="#475569"/>'+
         (on?'<rect x="'+(x+uw)+'" y="'+(by+7)+'" width="'+aw+'" height="18" fill="'+ACC+'"/>':'')+
         T(x,by+43,'used '+used+' of '+cap,S)+T(x,by+60,'('+total+' − '+res+') × '+ratio.toFixed(1),S)+'</g>'});return s};
   const tags=(x,y,list,fs=14)=>{let s='<g'+dim('trait')+'>',cx=x;list.forEach(t=>{const w=Math.round(t.length*fs*0.67)+16;s+='<rect x="'+cx+'" y="'+y+'" width="'+w+'" height="26" fill="#eef1f4" stroke="'+MUT+'" stroke-width="1"/>'+T(cx+8,y+18,t,'fill:'+INK+';font-size:'+fs+'px');cx+=w+8});return s+'</g>'};
-  const server=(x,y)=>{let s='<rect x="'+x+'" y="'+y+'" width="46" height="34" fill="#fbfcfd" stroke="'+INK+'" stroke-width="1.25"/>';for(const d of [9,17,25])s+='<line x1="'+(x+7)+'" y1="'+(y+d)+'" x2="'+(x+30)+'" y2="'+(y+d)+'" stroke="'+MUT+'" stroke-width="4"/>';return s+'<circle cx="'+(x+38)+'" cy="'+(y+9)+'" r="2.5" fill="#0d8a5a"/>'};
-  const disk=(x,y)=>'<rect x="'+x+'" y="'+y+'" width="46" height="34" fill="#fbfcfd" stroke="'+INK+'" stroke-width="1.25"/><line x1="'+x+'" y1="'+(y+11)+'" x2="'+(x+46)+'" y2="'+(y+11)+'" stroke="'+MUT+'" stroke-width="1.25"/><line x1="'+x+'" y1="'+(y+22)+'" x2="'+(x+46)+'" y2="'+(y+22)+'" stroke="'+MUT+'" stroke-width="1.25"/>';
+  const server=(x,y)=>{let s='<rect x="'+x+'" y="'+y+'" width="46" height="34" fill="#fbfcfd" stroke="'+LINE+'" stroke-width="1.2"/>';for(const d of [9,17,25])s+='<line x1="'+(x+7)+'" y1="'+(y+d)+'" x2="'+(x+30)+'" y2="'+(y+d)+'" stroke="'+MUT+'" stroke-width="4"/>';return s+'<circle cx="'+(x+38)+'" cy="'+(y+9)+'" r="2.5" fill="#0d8a5a"/>'};
+  const disk=(x,y)=>'<rect x="'+x+'" y="'+y+'" width="46" height="34" fill="#fbfcfd" stroke="'+LINE+'" stroke-width="1.2"/><line x1="'+x+'" y1="'+(y+11)+'" x2="'+(x+46)+'" y2="'+(y+11)+'" stroke="'+MUT+'" stroke-width="1.25"/><line x1="'+x+'" y1="'+(y+22)+'" x2="'+(x+46)+'" y2="'+(y+22)+'" stroke="'+MUT+'" stroke-width="1.25"/>';
   let s='<svg xmlns="http://www.w3.org/2000/svg" class="topo plprov" viewBox="0 0 1000 656" role="img" aria-labelledby="'+id+'-t '+id+'-d"><title id="'+id+'-t">Resource providers, inventories, traits and an aggregate</title><desc id="'+id+'-d">Three root providers in one Placement aggregate agg-ceph. compute01 has VCPU 12 of 32 used, MEMORY_MB 9728 of 15872 and DISK_GB 200 of 500, and the trait HW_CPU_X86_AVX2. compute02 has VCPU 40 of 64, MEMORY_MB 44544 of 65024 and DISK_GB 310 of 1000, the traits HW_CPU_X86_AVX2 and HW_CPU_X86_AVX512F, and a child provider compute02_pci_0000_84_00_0 with VGPU 1 of 4. ceph-vms is a sharing provider with DISK_GB 2400 of 20000 and the trait MISC_SHARES_VIA_AGGREGATE. Capacity is (total minus reserved) times allocation ratio.</desc>';
   s+='<g'+dim('agg')+'><rect x="12" y="46" width="976" height="536" fill="none" stroke="'+AGG+'" stroke-width="2.5" stroke-dasharray="8 6"/>'+T(24,34,'agg-ceph','fill:'+AGG+';font-size:17px;font-weight:600')+T(112,34,'a Placement aggregate: a UUID that groups providers',S)+'</g>';
   for(const pid of ['c01','c02','ceph']){const P=PL_PROV[pid],[c,f,w]=frame(pid),y=64;
@@ -119,7 +119,7 @@ function plProvSVG(o={}){
   s+='<g'+pdim('c01')+'>'+T(50,500,'No child providers.',S)+T(50,518,'Its disk is local to the host.',S)+'</g>';
   s+='<g'+pdim('ceph')+'>'+T(742,280,'Not a compute host:',S)+T(742,298,'no VCPU, no MEMORY_MB.',S)+'</g>';
   /* legend */
-  s+='<rect x="20" y="618" width="30" height="16" fill="'+INK+'"/>'+T(58,631,'used','fill:'+INK+';font-size:15px')+'<rect x="120" y="618" width="30" height="16" fill="#ffffff" stroke="'+INK+'"/>'+T(158,631,'free','fill:'+INK+';font-size:15px')+
+  s+='<rect x="20" y="618" width="30" height="16" fill="#475569"/>'+T(58,631,'used','fill:'+INK+';font-size:15px')+'<rect x="120" y="618" width="30" height="16" fill="#ffffff" stroke="'+LINE+'"/>'+T(158,631,'free','fill:'+INK+';font-size:15px')+
     '<rect x="220" y="618" width="30" height="16" fill="'+ACC+'"/>'+T(258,631,'the amount a request asks','fill:'+INK+';font-size:15px')+
     '<line x1="480" y1="626" x2="520" y2="626" stroke="'+AGG+'" stroke-width="2.5" stroke-dasharray="8 6"/>'+T(528,631,'aggregate','fill:'+INK+';font-size:15px')+
     '<rect x="640" y="616" width="30" height="20" fill="'+WASH+'" stroke="'+ACC+'" stroke-width="3"/>'+T(678,631,'supplies the request','fill:'+INK+';font-size:15px');

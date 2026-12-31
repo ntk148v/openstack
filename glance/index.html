@@ -64,11 +64,8 @@
   --dg-cur: oklch(77% 0.16 70); --dg-cur-line: oklch(40% 0.1 45);
   --dg-par: oklch(95% 0.06 90); --dg-note-fill: oklch(96% 0.03 165); --dg-note-line: oklch(68% 0.13 165);
   /* Tints for the guide's flow boxes and packet headers */
-  --tint-blue-fill: oklch(92% 0.03 255); --tint-blue-ink: oklch(36% 0.12 260);
   --tint-green-fill: oklch(92% 0.035 165); --tint-green-ink: oklch(35% 0.08 165);
-  --tint-violet-fill: oklch(92% 0.03 295); --tint-violet-ink: oklch(38% 0.12 295);
   --tint-gold-fill: oklch(92% 0.05 80); --tint-gold-ink: oklch(40% 0.09 65);
-  --tint-slate-fill: oklch(89% 0.01 245);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -148,7 +145,8 @@ figure.diagram figcaption { margin-top: var(--space-md); max-width: 75ch; }
 .legend3 { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-md); font: 500 var(--text-sm)/1.4 var(--font-body); color: var(--color-ink-2); margin: var(--space-sm) 0 var(--space-2xs); }
 .legend3 span { display: inline-flex; align-items: center; gap: var(--space-xs); }
 .legend3 i { display: inline-block; width: 22px; height: 0; border-top: 3.5px solid var(--c); }
-.legend3 i.dash { border-top: 2px dashed var(--color-muted); }
+.legend3 i.dash { border-top: 2px dashed var(--c, var(--color-muted)); }
+.legend3 i.dot { border-top: 2px dotted var(--c); }
 .legend3 i.plan { border-top: 2px dotted var(--dg-plan); }
 .bdg { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--color-ink-2); color: var(--color-sheet); font: 600 10px/1 var(--font-display); }
 .bdg.cur { background: var(--dg-cur); color: var(--color-ink); }
@@ -207,14 +205,14 @@ svg.seq .lane { fill: var(--dg-host); stroke: var(--dg-line); }
 svg.seq .lanet { font-size: 12px; font-weight: 600; text-anchor: middle; fill: var(--color-ink); }
 svg.seq .life { stroke: var(--color-rule); stroke-dasharray: 3 4; }
 svg.seq .sm { fill: none; stroke-width: 1.8; }
-svg.seq .sm.api { stroke: var(--net-lan1); }
-svg.seq .sm.rpc { stroke: var(--net-ext); stroke-dasharray: 6 3; }
-svg.seq .sm.db { stroke: var(--net-lan2); stroke-dasharray: 2 3; }
+svg.seq .sm.api { stroke: var(--net-ext); }
+svg.seq .sm.rpc { stroke: var(--net-ctl); stroke-dasharray: 6 3; }
+svg.seq .sm.db { stroke: var(--net-ctl); stroke-dasharray: 2 3; }
 svg.seq .sm.local { stroke: var(--net-ctl); }
 svg.seq .sm.pkt { stroke: var(--net-tun); stroke-width: 2.4; }
-svg.seq .sm-api { fill: var(--net-lan1); }
-svg.seq .sm-rpc { fill: var(--net-ext); }
-svg.seq .sm-db { fill: var(--net-lan2); }
+svg.seq .sm-api { fill: var(--net-ext); }
+svg.seq .sm-rpc { fill: var(--net-ctl); }
+svg.seq .sm-db { fill: var(--net-ctl); }
 svg.seq .sm-local { fill: var(--net-ctl); }
 svg.seq .sm-pkt { fill: var(--net-tun); }
 svg.seq .sl { font-size: 11.5px; text-anchor: middle; fill: var(--color-ink-2); paint-order: stroke; stroke: var(--color-sheet); stroke-width: 3px; }
@@ -437,23 +435,34 @@ tr:last-child td { border-bottom: var(--rule-hair) solid var(--color-rule); }
 
 /* Flows, boxes and packet headers */
 .flow { display: flex; align-items: stretch; gap: 0; margin: var(--space-md) 0; }
-.box, .packet > div { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: var(--space-sm) var(--space-xs); font: 500 var(--text-md)/1.35 var(--font-display); overflow-wrap: anywhere; background: var(--tint-blue-fill); color: var(--tint-blue-ink); }
-.box span, .packet span { display: block; margin-top: var(--space-2xs); font: 400 var(--text-sm)/1.3 var(--font-body); }
-.arr { display: grid; place-content: center; padding: var(--space-2xs) var(--space-xs); font: 400 var(--text-lg)/1 var(--font-display); color: var(--color-muted); }
-.green, .packet .green { background: var(--tint-green-fill); color: var(--tint-green-ink); }
-.purple, .packet .purple { background: var(--tint-violet-fill); color: var(--tint-violet-ink); }
-.gold, .packet .gold { background: var(--tint-gold-fill); color: var(--tint-gold-ink); }
-.slate, .packet .slate { background: var(--tint-slate-fill); color: var(--color-ink-2); }
+.box, .packet > div { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: var(--space-sm) var(--space-xs); font: 600 var(--text-md)/1.35 var(--font-display); overflow-wrap: anywhere; background: var(--dg-node); border: var(--rule-hair) solid var(--dg-line); border-radius: 2px; color: var(--color-ink); }
+.box span, .packet span { display: block; margin-top: var(--space-2xs); font: 400 var(--text-sm)/1.3 var(--font-body); color: var(--color-muted); }
+.box.on { outline: 2px solid var(--color-accent); outline-offset: -1px; }
+.box.off { border-style: dashed; background: transparent; }
+.first .box.off { color: var(--color-on-ink); }
+.first .box.off span { color: var(--color-on-ink-2); }
+/* A connector is a thin line with a head. The glyph stays in the markup for screen readers. */
+.arr { position: relative; flex: 0 0 28px; height: 28px; align-self: center; font-size: 0; color: var(--color-muted); }
+.arr::before { content: ""; position: absolute; top: 13px; left: 2px; right: 2px; border-top: 1.5px solid currentColor; }
+.arr::after { content: ""; position: absolute; top: 10px; right: 2px; width: 6px; height: 6px; border: solid currentColor; border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); }
+.arr.rev { transform: scaleX(-1); }
+.arr.both { background: linear-gradient(currentColor, currentColor) center / 24px 1.5px no-repeat; }
+.arr.both::before { top: 10px; right: auto; width: 6px; height: 6px; border: solid currentColor; border-width: 0 0 1.5px 1.5px; transform: rotate(45deg); }
+.arr.plus { font: 500 var(--text-lg)/28px var(--font-display); text-align: center; }
+.arr.plus::before, .arr.plus::after { content: none; }
+.first .arr { color: var(--color-on-ink-2); }
+/* Five or more boxes in a row: smaller names and shorter connectors, so that names stay on one line. */
+.flow:has(> .box:nth-child(9)) .box { font-size: var(--text-sm); padding-inline: var(--space-3xs); }
+.flow:has(> .box:nth-child(9)) .arr { flex-basis: 20px; }
 .packet { display: flex; flex-wrap: wrap; gap: var(--space-3xs); margin: var(--space-sm) 0; }
-.packet > div { flex: 1 1 74px; min-height: 68px; font: 500 var(--text-sm)/1.35 var(--font-display); }
+.packet > div { flex: 1 1 74px; min-height: 68px; font: 600 var(--text-sm)/1.35 var(--font-display); }
 .packet span { font: 400 var(--text-xs)/1.3 var(--font-outlier); }
-.packet.hdr > div { flex: 1 1 90px; padding: var(--space-xs); font: 500 var(--text-sm)/1.3 var(--font-display); align-items: flex-start; text-align: left; }
+.packet.hdr > div { flex: 1 1 90px; padding: var(--space-xs); font: 600 var(--text-sm)/1.3 var(--font-display); }
 .packet.hdr span { margin-top: var(--space-2xs); font: 400 var(--text-xs)/1.35 var(--font-outlier); }
-.packet.hdr .o { background: var(--tint-slate-fill); color: var(--color-ink-2); }
-.packet.hdr .t { background: var(--tint-gold-fill); color: var(--tint-gold-ink); }
-.packet.hdr .i { background: var(--tint-blue-fill); color: var(--tint-blue-ink); }
+.packet .o { border-top: 3px solid var(--net-ctl); }
+.packet .t { border-top: 3px solid var(--net-tun); }
+.packet .i { border-top: 3px solid var(--net-lan1); }
 .flow.tight .box { font-size: var(--text-sm); }
-.flow.tight .arr { padding: var(--space-2xs); }
 .stack { background: var(--color-sheet); border-top: var(--rule-bar) solid var(--color-rule-2); padding: var(--space-md); }
 .stack .box { background: var(--dg-node); border: var(--rule-hair) solid var(--color-rule); color: var(--color-ink); }
 .stack .arr { padding: 0; }
@@ -462,19 +471,22 @@ tr:last-child td { border-bottom: var(--rule-hair) solid var(--color-rule); }
 .stack .box.driver { background: var(--color-ink); color: var(--color-sheet); border-color: var(--color-ink); }
 .stack .box.dp { background: var(--tint-green-fill); color: var(--tint-green-ink); }
 .stack p { margin: var(--space-sm) 0 0; font-size: var(--text-md); }
-#learnView .box { border: var(--rule-hair) solid var(--color-rule); }
 
 /* Layered architecture boxes */
 .layer { display: flex; gap: var(--space-sm); margin: var(--space-xs) 0; position: relative; }
 .arch { background: var(--color-sheet); }
 .arch:has(#physical) { background: var(--color-sheet); }
 .arch .box { font-size: var(--text-md); padding: var(--space-sm); min-height: 67px; }
-.bus, .down { font: 500 var(--text-sm)/1.45 var(--font-display); text-align: center; }
-.bus { padding: var(--space-xs) var(--space-sm); background: var(--color-ink); color: var(--color-on-ink); }
-.down { color: var(--color-muted); padding: var(--space-3xs) 0; }
-.arch .layer + .layer::before { content: ""; position: absolute; top: calc(var(--space-xs) * -1); height: var(--space-xs); width: 2px; left: 50%; background: var(--dg-line); }
-.arch .layer:has(.box:nth-child(2):last-child) + .layer:has(.box:nth-child(2):last-child)::before { width: 100%; left: 0; background: linear-gradient(to right, transparent 24.5%, var(--dg-line) 24.5% 24.8%, transparent 24.8% 75.2%, var(--dg-line) 75.2% 75.5%, transparent 75.5%); }
-.arch .layer:has(.box:nth-child(3)) + .layer:has(.box:nth-child(3))::before { width: 100%; left: 0; background: linear-gradient(to right, transparent 16%, var(--dg-line) 16% 16.3%, transparent 16.3% 49.85%, var(--dg-line) 49.85% 50.15%, transparent 50.15% 83.7%, var(--dg-line) 83.7% 84%, transparent 84%); }
+.bus, .down { font: 500 var(--text-sm)/1.45 var(--font-display); text-align: center; margin: 14px 0; }
+.arch .bus { padding: var(--space-3xs) var(--space-sm); background: var(--color-sheet-2); border: var(--rule-hair) solid var(--dg-line); border-radius: 999px; color: var(--color-ink); }
+.down { color: var(--color-muted); }
+.arch .layer { margin: 14px 0; }
+/* Connectors between layers: each box has a short line to the layer, label or bus above and below it. .alone has no line below it. */
+.arch .layer ~ .layer > .box::before, .arch .layer:has(+ .down, + .bus) > .box::after { content: ""; position: absolute; left: 50%; height: 14px; border-left: 1.5px solid var(--dg-line); }
+.arch .layer ~ .layer > .box::before { bottom: 100%; }
+.arch .layer:has(+ .down, + .bus) > .box::after { top: 100%; }
+.arch .layer:has(.box + .box) + .layer > .box:only-child::before, .arch .layer > .box.alone::after { content: none; }
+.arch .layer:has(.box + .box):has(+ .layer > .box:only-child) > .box::after { content: ""; position: absolute; left: 50%; top: 100%; height: 14px; border-left: 1.5px solid var(--dg-line); }
 
 /* Frame fields, calculators, bars */
 #framefields button { flex: 1; min-width: 100px; min-height: 56px; text-align: center; }
@@ -560,8 +572,8 @@ button[data-case] { margin: var(--space-xs) var(--space-2xs) 0 0; background: va
   .scene { padding: var(--space-sm) var(--space-xs); }
   .inspector, .opts { padding: var(--space-md); }
   .flow { flex-direction: column; }
-  .arr { padding: 0; line-height: 1.35; }
-  .flow .arr { transform: rotate(90deg); align-self: center; }
+  .flow .arr { flex-basis: 28px; width: 28px; transform: rotate(90deg); }
+  .flow .arr.rev { transform: rotate(-90deg); }
   .box { padding: var(--space-sm); }
   .calc { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .calc label:first-child { grid-column: 1 / -1; }
@@ -571,9 +583,11 @@ button[data-case] { margin: var(--space-xs) var(--space-2xs) 0 0; background: va
   .tbl table { min-width: 520px; }
   .packet > div { flex-basis: 82px; }
   .layer { gap: var(--space-2xs); }
+  .layer:has(> .box:nth-child(4)) { flex-wrap: wrap; }
+  .layer:has(> .box:nth-child(4)) > .box { flex-basis: 45%; }
   .arch .box { font-size: var(--text-sm); padding: var(--space-sm) var(--space-2xs); }
   .arch .layer:has(.box:nth-child(3)) { flex-direction: column; }
-  .arch .layer:has(.box:nth-child(3))::before { display: none; }
+  .arch .layer:has(.box:nth-child(3)) > .box:not(:first-child)::before, .arch .layer:has(.box:nth-child(3)) > .box:not(:last-child)::after { content: none; }
   .answers button { min-height: 44px; }
   .viewbar .seg { width: 100%; overflow: auto; flex-wrap: nowrap; }
   .viewbar .seg button { flex: 1 0 auto; }
@@ -896,13 +910,13 @@ delete = admin</pre>
 
 <section id="signing"><h2 data-no="05.2">Who made this image?</h2><p class="lead">A hash proves that the data did not change. A signature proves who signed it. Glance and Nova can each verify the signature with a certificate in the key manager.</p>
 <figure><div class="flow">
-<div class="box purple">Image author<span>signs the data with a private key</span></div>
+<div class="box">Image author<span>signs the data with a private key</span></div>
 <div class="arr">→</div>
 <div class="box">Barbican<span>stores the certificate</span></div>
 <div class="arr">→</div>
-<div class="box gold">glance-api<span>verifies at upload</span></div>
+<div class="box">glance-api<span>verifies at upload</span></div>
 <div class="arr">→</div>
-<div class="box green">nova-compute<span>verifies at download</span></div>
+<div class="box">nova-compute<span>verifies at download</span></div>
 </div><figcaption>Glance verifies when the four signature properties exist. Nova verifies when <code>[glance] verify_glance_signatures = True</code>; it is False by default.</figcaption></figure>
 <p>The image needs four properties: <code>img_signature</code> (the signature, base64), <code>img_signature_hash_method</code> (SHA-224, SHA-256, SHA-384 or SHA-512), <code>img_signature_key_type</code> (for example RSA-PSS) and <code>img_signature_certificate_uuid</code> (the ID of an X.509 certificate in Barbican). If the verification fails at upload, the upload fails and Glance deletes the image. <code>[key_manager] backend = barbican</code> is the default key manager.</p>
 <div class="tbl"><table>
@@ -1875,7 +1889,7 @@ const Flow=(()=>{
      Messages that can overlap run together, but never before the message that causes them.
      lanes: [id, name, note, column, row]. phases: [name, first message], null when the flow does not reach the phase.
      fail: 'drop' or 'gap', the last message rests at its receiver in the error state. run: {phase, keep}, from this phase on, other components fade. */
-  const KIND={api:'lan1',rpc:'ext',db:'lan2',local:'ctl',data:'tun'};
+  const KIND={api:'ext',rpc:'ctl',db:'ctl',local:'ctl',data:'tun'};
   function fromMsgs({lanes,frames,phases:names,msgs,work=WORK,fail=null,run=null,pitch=194,minCols=1}){
     const m={...FULL,chip:156,label:36},W=176,H=72,GO=1,WAIT=.6,cols=Math.max(...lanes.map(l=>l[3])),rows=Math.max(...lanes.map(l=>l[4])),TOP=r=>40+r*pitch,left=Math.min(...lanes.map(l=>l[3])),wide=Math.max(cols+1,minCols),X=c=>16+c*198+(minCols>1?(wide-cols-1-left)*99:0),comps={},ids=lanes.map(l=>l[0]);
     lanes.forEach(([id,label,sub,c,r])=>{comps[id]={x:X(c),y:TOP(r),w:W,h:H,label,sub,lane:[X(c)+W/2,TOP(r)+54],wide:false}});
@@ -2313,28 +2327,28 @@ const GSEQ={
    o.focus: 'rec' | 'store' | 'copy' highlights one kind of object. o.on: keys that answer a request (others are muted).
    o.status / o.stores replace the record values. */
 function glanceMapSVG(o={}){
-  const id=o.id||'gm',INK='#1b2430',MUT='#56606c',ACC='#a0186a',WASH='#f4e2ec',PAPER='#fbfcfd',DATA='#b06a00',on=o.on?new Set(o.on):null;
+  const id=o.id||'gm',INK='#1b2430',LINE='#8e97a0',HOST='#f3f6f8',MUT='#56606c',ACC='#a0186a',WASH='#f4e2ec',PAPER='#fbfcfd',DATA='#b06a00',on=o.on?new Set(o.on):null;
   const grp=k=>k==='rec'?'rec':/^(s-|l-)/.test(k)?'store':'copy';
   const dim=k=>on?(on.has(k)?'':' opacity="0.3"'):(o.focus&&grp(k)!==o.focus?' opacity="0.28"':'');
-  const hl=k=>!!(on&&on.has(k)),stroke=k=>hl(k)?' stroke="'+ACC+'" stroke-width="2.5"':' stroke="'+INK+'" stroke-width="1.75"';
+  const hl=k=>!!(on&&on.has(k)),stroke=k=>hl(k)?' stroke="'+ACC+'" stroke-width="2.5"':' stroke="'+LINE+'" stroke-width="1.2"';
   const TB=(x,y,t,sz,fill,anchor)=>'<text x="'+x+'" y="'+y+'"'+(anchor?' text-anchor="'+anchor+'"':'')+' style="fill:'+fill+';font-size:'+sz+'px;font-weight:600">'+t+'</text>';
   const TS=(x,y,t,sz,fill,anchor,mono)=>'<text x="'+x+'" y="'+y+'"'+(anchor?' text-anchor="'+anchor+'"':'')+' style="fill:'+fill+';font-size:'+sz+'px'+(mono?';font-family:var(--font-outlier,monospace)':'')+'">'+t+'</text>';
   /* pictograms: an RBD image (a block strip) and a file (a page with a folded corner) */
-  const rbd=(x,y,w,label,k)=>{const c=hl(k)?ACC:INK;let s='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="30" fill="'+(hl(k)?WASH:PAPER)+'" stroke="'+c+'" stroke-width="'+(hl(k)?2.5:1.5)+'"/>';
+  const rbd=(x,y,w,label,k)=>{const c=hl(k)?ACC:LINE;let s='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="30" fill="'+(hl(k)?WASH:PAPER)+'" stroke="'+c+'" stroke-width="'+(hl(k)?2.5:1.2)+'"/>';
     for(let i=0;i<3;i++)s+='<rect x="'+(x+8+i*9)+'" y="'+(y+8)+'" width="5" height="14" fill="'+MUT+'"/>';return s+TS(x+36,y+20,label,12,INK,null,true)};
-  const file=(x,y,w,label,k)=>{const c=hl(k)?ACC:INK;return '<path d="M'+x+' '+y+' h'+(w-12)+' l12 12 v18 h'+(-w)+' Z" fill="'+(hl(k)?WASH:PAPER)+'" stroke="'+c+'" stroke-width="'+(hl(k)?2.5:1.5)+'"/>'+TS(x+10,y+20,label,12,INK,null,true)};
+  const file=(x,y,w,label,k)=>{const c=hl(k)?ACC:LINE;return '<path d="M'+x+' '+y+' h'+(w-12)+' l12 12 v18 h'+(-w)+' Z" fill="'+(hl(k)?WASH:PAPER)+'" stroke="'+c+'" stroke-width="'+(hl(k)?2.5:1.2)+'"/>'+TS(x+10,y+20,label,12,INK,null,true)};
   const line=(d,c,dash,k)=>'<path d="'+d+'" fill="none" stroke="'+(hl(k)?ACC:c)+'" stroke-width="2.5"'+(dash?' stroke-dasharray="7 5"':'')+'/>';
   let s='<svg xmlns="http://www.w3.org/2000/svg" class="topo glancemap" viewBox="0 0 1000 560" role="img" aria-labelledby="'+id+'-t '+id+'-d"><title id="'+id+'-t">One image, how many copies?</title><desc id="'+id+'-d">The record of ubuntu-24.04 in the glance database has two locations. One points to the RBD image images/ID with its protected snapshot snap in the Ceph pool images, the Glance store ceph. The other points to the file ID in the Glance store file, an NFS export of nfs01 mounted on every controller. Outside Glance, Ceph holds two clones of images/ID@snap: the root disk of vm-a in the pool vms and a bootable volume in the pool volumes. compute01 with local disks holds a downloaded copy in its image cache _base.</desc>';
   /* Ceph cluster: pool images (Glance store ceph), pool vms (Nova), pool volumes (Cinder) */
-  s+='<rect x="20" y="20" width="960" height="190" fill="none" stroke="'+INK+'" stroke-width="2.5"/>'+TB(34,46,'Ceph cluster',18,INK)+TS(966,44,'MON .61–.63',13,MUT,'end');
-  s+='<g'+dim('s-ceph')+'><rect x="36" y="60" width="300" height="136" fill="none"'+stroke('s-ceph')+'/>'+TB(48,82,'pool images',15,INK)+TS(324,81,'Glance store ceph',12,MUT,'end')+rbd(48,96,276,'images/&lt;id&gt;','s-ceph')+'<rect x="48" y="140" width="190" height="28" fill="'+(hl('s-ceph')?WASH:'#e3e7ec')+'" stroke="'+(hl('s-ceph')?ACC:INK)+'" stroke-width="1.25"/>'+TS(58,159,'@snap · protected',12,INK,null,true)+'</g>';
+  s+='<rect x="20" y="20" width="960" height="190" fill="'+HOST+'" stroke="'+LINE+'" stroke-width="1.2"/>'+TB(34,46,'Ceph cluster',18,INK)+TS(966,44,'MON .61–.63',13,MUT,'end');
+  s+='<g'+dim('s-ceph')+'><rect x="36" y="60" width="300" height="136" fill="none"'+stroke('s-ceph')+'/>'+TB(48,82,'pool images',15,INK)+TS(324,81,'Glance store ceph',12,MUT,'end')+rbd(48,96,276,'images/&lt;id&gt;','s-ceph')+'<rect x="48" y="140" width="190" height="28" fill="'+(hl('s-ceph')?WASH:'#e3e7ec')+'" stroke="'+(hl('s-ceph')?ACC:LINE)+'" stroke-width="1.25"/>'+TS(58,159,'@snap · protected',12,INK,null,true)+'</g>';
   s+='<g'+dim('vms')+'><rect x="352" y="60" width="300" height="136" fill="none"'+stroke('vms')+'/>'+TB(364,82,'pool vms',15,INK)+TS(640,81,'Nova, Ceph layout',12,MUT,'end')+rbd(364,96,276,'vms/&lt;vm-a uuid&gt;_disk','vms')+TS(364,150,'parent: images/&lt;id&gt;@snap',12,MUT,null,true)+TS(364,170,'root disk of vm-a',12,MUT)+'</g>';
   s+='<g'+dim('vol')+'><rect x="668" y="60" width="296" height="136" fill="none"'+stroke('vol')+'/>'+TB(680,82,'pool volumes',15,INK)+TS(952,81,'Cinder',12,MUT,'end')+rbd(680,96,272,'volumes/volume-&lt;id&gt;','vol')+TS(680,150,'parent: images/&lt;id&gt;@snap',12,MUT,null,true)+TS(680,170,'a bootable volume',12,MUT)+'</g>';
   /* clone lines from the snapshot */
   s+='<g'+dim('c-vms')+'>'+line('M238 154 H344 V203 H500 V196',DATA,false,'c-vms')+'</g><g'+dim('c-vol')+'>'+line('M500 203 H816 V196',DATA,false,'c-vol')+'</g>';
   /* the record */
   const rows=[['name','ubuntu-24.04'],['id','&lt;id&gt;'],['status',o.status||'active'],['disk_format','raw'],['os_hash_value','9f86d0…'],['stores',o.stores||'ceph,file']];
-  s+='<g'+dim('rec')+'><rect x="340" y="250" width="320" height="226" fill="'+(hl('rec')?WASH:PAPER)+'"'+stroke('rec')+'/><rect x="340" y="250" width="320" height="34" fill="'+INK+'"/>'+TB(500,273,'Image record · glance database',15,'#eef1f4','middle');
+  s+='<g'+dim('rec')+'><rect x="340" y="250" width="320" height="226" fill="'+(hl('rec')?WASH:PAPER)+'"'+stroke('rec')+'/><line x1="340" y1="284" x2="660" y2="284" stroke="'+LINE+'" stroke-width="1.2"/>'+TB(500,273,'Image record · glance database',15,INK,'middle');
   rows.forEach(([k,v],i)=>{const y=310+i*27,ch=(k==='status'&&o.status)||(k==='stores'&&o.stores);s+=TS(356,y,k,13,MUT)+TS(644,y,v,13,ch?ACC:INK,'end',true)});
   s+=TS(500,466,'Read with glance-api over HTTPS :9292',12,MUT,'middle')+'</g>';
   /* locations */
@@ -2345,7 +2359,7 @@ function glanceMapSVG(o={}){
   /* compute01 with local disks */
   s+='<g'+dim('cmp')+'><rect x="700" y="250" width="280" height="190" fill="none"'+stroke('cmp')+'/>';
   for(const dy of [0,8,16])s+='<rect x="714" y="'+(262+dy)+'" width="30" height="5" fill="'+MUT+'"/>';
-  s+=TB(754,279,'compute01',17,INK)+TS(968,278,'local disks',12,MUT,'end')+TS(714,308,'/var/lib/nova/instances',12,MUT,null,true)+file(714,320,252,'_base/&lt;sha1 of id&gt;','cmp')+'<rect x="714" y="374" width="252" height="30" fill="'+PAPER+'" stroke="'+INK+'" stroke-width="1.25"/><rect x="714" y="374" width="252" height="8" fill="'+MUT+'"/>'+TS(724,398,'vm-a disk: qcow2 overlay',12,INK)+TS(714,428,'the overlay points to the _base file',12,MUT)+'</g>';
+  s+=TB(754,279,'compute01',17,INK)+TS(968,278,'local disks',12,MUT,'end')+TS(714,308,'/var/lib/nova/instances',12,MUT,null,true)+file(714,320,252,'_base/&lt;sha1 of id&gt;','cmp')+'<rect x="714" y="374" width="252" height="30" fill="'+PAPER+'" stroke="'+LINE+'" stroke-width="1.2"/><rect x="714" y="374" width="252" height="8" fill="'+MUT+'"/>'+TS(724,398,'vm-a disk: qcow2 overlay',12,INK)+TS(714,428,'the overlay points to the _base file',12,MUT)+'</g>';
   s+='<g'+dim('dl')+'>'+line('M660 340 H700',DATA,true,'dl')+TS(680,332,'GET',12,hl('dl')?ACC:DATA,'middle')+'</g>';
   /* legend */
   s+='<g>'+line('M20 520 H60',INK,false,'')+TS(68,525,'location in the record',14,INK)+line('M280 520 H320',DATA,false,'')+TS(328,525,'clone: shares data, copies nothing',14,INK)+line('M620 520 H660',DATA,true,'')+TS(668,525,'download through glance-api',14,INK)+'</g>';
@@ -2517,11 +2531,11 @@ function initGuide(o={}){
 /* Glance page script. Shared behaviour: src/guide.js. Models and walks: src/models-glance.js */
 /* 01.1 the first boot */
 const FIRST=[
-  {flow:[['nfs01','export /srv/glance','gold'],['glance-api ctl3','reads the NFS mount','purple'],['HAProxy','HTTPS :9292'],['nova-compute','writes _base, converts to raw','green'],['VM A','qcow2 overlay on _base','green']],sum:'Glance streams every byte. The image crosses the storage network, then the API network.',
+  {flow:[['nfs01','export /srv/glance'],['glance-api ctl3','reads the NFS mount'],['HAProxy','HTTPS :9292'],['nova-compute','writes _base, converts to raw'],['VM A','qcow2 overlay on _base']],sum:'Glance streams every byte. The image crosses the storage network, then the API network.',
    rows:[['Who reads the bytes','glance-api on the controller that HAProxy chose'],['Networks','nfs01 → ctl3 (storage), then ctl3 → compute01 (HTTPS through HAProxy)'],['Glance on the data path','Yes: GET /v2/images/<id>/file'],['What proves it','A GET /file line in glance-api.log on one controller, and a new file in _base on compute01'],['If glance-api stops','New boots on hosts without the base file fail. Running guests continue.']]},
-  {flow:[['nova-compute','reads the record and the location','purple'],['pool images','images/<id>@snap, raw','gold'],['pool vms','clone vms/<uuid>_disk','green'],['QEMU · librbd','reads the clone and its parent','green'],['VM A','root disk vda','green']],sum:'No image byte passes through Glance. Ceph creates a copy-on-write clone.',
+  {flow:[['nova-compute','reads the record and the location'],['pool images','images/<id>@snap, raw'],['pool vms','clone vms/<uuid>_disk'],['QEMU · librbd','reads the clone and its parent'],['VM A','root disk vda']],sum:'No image byte passes through Glance. Ceph creates a copy-on-write clone.',
    rows:[['Who reads the bytes','QEMU on compute01, through librbd, from the OSDs'],['Networks','compute01 → Ceph MONs and OSDs (storage network)'],['Glance on the data path','No. Glance answers the record and location calls only.'],['What proves it','rbd info vms/<uuid>_disk shows parent images/<id>@snap'],['If glance-api stops','New boots fail at the record call. Running guests continue.']]},
-  {flow:[['nova-api','reads the record from Glance','purple'],['nova-compute','finds the base file','gold'],['_base','raw file from an earlier boot','green'],['VM A','qcow2 overlay on _base','green']],sum:'The bytes are already on compute01. Glance supplies the record only.',
+  {flow:[['nova-api','reads the record from Glance'],['nova-compute','finds the base file'],['_base','raw file from an earlier boot'],['VM A','qcow2 overlay on _base']],sum:'The bytes are already on compute01. Glance supplies the record only.',
    rows:[['Who reads the bytes','QEMU on compute01, from the local disk'],['Networks','None for data'],['Glance on the data path','No. The record call still goes to Glance.'],['What proves it','No GET /file line for this boot. The base file timestamp is older than the server.'],['If glance-api stops','New boots fail at nova-api, because Nova must read the record. The cached file does not help.']]}];
 choose('pick',0,i=>{const F=FIRST[i];$('firstView').innerHTML=flow(F.flow.map(x=>[xesc(x[0]),xesc(x[1]),x[2]||'']))+'<p class="summary">'+F.sum+'</p>'+fields(F.rows.map(r=>[r[0],xesc(r[1])]))});
 /* 01.2 architecture */
@@ -2546,11 +2560,11 @@ const FMT=[[['Layout','QEMU copy-on-write. Only allocated clusters are stored.']
  [['Layout','VMware disk. Several subformats.'],['size vs virtual_size','Depends on the subformat'],['Nova, local disks','Converted by qemu-img'],['Nova, images_type = rbd','No clone'],['Format inspection','Only vmdk_allowed_types: streamOptimized, monolithicSparse by default']]];
 choose('fmtPick',0,i=>$('fmtView').innerHTML=fields(FMT[i]));
 /* 02.1 statuses */
-const ST=[[[['queued','POST /v2/images'],['saving','PUT /file','gold'],['active','data stored','green']],'The classic upload. No import plugins run. The policy upload_image controls it.'],
- [[['queued','POST /v2/images'],['uploading','PUT /stage','gold'],['importing','POST /import','gold'],['active','task success','green']],'The interoperable import. A worker holds the staged data until the task ends.'],
- [[['queued','POST /v2/images'],['saving','PUT /file','gold'],['killed','upload error','slate']],'The upload failed. Delete the image and upload again. The data is not readable.'],
- [[['active','in use'],['deactivated','POST /actions/deactivate','slate'],['active','POST /actions/reactivate','green']],'Deactivation blocks data access for non-admin users. Existing servers keep running.'],
- [[['active','in use'],['pending_delete','DELETE, delayed_delete = True','gold'],['deleted','glance-scrubber','slate']],'Without delayed delete, the image goes from active to deleted in one call, and the data goes at the same time.']];
+const ST=[[[['queued','POST /v2/images'],['saving','PUT /file'],['active','data stored']],'The classic upload. No import plugins run. The policy upload_image controls it.'],
+ [[['queued','POST /v2/images'],['uploading','PUT /stage'],['importing','POST /import'],['active','task success']],'The interoperable import. A worker holds the staged data until the task ends.'],
+ [[['queued','POST /v2/images'],['saving','PUT /file'],['killed','upload error','off']],'The upload failed. Delete the image and upload again. The data is not readable.'],
+ [[['active','in use'],['deactivated','POST /actions/deactivate','off'],['active','POST /actions/reactivate']],'Deactivation blocks data access for non-admin users. Existing servers keep running.'],
+ [[['active','in use'],['pending_delete','DELETE, delayed_delete = True'],['deleted','glance-scrubber','off']],'Without delayed delete, the image goes from active to deleted in one call, and the data goes at the same time.']];
 choose('stPick',0,i=>$('stView').innerHTML=flow(ST[i][0])+hint(ST[i][1]));
 /* 02.2 import */
 const IMPCAP=['The stage call reached ctl1. The import call reached ctl2, which forwarded it to ctl1 with worker_self_reference_url. The task, the plugins and the store write all run on ctl1.','glance-api, not the client, makes the outbound request. The filters check the URL at the API call and again at download time.','The image stays active during the copy. The policy copy_image allows only admin by default. The new location counts against image_size_total.','glance-download is not enabled by default. It uses the token of the user to read the image from the other region, and copies only the properties in extra_properties.'];
@@ -2564,16 +2578,16 @@ choose('visPick',0,i=>$('visView').innerHTML=fields(VIS[i]));
 /* 02.4 delete */
 $('delView').innerHTML=seqSVG(GSEQ.scrub,'sc');
 /* 03.2 rbd */
-const RBD=[[[['Record','disk_format raw, location rbd://…'],['images/<id>@snap','protected snapshot','gold'],['vms/<uuid>_disk','clone','green']],'Copy-on-write clone. No data moves. The boot is fast, and the image cannot be removed while the clone exists.'],
- [[['Record','disk_format qcow2'],['nova-compute','downloads through glance-api','gold'],['qemu-img','converts to raw'],['vms/<uuid>_disk','full copy','green']],'Nova cannot clone a qcow2 image. Each boot downloads and converts. Use the image_conversion plugin in a Ceph store.'],
- [[['Record','store file'],['images_rbd_glance_store_name','set on compute01?','gold'],['copy-image','to store ceph','gold'],['clone','after the copy','green']],'Without the option, Nova downloads through glance-api. With it, Nova asks Glance to copy the image into the local RBD store, then clones it.']];
+const RBD=[[[['Record','disk_format raw, location rbd://…'],['images/<id>@snap','protected snapshot'],['vms/<uuid>_disk','clone']],'Copy-on-write clone. No data moves. The boot is fast, and the image cannot be removed while the clone exists.'],
+ [[['Record','disk_format qcow2'],['nova-compute','downloads through glance-api'],['qemu-img','converts to raw'],['vms/<uuid>_disk','full copy']],'Nova cannot clone a qcow2 image. Each boot downloads and converts. Use the image_conversion plugin in a Ceph store.'],
+ [[['Record','store file'],['images_rbd_\u200bglance_store_\u200bname','set on compute01?'],['copy-image','to store ceph'],['clone','after the copy']],'Without the option, Nova downloads through glance-api. With it, Nova asks Glance to copy the image into the local RBD store, then clones it.']];
 choose('rbdPick',0,i=>$('rbdView').innerHTML=flow(RBD[i][0].map(x=>[xesc(x[0]),xesc(x[1]),x[2]||'']))+hint(RBD[i][1]));
 $('rbdMap').innerHTML=topoSVG(glanceModel('ceph'),{id:'rb',route:glanceWalk('ceph','boot').hops,reduced:true,animate:false});
 /* 04.1 cache */
-const CACHE=[[[['nova-compute','GET /file'],['ctl2 cache','miss','gold'],['store','read'],['ctl2','stream and write incomplete/<id>','green'],['cache','move to image_cache_dir','green']],[['Store read','Yes'],['Network','store → ctl2 → client'],['Evidence','A new file in image_cache_dir on ctl2']]],
- [[['nova-compute','GET /file'],['ctl2 cache','hit','green'],['client','stream from local disk','green']],[['Store read','No'],['Network','ctl2 → client'],['Evidence','The hit count in glance cache-list on ctl2']]],
- [[['admin','PUT /v2/cache/<id> on ctl1'],['ctl1','queue, then cache at once','gold'],['ctl1 cache','full copy','green']],[['Policy','cache_image: admin only'],['Scope','One node per call. Repeat with --host for ctl2 and ctl3.'],['Evidence','glance --host=https://ctl1:9292 cache-list']]],
- [[['cron','glance-cache-pruner'],['cache','oldest files removed until below image_cache_max_size','gold'],['cron','glance-cache-cleaner'],['incomplete/, invalid/','stalled and invalid files removed','green']],[['Limit','image_cache_max_size: 10 GiB, not a hard limit'],['Stalled after','image_cache_stall_time: 86400 s'],['Evidence','du -sh image_cache_dir before and after']]]];
+const CACHE=[[[['nova-compute','GET /file'],['ctl2 cache','miss','off'],['store','read'],['ctl2','stream and write incomplete/<id>'],['cache','move to image_cache_dir']],[['Store read','Yes'],['Network','store → ctl2 → client'],['Evidence','A new file in image_cache_dir on ctl2']]],
+ [[['nova-compute','GET /file'],['ctl2 cache','hit'],['client','stream from local disk']],[['Store read','No'],['Network','ctl2 → client'],['Evidence','The hit count in glance cache-list on ctl2']]],
+ [[['admin','PUT /v2/cache/<id> on ctl1'],['ctl1','queue, then cache at once'],['ctl1 cache','full copy']],[['Policy','cache_image: admin only'],['Scope','One node per call. Repeat with --host for ctl2 and ctl3.'],['Evidence','glance --host=https://ctl1:9292 cache-list']]],
+ [[['cron','glance-cache-pruner'],['cache','oldest files removed until below image_cache_max_size'],['cron','glance-cache-cleaner'],['incomplete/, invalid/','stalled and invalid files removed']],[['Limit','image_cache_max_size: 10 GiB, not a hard limit'],['Stalled after','image_cache_stall_time: 86400 s'],['Evidence','du -sh image_cache_dir before and after']]]];
 choose('cachePick',0,i=>$('cacheView').innerHTML=flow(CACHE[i][0].map(x=>[xesc(x[0]),xesc(x[1]),x[2]||'']))+fields(CACHE[i][1]));
 /* 05.1 policy evaluator */
 const RULES=[['download_image','rule:context_is_admin or (role:member and (project_id:%(project_id)s or project_id:%(member_id)s or \'community\':%(visibility)s or \'public\':%(visibility)s or \'shared\':%(visibility)s))',[1,0,1,1],'bob has only the reader role. Reading the record is allowed. Reading the data needs member.'],

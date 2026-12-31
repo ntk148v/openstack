@@ -36,11 +36,12 @@ node tools/test-flow.mjs    # flow player checks without a browser
 node tools/test-neutron-flow.mjs   # browser checks for the Neutron flow figures
 node tools/test-home-flow.mjs      # browser checks for the create request on the home page
 node tools/test-guide-flow.mjs nova  # the moving messages of the request explorer of one guide
+node tools/test-figures.mjs          # one box style in every figure, at desktop and phone width
 node tools/test-guides.mjs nova   # the generic guide checks for one guide
 node tools/screens.mjs screens 1280        # review screenshots into ./screens (ignored; use 390 for phone width)
 ```
 
-The parts do not depend on each other. To save time, run `test-flow.mjs`, `test-neutron-flow.mjs`, `test-home-flow.mjs`, `test-guide-flow.mjs`, `test.mjs neutron home` and `test.mjs guides` at the same time.
+The parts do not depend on each other. To save time, run `test-flow.mjs`, `test-neutron-flow.mjs`, `test-home-flow.mjs`, `test-guide-flow.mjs`, `test-figures.mjs`, `test.mjs neutron home` and `test.mjs guides` at the same time.
 
 Set `CHROME=/path/to/chrome` if `google-chrome` is not on the PATH.
 

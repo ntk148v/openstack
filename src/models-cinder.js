@@ -209,16 +209,16 @@ const CSEQ={
    o.focus: 'type' | 'be' | 'data' highlights one kind of object. o.on: keys that answer a request (others are muted).
    o.add: 'new' (vol-d in the ceph pool) | 'retype' (vol-a moved to the lvm pool) | 'snap' (a snapshot of vol-a) */
 function cinderMapSVG(o={}){
-  const id=o.id||'cm',INK='#1b2430',MUT='#56606c',ACC='#a0186a',WASH='#f4e2ec',PAPER='#fbfcfd',DATA='#b06a00',on=o.on?new Set(o.on):null;
+  const id=o.id||'cm',INK='#1b2430',LINE='#8e97a0',HOST='#f3f6f8',MUT='#56606c',ACC='#a0186a',WASH='#f4e2ec',PAPER='#fbfcfd',DATA='#b06a00',on=o.on?new Set(o.on):null;
   const grp=k=>k.startsWith('t-')?'type':k.startsWith('d-')?'data':'be';
   const dim=k=>on?(on.has(k)?'':' opacity="0.3"'):(o.focus&&grp(k)!==o.focus?' opacity="0.28"':'');
   const hl=k=>!!(on&&on.has(k));
   const TB=(x,y,t,sz,fill,anchor)=>'<text x="'+x+'" y="'+y+'"'+(anchor?' text-anchor="'+anchor+'"':'')+' style="fill:'+fill+';font-size:'+sz+'px;font-weight:600">'+t+'</text>';
   const TS=(x,y,t,sz,fill,anchor,mono)=>'<text x="'+x+'" y="'+y+'"'+(anchor?' text-anchor="'+anchor+'"':'')+' style="fill:'+fill+';font-size:'+sz+'px'+(mono?';font-family:var(--font-outlier,monospace)':'')+'">'+t+'</text>';
-  const cyl=(x,y,label,st)=>{const w=70,h=54,f=st==='on'?WASH:st==='ghost'?'none':PAPER,c=st==='on'?ACC:INK,sw=st==='on'?2.5:1.5,da=st==='ghost'?' stroke-dasharray="5 4"':'';
+  const cyl=(x,y,label,st)=>{const w=70,h=54,f=st==='on'?WASH:st==='ghost'?'none':PAPER,c=st==='on'?ACC:LINE,sw=st==='on'?2.5:1.2,da=st==='ghost'?' stroke-dasharray="5 4"':'';
     return '<path d="M'+x+' '+(y+7)+' v'+(h-14)+' a'+(w/2)+' 7 0 0 0 '+w+' 0 v'+(-(h-14))+'" fill="'+f+'" stroke="'+c+'" stroke-width="'+sw+'"'+da+'/><ellipse cx="'+(x+w/2)+'" cy="'+(y+7)+'" rx="'+(w/2)+'" ry="7" fill="'+f+'" stroke="'+c+'" stroke-width="'+sw+'"'+da+'/>'+TB(x+w/2,y+38,label,13,st==='ghost'?MUT:INK,'middle')};
-  const obj=(x,y,w,label,st,sub)=>{const c=st==='on'?ACC:INK,f=st==='on'?WASH:st==='ghost'?'none':PAPER,da=st==='ghost'?' stroke-dasharray="5 4"':'';
-    let s='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="30" fill="'+f+'" stroke="'+c+'" stroke-width="'+(st==='on'?2.5:1.5)+'"'+da+'/>';
+  const obj=(x,y,w,label,st,sub)=>{const c=st==='on'?ACC:LINE,f=st==='on'?WASH:st==='ghost'?'none':PAPER,da=st==='ghost'?' stroke-dasharray="5 4"':'';
+    let s='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="30" fill="'+f+'" stroke="'+c+'" stroke-width="'+(st==='on'?2.5:1.2)+'"'+da+'/>';
     for(let i=0;i<3;i++)s+='<rect x="'+(x+8+i*9)+'" y="'+(y+8)+'" width="5" height="14" fill="'+(st==='ghost'?'#b9c0c8':MUT)+'"/>';
     s+=TS(x+36,y+20,label,12,st==='ghost'?MUT:INK,null,true);if(sub)s+=TS(x,y+48,sub,12,st==='on'?ACC:MUT);return s};
   const arrow=(x1,y,x2,c,dash)=>'<line x1="'+x1+'" y1="'+y+'" x2="'+(x2-9)+'" y2="'+y+'" stroke="'+c+'" stroke-width="2"'+(dash?' stroke-dasharray="6 4"':'')+'/><path d="M'+(x2-10)+' '+(y-6)+' L'+x2+' '+y+' L'+(x2-10)+' '+(y+6)+' Z" fill="'+c+'"/>';
@@ -230,15 +230,15 @@ function cinderMapSVG(o={}){
   /* column heads */
   s+=TB(20,62,'Volume types',16,INK)+TB(730,62,'Where the bytes are',16,INK);
   /* host */
-  s+='<g'+dim('host')+'><rect x="230" y="78" width="470" height="545" fill="none" stroke="'+INK+'" stroke-width="2.5"/>';
+  s+='<g'+dim('host')+'><rect x="230" y="78" width="470" height="545" fill="'+HOST+'" stroke="'+LINE+'" stroke-width="1.2"/>';
   for(const dy of [0,8,16])s+='<rect x="246" y="'+(90+dy)+'" width="30" height="5" fill="'+MUT+'"/>';
-  s+=TB(286,107,'storage01',20,INK)+TS(686,106,'10.30.0.50 · cinder-volume host',13,MUT,'end')+'<rect x="245" y="120" width="440" height="30" fill="'+INK+'"/>'+TB(465,141,'cinder-volume · enabled_backends = lvm-1,ceph,nfs-1',14,'#eef1f4','middle')+'</g>';
+  s+=TB(286,107,'storage01',20,INK)+TS(686,106,'10.30.0.50 · cinder-volume host',13,MUT,'end')+'<rect x="245" y="120" width="440" height="30" fill="#fbfcfd" stroke="'+LINE+'" stroke-width="1.2"/>'+TB(465,141,'cinder-volume · enabled_backends = lvm-1,ceph,nfs-1',14,INK,'middle')+'</g>';
   BE.forEach((b,i)=>{const r=R[i],bk='be-'+b.k,tk='t-'+b.k;
     /* type tag and its arrow */
-    s+='<g'+dim(tk)+'><rect x="20" y="'+(r+46)+'" width="185" height="48" fill="'+(hl(tk)?WASH:'#e3e7ec')+'" stroke="'+(hl(tk)?ACC:INK)+'" stroke-width="'+(hl(tk)?2.5:1.5)+'"/>'+TB(30,r+66,b.type[0],15,INK)+TS(30,r+84,b.type[1],12,MUT)+arrow(205,r+70,245,hl(tk)?ACC:INK)+'</g>';
+    s+='<g'+dim(tk)+'><rect x="20" y="'+(r+46)+'" width="185" height="48" fill="'+(hl(tk)?WASH:'#e3e7ec')+'" stroke="'+(hl(tk)?ACC:LINE)+'" stroke-width="'+(hl(tk)?2.5:1.2)+'"/>'+TB(30,r+66,b.type[0],15,INK)+TS(30,r+84,b.type[1],12,MUT)+arrow(205,r+70,245,hl(tk)?ACC:INK)+'</g>';
     /* back end, pool and volume records */
-    s+='<g'+dim(bk)+'><rect x="245" y="'+r+'" width="260" height="140" fill="none" stroke="'+(hl(bk)?ACC:INK)+'" stroke-width="'+(hl(bk)?2.5:1.75)+'"/>'+TB(257,r+22,b.name,16,INK)+TS(495,r+21,b.drv,12,MUT,'end');
-    s+='<rect x="257" y="'+(r+32)+'" width="236" height="98" fill="none" stroke="'+INK+'" stroke-width="1.25"/>'+TS(267,r+50,'pool '+b.pool,13,INK,null,true);
+    s+='<g'+dim(bk)+'><rect x="245" y="'+r+'" width="260" height="140" fill="none" stroke="'+(hl(bk)?ACC:LINE)+'" stroke-width="'+(hl(bk)?2.5:1.2)+'"/>'+TB(257,r+22,b.name,16,INK)+TS(495,r+21,b.drv,12,MUT,'end');
+    s+='<rect x="257" y="'+(r+32)+'" width="236" height="98" fill="'+HOST+'" stroke="'+LINE+'" stroke-width="1.2"/>'+TS(267,r+50,'pool '+b.pool,13,INK,null,true);
     let vx=269;const vs=b.vols.slice();
     if(b.k==='ceph'&&o.add==='new')vs.push('vol-d');
     if(b.k==='lvm'&&o.add==='retype')vs.push('vol-a');
@@ -252,7 +252,7 @@ function cinderMapSVG(o={}){
     {k:'nfs',x:730,w:250,head:'nfs01 · /srv/cinder',sub:'10.30.0.70 · NFS export',line:'NFS mount'}];
   D.forEach((d,i)=>{const r=R[i],dk='d-'+d.k;
     s+='<g'+dim(dk)+'><line x1="505" y1="'+(r+70)+'" x2="'+d.x+'" y2="'+(r+70)+'" stroke="'+DATA+'" stroke-width="2.5"/>'+(d.line?TS(612,r+62,d.line,12,DATA,'middle'):'');
-    s+='<rect x="'+d.x+'" y="'+r+'" width="'+d.w+'" height="140" fill="none" stroke="'+(hl(dk)?ACC:INK)+'" stroke-width="'+(hl(dk)?2.5:1.75)+'"/>'+TB(d.x+10,r+22,d.head,15,INK)+TS(d.x+10,r+40,d.sub,12,MUT);
+    s+='<rect x="'+d.x+'" y="'+r+'" width="'+d.w+'" height="140" fill="none" stroke="'+(hl(dk)?ACC:LINE)+'" stroke-width="'+(hl(dk)?2.5:1.2)+'"/>'+TB(d.x+10,r+22,d.head,15,INK)+TS(d.x+10,r+40,d.sub,12,MUT);
     const w=d.w-20;
     if(d.k==='lvm'){const st=o.add==='retype'?'on':'';s+=obj(d.x+10,r+56,w,o.add==='retype'?'volume-&lt;name_id&gt;':'volume-&lt;id&gt;',st,o.add==='retype'?'vol-a after the retype':'vol-c')}
     if(d.k==='ceph'){const st=o.add==='retype'?'ghost':(hl('v-vol-a')||hl('v-vol-d'))?'on':'';
@@ -261,9 +261,9 @@ function cinderMapSVG(o={}){
     s+='</g>';
   });
   /* a type that matches no back end */
-  s+='<g'+dim('t-ssd')+'><rect x="20" y="640" width="185" height="48" fill="'+(hl('t-ssd')?WASH:'#e3e7ec')+'" stroke="'+(hl('t-ssd')?ACC:INK)+'" stroke-width="'+(hl('t-ssd')?2.5:1.5)+'" stroke-dasharray="6 4"/>'+TB(30,660,'fast-ssd',15,INK)+TS(30,678,'volume_backend_name=ssd',12,MUT)+arrow(205,664,262,hl('t-ssd')?ACC:MUT,true)+TB(270,669,'×',20,hl('t-ssd')?ACC:MUT)+TS(290,669,'no pool reports volume_backend_name=ssd',14,hl('t-ssd')?ACC:MUT)+'</g>';
+  s+='<g'+dim('t-ssd')+'><rect x="20" y="640" width="185" height="48" fill="'+(hl('t-ssd')?WASH:'#e3e7ec')+'" stroke="'+(hl('t-ssd')?ACC:LINE)+'" stroke-width="'+(hl('t-ssd')?2.5:1.2)+'" stroke-dasharray="6 4"/>'+TB(30,660,'fast-ssd',15,INK)+TS(30,678,'volume_backend_name=ssd',12,MUT)+arrow(205,664,262,hl('t-ssd')?ACC:MUT,true)+TB(270,669,'×',20,hl('t-ssd')?ACC:MUT)+TS(290,669,'no pool reports volume_backend_name=ssd',14,hl('t-ssd')?ACC:MUT)+'</g>';
   /* legend */
-  s+='<g><rect x="20" y="718" width="30" height="18" fill="none" stroke="'+INK+'" stroke-width="1.5"/>'+TS(58,732,'contains',14,INK)+arrow(200,727,240,INK)+TS(248,732,'the type selects a back end',14,INK)+'<line x1="520" y1="727" x2="560" y2="727" stroke="'+DATA+'" stroke-width="2.5"/>'+TS(568,732,'where the pool keeps the bytes',14,INK)+'</g>';
+  s+='<g><rect x="20" y="718" width="30" height="18" fill="'+HOST+'" stroke="'+LINE+'" stroke-width="1.2"/>'+TS(58,732,'contains',14,INK)+arrow(200,727,240,INK)+TS(248,732,'the type selects a back end',14,INK)+'<line x1="520" y1="727" x2="560" y2="727" stroke="'+DATA+'" stroke-width="2.5"/>'+TS(568,732,'where the pool keeps the bytes',14,INK)+'</g>';
   return s+'</svg>';
 }
 

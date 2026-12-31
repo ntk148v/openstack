@@ -64,11 +64,8 @@
   --dg-cur: oklch(77% 0.16 70); --dg-cur-line: oklch(40% 0.1 45);
   --dg-par: oklch(95% 0.06 90); --dg-note-fill: oklch(96% 0.03 165); --dg-note-line: oklch(68% 0.13 165);
   /* Tints for the guide's flow boxes and packet headers */
-  --tint-blue-fill: oklch(92% 0.03 255); --tint-blue-ink: oklch(36% 0.12 260);
   --tint-green-fill: oklch(92% 0.035 165); --tint-green-ink: oklch(35% 0.08 165);
-  --tint-violet-fill: oklch(92% 0.03 295); --tint-violet-ink: oklch(38% 0.12 295);
   --tint-gold-fill: oklch(92% 0.05 80); --tint-gold-ink: oklch(40% 0.09 65);
-  --tint-slate-fill: oklch(89% 0.01 245);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -148,7 +145,8 @@ figure.diagram figcaption { margin-top: var(--space-md); max-width: 75ch; }
 .legend3 { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-md); font: 500 var(--text-sm)/1.4 var(--font-body); color: var(--color-ink-2); margin: var(--space-sm) 0 var(--space-2xs); }
 .legend3 span { display: inline-flex; align-items: center; gap: var(--space-xs); }
 .legend3 i { display: inline-block; width: 22px; height: 0; border-top: 3.5px solid var(--c); }
-.legend3 i.dash { border-top: 2px dashed var(--color-muted); }
+.legend3 i.dash { border-top: 2px dashed var(--c, var(--color-muted)); }
+.legend3 i.dot { border-top: 2px dotted var(--c); }
 .legend3 i.plan { border-top: 2px dotted var(--dg-plan); }
 .bdg { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--color-ink-2); color: var(--color-sheet); font: 600 10px/1 var(--font-display); }
 .bdg.cur { background: var(--dg-cur); color: var(--color-ink); }
@@ -207,14 +205,14 @@ svg.seq .lane { fill: var(--dg-host); stroke: var(--dg-line); }
 svg.seq .lanet { font-size: 12px; font-weight: 600; text-anchor: middle; fill: var(--color-ink); }
 svg.seq .life { stroke: var(--color-rule); stroke-dasharray: 3 4; }
 svg.seq .sm { fill: none; stroke-width: 1.8; }
-svg.seq .sm.api { stroke: var(--net-lan1); }
-svg.seq .sm.rpc { stroke: var(--net-ext); stroke-dasharray: 6 3; }
-svg.seq .sm.db { stroke: var(--net-lan2); stroke-dasharray: 2 3; }
+svg.seq .sm.api { stroke: var(--net-ext); }
+svg.seq .sm.rpc { stroke: var(--net-ctl); stroke-dasharray: 6 3; }
+svg.seq .sm.db { stroke: var(--net-ctl); stroke-dasharray: 2 3; }
 svg.seq .sm.local { stroke: var(--net-ctl); }
 svg.seq .sm.pkt { stroke: var(--net-tun); stroke-width: 2.4; }
-svg.seq .sm-api { fill: var(--net-lan1); }
-svg.seq .sm-rpc { fill: var(--net-ext); }
-svg.seq .sm-db { fill: var(--net-lan2); }
+svg.seq .sm-api { fill: var(--net-ext); }
+svg.seq .sm-rpc { fill: var(--net-ctl); }
+svg.seq .sm-db { fill: var(--net-ctl); }
 svg.seq .sm-local { fill: var(--net-ctl); }
 svg.seq .sm-pkt { fill: var(--net-tun); }
 svg.seq .sl { font-size: 11.5px; text-anchor: middle; fill: var(--color-ink-2); paint-order: stroke; stroke: var(--color-sheet); stroke-width: 3px; }
@@ -437,23 +435,34 @@ tr:last-child td { border-bottom: var(--rule-hair) solid var(--color-rule); }
 
 /* Flows, boxes and packet headers */
 .flow { display: flex; align-items: stretch; gap: 0; margin: var(--space-md) 0; }
-.box, .packet > div { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: var(--space-sm) var(--space-xs); font: 500 var(--text-md)/1.35 var(--font-display); overflow-wrap: anywhere; background: var(--tint-blue-fill); color: var(--tint-blue-ink); }
-.box span, .packet span { display: block; margin-top: var(--space-2xs); font: 400 var(--text-sm)/1.3 var(--font-body); }
-.arr { display: grid; place-content: center; padding: var(--space-2xs) var(--space-xs); font: 400 var(--text-lg)/1 var(--font-display); color: var(--color-muted); }
-.green, .packet .green { background: var(--tint-green-fill); color: var(--tint-green-ink); }
-.purple, .packet .purple { background: var(--tint-violet-fill); color: var(--tint-violet-ink); }
-.gold, .packet .gold { background: var(--tint-gold-fill); color: var(--tint-gold-ink); }
-.slate, .packet .slate { background: var(--tint-slate-fill); color: var(--color-ink-2); }
+.box, .packet > div { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: var(--space-sm) var(--space-xs); font: 600 var(--text-md)/1.35 var(--font-display); overflow-wrap: anywhere; background: var(--dg-node); border: var(--rule-hair) solid var(--dg-line); border-radius: 2px; color: var(--color-ink); }
+.box span, .packet span { display: block; margin-top: var(--space-2xs); font: 400 var(--text-sm)/1.3 var(--font-body); color: var(--color-muted); }
+.box.on { outline: 2px solid var(--color-accent); outline-offset: -1px; }
+.box.off { border-style: dashed; background: transparent; }
+.first .box.off { color: var(--color-on-ink); }
+.first .box.off span { color: var(--color-on-ink-2); }
+/* A connector is a thin line with a head. The glyph stays in the markup for screen readers. */
+.arr { position: relative; flex: 0 0 28px; height: 28px; align-self: center; font-size: 0; color: var(--color-muted); }
+.arr::before { content: ""; position: absolute; top: 13px; left: 2px; right: 2px; border-top: 1.5px solid currentColor; }
+.arr::after { content: ""; position: absolute; top: 10px; right: 2px; width: 6px; height: 6px; border: solid currentColor; border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); }
+.arr.rev { transform: scaleX(-1); }
+.arr.both { background: linear-gradient(currentColor, currentColor) center / 24px 1.5px no-repeat; }
+.arr.both::before { top: 10px; right: auto; width: 6px; height: 6px; border: solid currentColor; border-width: 0 0 1.5px 1.5px; transform: rotate(45deg); }
+.arr.plus { font: 500 var(--text-lg)/28px var(--font-display); text-align: center; }
+.arr.plus::before, .arr.plus::after { content: none; }
+.first .arr { color: var(--color-on-ink-2); }
+/* Five or more boxes in a row: smaller names and shorter connectors, so that names stay on one line. */
+.flow:has(> .box:nth-child(9)) .box { font-size: var(--text-sm); padding-inline: var(--space-3xs); }
+.flow:has(> .box:nth-child(9)) .arr { flex-basis: 20px; }
 .packet { display: flex; flex-wrap: wrap; gap: var(--space-3xs); margin: var(--space-sm) 0; }
-.packet > div { flex: 1 1 74px; min-height: 68px; font: 500 var(--text-sm)/1.35 var(--font-display); }
+.packet > div { flex: 1 1 74px; min-height: 68px; font: 600 var(--text-sm)/1.35 var(--font-display); }
 .packet span { font: 400 var(--text-xs)/1.3 var(--font-outlier); }
-.packet.hdr > div { flex: 1 1 90px; padding: var(--space-xs); font: 500 var(--text-sm)/1.3 var(--font-display); align-items: flex-start; text-align: left; }
+.packet.hdr > div { flex: 1 1 90px; padding: var(--space-xs); font: 600 var(--text-sm)/1.3 var(--font-display); }
 .packet.hdr span { margin-top: var(--space-2xs); font: 400 var(--text-xs)/1.35 var(--font-outlier); }
-.packet.hdr .o { background: var(--tint-slate-fill); color: var(--color-ink-2); }
-.packet.hdr .t { background: var(--tint-gold-fill); color: var(--tint-gold-ink); }
-.packet.hdr .i { background: var(--tint-blue-fill); color: var(--tint-blue-ink); }
+.packet .o { border-top: 3px solid var(--net-ctl); }
+.packet .t { border-top: 3px solid var(--net-tun); }
+.packet .i { border-top: 3px solid var(--net-lan1); }
 .flow.tight .box { font-size: var(--text-sm); }
-.flow.tight .arr { padding: var(--space-2xs); }
 .stack { background: var(--color-sheet); border-top: var(--rule-bar) solid var(--color-rule-2); padding: var(--space-md); }
 .stack .box { background: var(--dg-node); border: var(--rule-hair) solid var(--color-rule); color: var(--color-ink); }
 .stack .arr { padding: 0; }
@@ -462,19 +471,22 @@ tr:last-child td { border-bottom: var(--rule-hair) solid var(--color-rule); }
 .stack .box.driver { background: var(--color-ink); color: var(--color-sheet); border-color: var(--color-ink); }
 .stack .box.dp { background: var(--tint-green-fill); color: var(--tint-green-ink); }
 .stack p { margin: var(--space-sm) 0 0; font-size: var(--text-md); }
-#learnView .box { border: var(--rule-hair) solid var(--color-rule); }
 
 /* Layered architecture boxes */
 .layer { display: flex; gap: var(--space-sm); margin: var(--space-xs) 0; position: relative; }
 .arch { background: var(--color-sheet); }
 .arch:has(#physical) { background: var(--color-sheet); }
 .arch .box { font-size: var(--text-md); padding: var(--space-sm); min-height: 67px; }
-.bus, .down { font: 500 var(--text-sm)/1.45 var(--font-display); text-align: center; }
-.bus { padding: var(--space-xs) var(--space-sm); background: var(--color-ink); color: var(--color-on-ink); }
-.down { color: var(--color-muted); padding: var(--space-3xs) 0; }
-.arch .layer + .layer::before { content: ""; position: absolute; top: calc(var(--space-xs) * -1); height: var(--space-xs); width: 2px; left: 50%; background: var(--dg-line); }
-.arch .layer:has(.box:nth-child(2):last-child) + .layer:has(.box:nth-child(2):last-child)::before { width: 100%; left: 0; background: linear-gradient(to right, transparent 24.5%, var(--dg-line) 24.5% 24.8%, transparent 24.8% 75.2%, var(--dg-line) 75.2% 75.5%, transparent 75.5%); }
-.arch .layer:has(.box:nth-child(3)) + .layer:has(.box:nth-child(3))::before { width: 100%; left: 0; background: linear-gradient(to right, transparent 16%, var(--dg-line) 16% 16.3%, transparent 16.3% 49.85%, var(--dg-line) 49.85% 50.15%, transparent 50.15% 83.7%, var(--dg-line) 83.7% 84%, transparent 84%); }
+.bus, .down { font: 500 var(--text-sm)/1.45 var(--font-display); text-align: center; margin: 14px 0; }
+.arch .bus { padding: var(--space-3xs) var(--space-sm); background: var(--color-sheet-2); border: var(--rule-hair) solid var(--dg-line); border-radius: 999px; color: var(--color-ink); }
+.down { color: var(--color-muted); }
+.arch .layer { margin: 14px 0; }
+/* Connectors between layers: each box has a short line to the layer, label or bus above and below it. .alone has no line below it. */
+.arch .layer ~ .layer > .box::before, .arch .layer:has(+ .down, + .bus) > .box::after { content: ""; position: absolute; left: 50%; height: 14px; border-left: 1.5px solid var(--dg-line); }
+.arch .layer ~ .layer > .box::before { bottom: 100%; }
+.arch .layer:has(+ .down, + .bus) > .box::after { top: 100%; }
+.arch .layer:has(.box + .box) + .layer > .box:only-child::before, .arch .layer > .box.alone::after { content: none; }
+.arch .layer:has(.box + .box):has(+ .layer > .box:only-child) > .box::after { content: ""; position: absolute; left: 50%; top: 100%; height: 14px; border-left: 1.5px solid var(--dg-line); }
 
 /* Frame fields, calculators, bars */
 #framefields button { flex: 1; min-width: 100px; min-height: 56px; text-align: center; }
@@ -560,8 +572,8 @@ button[data-case] { margin: var(--space-xs) var(--space-2xs) 0 0; background: va
   .scene { padding: var(--space-sm) var(--space-xs); }
   .inspector, .opts { padding: var(--space-md); }
   .flow { flex-direction: column; }
-  .arr { padding: 0; line-height: 1.35; }
-  .flow .arr { transform: rotate(90deg); align-self: center; }
+  .flow .arr { flex-basis: 28px; width: 28px; transform: rotate(90deg); }
+  .flow .arr.rev { transform: rotate(-90deg); }
   .box { padding: var(--space-sm); }
   .calc { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .calc label:first-child { grid-column: 1 / -1; }
@@ -571,9 +583,11 @@ button[data-case] { margin: var(--space-xs) var(--space-2xs) 0 0; background: va
   .tbl table { min-width: 520px; }
   .packet > div { flex-basis: 82px; }
   .layer { gap: var(--space-2xs); }
+  .layer:has(> .box:nth-child(4)) { flex-wrap: wrap; }
+  .layer:has(> .box:nth-child(4)) > .box { flex-basis: 45%; }
   .arch .box { font-size: var(--text-sm); padding: var(--space-sm) var(--space-2xs); }
   .arch .layer:has(.box:nth-child(3)) { flex-direction: column; }
-  .arch .layer:has(.box:nth-child(3))::before { display: none; }
+  .arch .layer:has(.box:nth-child(3)) > .box:not(:first-child)::before, .arch .layer:has(.box:nth-child(3)) > .box:not(:last-child)::after { content: none; }
   .answers button { min-height: 44px; }
   .viewbar .seg { width: 100%; overflow: auto; flex-wrap: nowrap; }
   .viewbar .seg button { flex: 1 0 auto; }
@@ -630,15 +644,15 @@ button[data-case] { margin: var(--space-xs) var(--space-2xs) 0 0; background: va
 <p>An application writes bytes to a socket. TCP divides a byte stream into segments. IP identifies the endpoints of each packet. Ethernet carries an IP packet inside a frame across one local network. The physical interface transmits symbols on a wire or optical link. At the receiver, each layer reads the header it understands.</p>
 <figure>
 <div class="flow">
-<div class="box purple">Application<span>HTTPS request</span></div>
+<div class="box">Application<span>HTTPS request</span></div>
 <div class="arr">→</div>
-<div class="box ">L4 · Transport<span>TCP 51000 → 443</span></div>
+<div class="box">L4 · Transport<span>TCP 51000 → 443</span></div>
 <div class="arr">→</div>
-<div class="box green">L3 · Network<span>IP A → C</span></div>
+<div class="box">L3 · Network<span>IP A → C</span></div>
 <div class="arr">→</div>
-<div class="box gold">L2 · Link<span>MAC A → R1</span></div>
+<div class="box">L2 · Link<span>MAC A → R1</span></div>
 <div class="arr">→</div>
-<div class="box slate">L1 · Physical<span>Bits on a link</span></div>
+<div class="box">L1 · Physical<span>Bits on a link</span></div>
 </div>
 <figcaption>The first TCP SYN normally carries no HTTP request. The transport connection and TLS negotiation precede the HTTP exchange in this example.</figcaption></figure>
 <p>A network interface card (NIC) sends and receives frames. A guest operating system sees a virtual NIC, or vNIC. A media access control (MAC) address normally occupies six bytes. The destination MAC identifies the next receiver on this Ethernet link. Its scope ends at a routed boundary.</p>
@@ -648,15 +662,15 @@ button[data-case] { margin: var(--space-xs) var(--space-2xs) 0 0; background: va
 <p>A virtual LAN separates broadcast domains on shared Ethernet equipment. An access port usually assigns untagged ingress traffic to one VLAN and sends it back untagged. A trunk carries multiple VLANs, normally with 802.1Q tags. A native VLAN can travel untagged, depending on both ends. A native VLAN mismatch can silently place an untagged frame in the wrong domain.</p>
 <figure>
 <div class="flow">
-<div class="box ">Endpoint P<span>Untagged</span></div>
+<div class="box">Endpoint P<span>Untagged</span></div>
 <div class="arr">→</div>
-<div class="box green">Access port<span>Classify as 120</span></div>
+<div class="box">Access port<span>Classify as 120</span></div>
 <div class="arr">→</div>
-<div class="box gold">Trunk<span>VID 120</span></div>
+<div class="box">Trunk<span>VID 120</span></div>
 <div class="arr">→</div>
-<div class="box green">Access port<span>Remove tag</span></div>
+<div class="box">Access port<span>Remove tag</span></div>
 <div class="arr">→</div>
-<div class="box ">Endpoint H<span>Untagged</span></div>
+<div class="box">Endpoint H<span>Untagged</span></div>
 </div>
 <figcaption>The tag identifies the VLAN on the trunk. The endpoints need no knowledge of that tag. Removing VLAN 120 from the allowed list breaks this path even while the link stays up.</figcaption></figure>
 <p>An 802.1Q tag has a protocol identifier, commonly 0x8100, and a control field with priority (PCP), drop eligibility (DEI) and a 12-bit VLAN identifier (VID). IDs 1 to 4094 are normally usable. VID 0 carries priority without an ordinary VLAN assignment. VID 4095 is reserved. Two VLANs need a layer 3 forwarding decision to exchange IP traffic.</p>
@@ -669,13 +683,13 @@ button[data-case] { margin: var(--space-xs) var(--space-2xs) 0 0; background: va
 <p>A first checks its routing table. If the winning route is directly connected, the next hop is the destination itself. Otherwise the next hop is the router on that link. The <strong>Address Resolution Protocol</strong> (ARP) maps the chosen IPv4 next hop to a MAC address. A checks its neighbor cache first.</p>
 <figure>
 <div class="flow">
-<div class="box ">A broadcasts<span>Who has 10.10.1.1?</span></div>
+<div class="box">A broadcasts<span>Who has 10.10.1.1?</span></div>
 <div class="arr">→</div>
-<div class="box gold">LAN 1<span>Flood or proxy</span></div>
+<div class="box">LAN 1<span>Flood or proxy</span></div>
 <div class="arr">→</div>
-<div class="box green">Router or proxy<span>Reply with MAC R1</span></div>
+<div class="box">Router or proxy<span>Reply with MAC R1</span></div>
 <div class="arr">→</div>
-<div class="box ">A caches<span>10.10.1.1 → R1</span></div>
+<div class="box">A caches<span>10.10.1.1 → R1</span></div>
 </div>
 <figcaption>For a remote destination, the query asks about the gateway. A virtual switch with an authoritative mapping can answer locally. An absent broadcast on the remote host can therefore be normal.</figcaption></figure>
 <div class="note"><strong>Two tables answer different questions.</strong> The host neighbor table maps IP to MAC on a particular interface. A bridge forwarding database (FDB) maps MAC and VLAN to an output port. A correct ARP entry can coexist with a stale switch entry after migration.</div>
@@ -683,13 +697,13 @@ button[data-case] { margin: var(--space-xs) var(--space-2xs) 0 0; background: va
 <p>A new guest may have no IP configuration. A DHCPv4 client typically uses UDP port 68 to reach server port 67. It can start with source 0.0.0.0 and destination 255.255.255.255. A local responder or relay must be reachable because an ordinary router does not forward that broadcast across subnets.</p>
 <figure>
 <div class="flow">
-<div class="box ">Discover<span>Client seeks a server</span></div>
+<div class="box">Discover<span>Client seeks a server</span></div>
 <div class="arr">→</div>
-<div class="box green">Offer<span>Server proposes a lease</span></div>
+<div class="box">Offer<span>Server proposes a lease</span></div>
 <div class="arr">→</div>
-<div class="box ">Request<span>Client selects an offer</span></div>
+<div class="box">Request<span>Client selects an offer</span></div>
 <div class="arr">→</div>
-<div class="box green">ACK<span>Server confirms settings</span></div>
+<div class="box">ACK<span>Server confirms settings</span></div>
 </div>
 <figcaption>The lease can include an address, mask, router, DNS servers and MTU. A renewal may use unicast and omit the discovery phase. Neutron can reserve the IP before DHCP runs.</figcaption></figure>
 <h3>IP and routing</h3>
@@ -715,13 +729,13 @@ button[data-case] { margin: var(--space-xs) var(--space-2xs) 0 0; background: va
 <h3>Routers separate broadcast domains</h3>
 <figure class="arch">
 <div class="layer">
-<div class="box ">A · LAN 1<span>10.10.1.11/24</span></div>
-<div class="box ">C · LAN 2<span>10.10.2.33/24</span></div>
+<div class="box">A · LAN 1<span>10.10.1.11/24</span></div>
+<div class="box">C · LAN 2<span>10.10.2.33/24</span></div>
 </div>
-<div class="down">↕ &nbsp;Each LAN resolves its own router interface</div>
+<div class="down">Each LAN resolves its own router interface</div>
 <div class="layer">
-<div class="box green">R1, 10.10.1.1<span>Frame A → R1, TTL 64</span></div>
-<div class="box green">R2, 10.10.2.1<span>Frame R2 → C, TTL 63</span></div>
+<div class="box">R1, 10.10.1.1<span>Frame A → R1, TTL 64</span></div>
+<div class="box">R2, 10.10.2.1<span>Frame R2 → C, TTL 63</span></div>
 </div>
 <div class="bus">One router R: route 10.10.2.0/24 through R2</div>
 <figcaption>For A → C, read the left side down, then the right side up. A router can move the packet without changing either endpoint IP. A logical router can execute these steps inside the same host switch.</figcaption></figure>
@@ -730,17 +744,17 @@ button[data-case] { margin: var(--space-xs) var(--space-2xs) 0 0; background: va
 <h3>Load balancers choose a service endpoint</h3>
 <figure class="arch">
 <div class="layer">
-<div class="box ">Client<span>Connect to VIP 203.0.113.80:443</span></div>
+<div class="box">Client<span>Connect to VIP 203.0.113.80:443</span></div>
 </div>
-<div class="down">↕ &nbsp;Listener accepts the service protocol</div>
+<div class="down">Listener accepts the service protocol</div>
 <div class="layer">
-<div class="box purple">Load balancer<span>Choose an eligible member from a pool</span></div>
+<div class="box">Load balancer<span>Choose an eligible member from a pool</span></div>
 </div>
-<div class="down">↕ &nbsp;Forward or open a separate backend connection</div>
+<div class="down">Forward or open a separate backend connection</div>
 <div class="layer">
-<div class="box green">Member A<span>Healthy · port 8443</span></div>
-<div class="box green">Member B<span>Healthy · port 8443</span></div>
-<div class="box gold">Member C<span>Health check failed</span></div>
+<div class="box">Member A<span>Healthy · port 8443</span></div>
+<div class="box">Member B<span>Healthy · port 8443</span></div>
+<div class="box off">Member C<span>Health check failed</span></div>
 </div>
 <figcaption>A virtual IP (VIP) is a service address. A health monitor can remove C from rotation. A TCP-only probe can still succeed when the application returns HTTP errors.</figcaption></figure>
 <p>A layer 4 load balancer can choose a member using connection information. An HTTP proxy can also inspect paths or headers when it has access to the request. A full proxy terminates one connection and opens another. Its backend source address and sequence numbers can differ. In OpenStack, Octavia provides load balancing and uses Neutron connectivity. Check the client-to-VIP and load-balancer-to-member paths separately.</p>
@@ -749,17 +763,17 @@ button[data-case] { margin: var(--space-xs) var(--space-2xs) 0 0; background: va
 <p>The <strong>underlay</strong> is the physical IP network, including the links, switches and routers that connect hosts. The <strong>overlay</strong> is the logical network that the guest uses. A tunnel endpoint (TEP) builds an outer packet addressed to another TEP. A VXLAN endpoint is commonly called a VTEP. The remote endpoint removes the wrapper and delivers the original frame in the correct network context.</p>
 <figure class="arch">
 <div class="layer">
-<div class="box ">VM A, 10.10.1.11<span>MAC A, LAN 1</span></div>
-<div class="box ">VM B, 10.10.1.22<span>MAC B, LAN 1</span></div>
+<div class="box">VM A, 10.10.1.11<span>MAC A, LAN 1</span></div>
+<div class="box">VM B, 10.10.1.22<span>MAC B, LAN 1</span></div>
 </div>
 <div class="bus">Logical adjacency: A and B share one broadcast domain</div>
 <div class="layer">
-<div class="box green">Compute 01<span>Lookup B → encapsulate</span></div>
-<div class="box green">Compute 02<span>Decapsulate → deliver to B</span></div>
+<div class="box">Compute 01<span>Lookup B → encapsulate</span></div>
+<div class="box">Compute 02<span>Decapsulate → deliver to B</span></div>
 </div>
 <div class="layer">
-<div class="box gold">TEP 192.0.2.11<span>Outer source</span></div>
-<div class="box gold">TEP 192.0.2.12<span>Outer destination</span></div>
+<div class="box">TEP 192.0.2.11<span>Outer source</span></div>
+<div class="box">TEP 192.0.2.12<span>Outer destination</span></div>
 </div>
 <div class="bus">Physical path: leaf 1 → spine → leaf 2</div>
 <figcaption>The logical and physical paths describe the same transfer. A physical router changes the outer Ethernet header and outer TTL. The guest TTL stays at 64 in this switched example.</figcaption></figure>
@@ -819,7 +833,7 @@ tcpdump -eni tapA arp                   <span># the reply arrives without a tunn
 <h3>Compare the headers</h3>
 <figure class="diagram"><div class="letter">VXLAN (RFC 7348)</div><div class="packet hdr"><div class="o">Outer Ethernet<span>14 B, NIC → next hop</span></div><div class="o">Outer IPv4<span>20 B, 192.0.2.11 → .12, DF</span></div><div class="o">UDP<span>8 B, src hash, dst 4789</span></div><div class="t">VXLAN<span>8 B, VNI 5001</span></div><div class="i">Inner Ethernet<span>14 B · A → B</span></div><div class="i">Inner IPv4 + TCP<span>≤ 1450 B · TTL 64</span></div></div>
 <div class="letter" style="margin-top:14px">Geneve with the OVN option (RFC 8926)</div><div class="packet hdr"><div class="o">Outer Ethernet<span>14 B</span></div><div class="o">Outer IPv4<span>20 B, DF</span></div><div class="o">UDP<span>8 B, src hash, dst 6081</span></div><div class="t">Geneve base<span>8 B, VNI = datapath key 7</span></div><div class="t">OVN option<span>8 B, in-port 2, out-port 3</span></div><div class="i">Inner Ethernet<span>14 B</span></div><div class="i">Inner IPv4 + TCP<span>≤ 1442 B</span></div></div>
-<figcaption>Outer fields (gray) change at every physical hop: MAC addresses at each router and the outer TTL at each routed hop. Tunnel fields (amber) are set once by the sending TEP. Inner fields (blue) stay unchanged in the underlay. Only a tenant router changes the inner MAC addresses and the inner TTL.</figcaption></figure>
+<figcaption>Outer fields (gray line) change at every physical hop: MAC addresses at each router and the outer TTL at each routed hop. Tunnel fields (amber line) are set once by the sending TEP. Inner fields (blue line) stay unchanged in the underlay. Only a tenant router changes the inner MAC addresses and the inner TTL.</figcaption></figure>
 <div class="grid"><div><h4>MTU budget over an IPv4 underlay of 1500 bytes</h4><div class="tbl"><table><tr><th>Overlay</th><th>Overhead subtracted</th><th>Network MTU</th></tr><tr><td>VXLAN</td><td>20 IP + 8 UDP + 8 VXLAN + 14 inner Ethernet = 50</td><td>1450</td></tr><tr><td>Geneve (OVN)</td><td>20 IP + <code>max_header_size</code> 38</td><td>1442</td></tr><tr><td>VLAN 120</td><td>None for the guest</td><td>1500</td></tr></table></div><p class="small">Neutron calculates the network MTU from <code>global_physnet_mtu</code> and advertises it through DHCP option 26 or RA. A guest that ignores it sends 1500-byte packets into a 1450-byte network.</p></div>
 <div><h4>Fragmentation feedback</h4><p>The tunnel sets DF on the outer header. An oversized encapsulated packet is dropped at the sending host or at a smaller underlay link. The ICMP “fragmentation needed” message from an underlay router goes to the TEP address, not to the guest. Depending on the kernel and OVS versions, the sending host can drop the oversized packet silently. Small packets and the TCP handshake pass. Full-size segments disappear. Fix the MTU. Do not depend on path MTU discovery through the tunnel.</p></div></div>
 <h3>How the sender picks the remote TEP and the ECMP path</h3>
@@ -830,16 +844,16 @@ tcpdump -eni tapA arp                   <span># the reply arrives without a tunn
 <section id="ns"><h2 data-no="01.6">Network namespaces and VRFs</h2><p class="lead">Two projects can use the same addresses on the same Linux host. The lookup must include the network context before it can identify the intended interface.</p>
 <figure class="arch">
 <div class="layer">
-<div class="box slate">Linux host · root namespace<span>Management NIC, host routes and OVS processes</span></div>
+<div class="box">Linux host · root namespace<span>Management NIC, host routes and OVS processes</span></div>
 </div>
-<div class="down">↕ &nbsp;Independent virtual interfaces attached to isolated networks</div>
+<div class="down">Independent virtual interfaces attached to isolated networks</div>
 <div class="layer">
-<div class="box ">qrouter-blue<span>10.10.1.1 · routes for Blue</span></div>
-<div class="box purple">qrouter-gold<span>10.10.1.1 · routes for Gold</span></div>
+<div class="box">qrouter-blue<span>10.10.1.1 · routes for Blue</span></div>
+<div class="box">qrouter-gold<span>10.10.1.1 · routes for Gold</span></div>
 </div>
 <div class="layer">
-<div class="box green">Blue LAN<span>10.10.1.11 → VM A</span></div>
-<div class="box gold">Gold LAN<span>10.10.1.11 → VM D</span></div>
+<div class="box">Blue LAN<span>10.10.1.11 → VM A</span></div>
+<div class="box">Gold LAN<span>10.10.1.11 → VM D</span></div>
 </div>
 <figcaption>Each example router has a separate neighbor table, routing context and network stack. A route lookup in the root namespace cannot answer a question about the Blue router.</figcaption></figure>
 <h3>Linux network namespaces</h3>
@@ -866,15 +880,15 @@ tcpdump -eni tapA arp                   <span># the reply arrives without a tunn
 <p>A <strong>routed provider network</strong> presents multiple layer 2 segments as one network in the API. Each subnet belongs to the appropriate segment. External routing connects the segments. A compute host must reach the segment from which its instance obtains an address.</p>
 <figure class="arch">
 <div class="layer">
-<div class="box slate">One Neutron network · campus<span>Two segments and two IP subnets</span></div>
+<div class="box">One Neutron network · campus<span>Two segments and two IP subnets</span></div>
 </div>
 <div class="layer">
-<div class="box ">Segment A, rack 1<span>VLAN 120, 10.120.0.0/24</span></div>
-<div class="box ">Segment B, rack 2<span>VLAN 220, 10.220.0.0/24</span></div>
+<div class="box">Segment A, rack 1<span>VLAN 120, 10.120.0.0/24</span></div>
+<div class="box">Segment B, rack 2<span>VLAN 220, 10.220.0.0/24</span></div>
 </div>
 <div class="layer">
-<div class="box green">Leaf 1 · 10.120.0.1<span>Gateway for rack 1</span></div>
-<div class="box green">Leaf 2 · 10.220.0.1<span>Gateway for rack 2</span></div>
+<div class="box">Leaf 1 · 10.120.0.1<span>Gateway for rack 1</span></div>
+<div class="box">Leaf 2 · 10.220.0.1<span>Gateway for rack 2</span></div>
 </div>
 <div class="bus">Routed fabric: no broadcast across racks</div>
 <figcaption>A port in rack 1 cannot use a rack 2 subnet merely because the network UUID is the same. Verify segment reachability and address availability for the selected host.</figcaption></figure>
@@ -882,22 +896,22 @@ tcpdump -eni tapA arp                   <span># the reply arrives without a tunn
 <h3>The resource graph</h3>
 <figure class="arch">
 <div class="layer">
-<div class="box ">Network · lan-1<span>Connectivity and segment(s)</span></div>
+<div class="box">Network · lan-1<span>Connectivity and segment(s)</span></div>
 </div>
 <div class="layer">
-<div class="box purple">Subnet · 10.10.1.0/24<span>Allocation pool, gateway and DHCP</span></div>
-<div class="box purple">Subnet · 2001:db8:1::/64<span>Optional IPv6 addressing</span></div>
+<div class="box">Subnet · 10.10.1.0/24<span>Allocation pool, gateway and DHCP</span></div>
+<div class="box">Subnet · 2001:db8:1::/64<span>Optional IPv6 addressing</span></div>
 </div>
-<div class="down">↕ &nbsp;Fixed IPs are allocated from subnets on this network</div>
+<div class="down">Fixed IPs are allocated from subnets on this network</div>
 <div class="layer">
-<div class="box green">Port pA<span>MAC A, .11, SG web</span></div>
-<div class="box green">Port pB<span>MAC B, .22, SG app</span></div>
-<div class="box green">Router interface<span>MAC R1 · .1</span></div>
+<div class="box">Port pA<span>MAC A, .11, SG web</span></div>
+<div class="box">Port pB<span>MAC B, .22, SG app</span></div>
+<div class="box">Router interface<span>MAC R1 · .1</span></div>
 </div>
 <div class="layer">
-<div class="box slate">VM A<span>Compute 01</span></div>
-<div class="box slate">VM B<span>Compute 02</span></div>
-<div class="box slate">Router R<span>LAN 2 and external gateway</span></div>
+<div class="box">VM A<span>Compute 01</span></div>
+<div class="box">VM B<span>Compute 02</span></div>
+<div class="box">Router R<span>LAN 2 and external gateway</span></div>
 </div>
 <figcaption>Ports attach to networks. A port can hold fixed IPs from multiple subnets. Router interfaces are also ports. Creating a subnet alone does not instantiate a forwarding router.</figcaption></figure>
 <div class="tbl"><table>
@@ -919,24 +933,24 @@ tcpdump -eni tapA arp                   <span># the reply arrives without a tunn
 <h3>Service and component hierarchy</h3>
 <figure class="arch">
 <div class="layer">
-<div class="box slate">User or automation<span>Network requests</span></div>
-<div class="box slate">Nova compute service<span>Port attachment requests</span></div>
+<div class="box">User or automation<span>Network requests</span></div>
+<div class="box">Nova compute service<span>Port attachment requests</span></div>
 </div>
-<div class="down">↕ &nbsp;Authenticated API calls · Keystone identity</div>
+<div class="down">Authenticated API calls · Keystone identity</div>
 <div class="layer">
-<div class="box ">Neutron API and plug-ins<span>Policy checks, resource lifecycle, IPAM and binding</span></div>
+<div class="box">Neutron API and plug-ins<span>Policy checks, resource lifecycle, IPAM and binding</span></div>
 </div>
 <div class="layer">
-<div class="box purple">Neutron database<span>Persistent API objects</span></div>
-<div class="box purple">Backend integration<span>RPC to agents or OVN database transactions</span></div>
+<div class="box">Neutron database<span>Persistent API objects</span></div>
+<div class="box">Backend integration<span>RPC to agents or OVN database transactions</span></div>
 </div>
-<div class="down">↕ &nbsp;Provision ports, forwarding rules and services</div>
+<div class="down">Provision ports, forwarding rules and services</div>
 <div class="layer">
-<div class="box green">Compute hosts<span>Virtual switches and guest ports</span></div>
-<div class="box green">Gateway or network nodes<span>External access and shared services</span></div>
+<div class="box">Compute hosts<span>Virtual switches and guest ports</span></div>
+<div class="box">Gateway or network nodes<span>External access and shared services</span></div>
 </div>
 <div class="bus">Data plane: VM frames traverse programmed devices</div>
-<figcaption>Blue is the control service, violet is state or distribution, and green is execution. The database is a state store alongside provisioning. Packets do not flow through the API or its database.</figcaption></figure>
+<figcaption>The API decides, the database and the backend store or distribute the state, and the hosts execute it. The database is a state store alongside provisioning. Packets do not flow through the API or its database.</figcaption></figure>
 <p>The <strong>control plane</strong> decides what should exist. The <strong>data plane</strong> forwards, filters and translates actual packets. The <strong>management network</strong> carries administrative or service communication. A management outage can prevent a new binding while existing flows continue. A working API can coexist with a broken tunnel.</p>
 <p>The core plug-in implements network, subnet and port operations. Service plug-ins add functionality such as routers or trunks. A mechanism driver integrates the chosen backend. On traditional OVS, agents implement switching, routing, DHCP and metadata functions. OVN provides distributed switching, routing and DHCP with supporting host services for tasks such as metadata.</p>
 <div class="hint"><strong>Test the boundary.</strong> Neutron reports that port pA is ACTIVE. That is evidence about the port lifecycle. To establish application reachability, also verify the guest’s address, the installed datapath, the remote service and the reply.</div>
@@ -958,15 +972,15 @@ tcpdump -eni tapA arp                   <span># the reply arrives without a tunn
 <h3>Port binding in five steps</h3>
 <figure>
 <div class="flow">
-<div class="box ">Allocate<span>Network, IP, MAC</span></div>
+<div class="box">Allocate<span>Network, IP, MAC</span></div>
 <div class="arr">→</div>
-<div class="box purple">Bind<span>Host and segment</span></div>
+<div class="box">Bind<span>Host and segment</span></div>
 <div class="arr">→</div>
-<div class="box slate">Plug<span>Connect the vNIC</span></div>
+<div class="box">Plug<span>Connect the vNIC</span></div>
 <div class="arr">→</div>
-<div class="box green">Program<span>Install forwarding</span></div>
+<div class="box">Program<span>Install forwarding</span></div>
 <div class="arr">→</div>
-<div class="box green">Verify<span>Observe delivery</span></div>
+<div class="box">Verify<span>Observe delivery</span></div>
 </div>
 <figcaption>These are dependencies. Some backend events occur concurrently. A workload can fail between the API transaction and datapath convergence.</figcaption></figure>
 <p>Nova identifies a destination host. Neutron and its drivers evaluate the host, the port’s requested vNIC type and available segments. The binding provides interface information used to plug the guest. A host component then associates the interface with the logical port. On a common OVS attachment, <code>external_ids:iface-id</code> is the Neutron port UUID.</p>
@@ -994,7 +1008,7 @@ tcpdump -eni tapA arp                   <span># the reply arrives without a tunn
 <h3>Follow pA through each backend</h3>
 <figure class="diagram"><div class="chips" id="bindPick"><button aria-pressed="true">ML2/OVS with agents</button><button aria-pressed="false"><abbr title="Modular Layer 2 with Open Virtual Network">ML2/OVN</abbr></button></div>
 <label class="check"><input type="checkbox" id="bindSeq">Show as a sequence diagram</label>
-<div id="bindAnim"><div id="bindFlow"></div><div class="legend3" aria-label="Legend"><span><i style="--c:var(--net-lan1)"></i>API (HTTPS)</span><span><i style="--c:var(--net-ext)"></i>RPC (RabbitMQ)</span><span><i style="--c:var(--net-lan2)"></i>Database</span><span><i style="--c:var(--net-ctl)"></i>Inside one host</span></div><p id="bindStep" aria-live="polite"></p></div>
+<div id="bindAnim"><div id="bindFlow"></div><div class="legend3" aria-label="Legend"><span><i style="--c:var(--net-ext)"></i>API (HTTPS)</span><span><i style="--c:var(--net-ctl)"></i>RPC, database and calls inside one host</span></div><p id="bindStep" aria-live="polite"></p></div>
 <div class="mapwide" hidden><div id="bindView"></div></div>
 <figcaption id="bindCap"></figcaption></figure>
 <p><strong>The key that joins the layers</strong> is the port UUID. os-vif writes it to <code>Interface.external_ids:iface-id</code> of tapA. The OVS agent uses it to ask neutron-server for the port details. ovn-controller uses it to find the <code>Port_Binding</code> with the same <code>logical_port</code> and claims it for this chassis. When the UUID on the interface and the UUID in the database differ, the guest has a link but no forwarding.</p>
@@ -1018,17 +1032,17 @@ tcpdump -ni eth1 -vv udp port 6081   <span># VNI 7 · option 0x0102/0x80 = in-po
 <section id="services"><h2 data-no="02.3">What a VM needs at boot</h2><p class="lead">Address assignment, name resolution and instance initialization are independent services. A guest can succeed at one and fail at the next.</p>
 <figure class="arch">
 <div class="layer">
-<div class="box slate">Guest boot<span>vNIC attached to the intended port</span></div>
+<div class="box">Guest boot<span>vNIC attached to the intended port</span></div>
 </div>
 <div class="layer">
-<div class="box ">DHCP / RA<span>Learn address and routes</span></div>
-<div class="box ">DNS<span>Resolve service names</span></div>
-<div class="box ">Metadata<span>Retrieve boot information</span></div>
+<div class="box">DHCP / RA<span>Learn address and routes</span></div>
+<div class="box">DNS<span>Resolve service names</span></div>
+<div class="box">Metadata<span>Retrieve boot information</span></div>
 </div>
 <div class="layer">
-<div class="box green">Address service<span>dnsmasq or OVN DHCP</span></div>
-<div class="box green">Resolver<span>Local records or upstream DNS</span></div>
-<div class="box green">Local proxy<span>Forward to Nova metadata</span></div>
+<div class="box">Address service<span>dnsmasq or OVN DHCP</span></div>
+<div class="box">Resolver<span>Local records or upstream DNS</span></div>
+<div class="box">Local proxy<span>Forward to Nova metadata</span></div>
 </div>
 <figcaption>These are three dependency paths. A guest can also use a static address, a configuration drive or a different resolver.</figcaption></figure>
 <h3>DHCP, DNS and metadata</h3>
@@ -1060,19 +1074,19 @@ tcpdump -ni eth1 -vv udp port 6081   <span># VNI 7 · option 0x0102/0x80 = in-po
 <section id="fabric"><h2 data-no="02.4">From a rack to a region</h2><p class="lead">A logical network can span machines with different physical attachments. Identify the exact interface, VLAN, router and failure domain used by each kind of traffic.</p>
 <figure class="arch">
 <div class="layer">
-<div class="box purple">Spine 1<span>Routed transit</span></div>
-<div class="box purple">Spine 2<span>Routed transit</span></div>
+<div class="box">Spine 1<span>Routed transit</span></div>
+<div class="box">Spine 2<span>Routed transit</span></div>
 </div>
 <div class="bus">Each leaf has routed links to both spines: equal-cost paths</div>
 <div class="layer">
-<div class="box ">Leaf A · rack 1<span>Host and TEP reachability</span></div>
-<div class="box ">Leaf B · rack 2<span>Host and TEP reachability</span></div>
-<div class="box ">Border leaf<span>External reachability</span></div>
+<div class="box">Leaf A · rack 1<span>Host and TEP reachability</span></div>
+<div class="box">Leaf B · rack 2<span>Host and TEP reachability</span></div>
+<div class="box">Border leaf<span>External reachability</span></div>
 </div>
 <div class="layer">
-<div class="box green">Compute 01<span>TEP .11 · VM A</span></div>
-<div class="box green">Compute 02<span>TEP .12 · VMs B and C</span></div>
-<div class="box gold">Gateway pair<span>TEP .20 · upstream</span></div>
+<div class="box">Compute 01<span>TEP .11 · VM A</span></div>
+<div class="box">Compute 02<span>TEP .12 · VMs B and C</span></div>
+<div class="box">Gateway pair<span>TEP .20 · upstream</span></div>
 </div>
 <figcaption>A leaf is the switch closest to servers. A spine connects leaves. A border leaf reaches another routing domain. One traffic plane can share cables with another while using a different VLAN, VRF or queue.</figcaption></figure>
 <h3>Four separate questions about reachability</h3>
@@ -1150,19 +1164,19 @@ tcpdump -ni eth1 -vv udp port 6081   <span># VNI 7 · option 0x0102/0x80 = in-po
 <section id="ovs"><h2 data-no="03.2">Inside Open vSwitch</h2><p class="lead">Open vSwitch (OVS) is a programmable software switch. Both ML2/OVS and ML2/OVN can use it. The two designs differ in how they calculate, distribute and install forwarding behavior.</p>
 <figure class="arch">
 <div class="layer">
-<div class="box purple">ML2/OVS agent or ovn-controller<span>Programs the local switch according to backend state</span></div>
+<div class="box">ML2/OVS agent or ovn-controller<span>Programs the local switch according to backend state</span></div>
 </div>
 <div class="layer">
-<div class="box ">ovsdb-server · local OVSDB<span>Bridges, ports, interfaces, tunnel options</span></div>
-<div class="box ">OpenFlow control connection<span>Tables, matches, priorities and actions</span></div>
+<div class="box">ovsdb-server · local OVSDB<span>Bridges, ports, interfaces, tunnel options</span></div>
+<div class="box">OpenFlow control connection<span>Tables, matches, priorities and actions</span></div>
 </div>
-<div class="down">↕ &nbsp;ovs-vswitchd reads configuration and manages forwarding</div>
+<div class="down">ovs-vswitchd reads configuration and manages forwarding</div>
 <div class="layer">
-<div class="box slate">ovs-vswitchd<span>Classifies misses and derives datapath actions</span></div>
+<div class="box">ovs-vswitchd<span>Classifies misses and derives datapath actions</span></div>
 </div>
-<div class="down">↕ &nbsp;Miss upcall ↑ · cached actions ↓</div>
+<div class="down">Miss upcall ↑ · cached actions ↓</div>
 <div class="layer">
-<div class="box green">Datapath<span>Kernel or userspace processing, with optional offload</span></div>
+<div class="box">Datapath<span>Kernel or userspace processing, with optional offload</span></div>
 </div>
 <figcaption>OVSDB configuration objects and OpenFlow rules answer different questions. A tunnel port can exist in OVSDB while no matching OpenFlow rule selects it.</figcaption></figure>
 <h3>Bridge, port and interface</h3>
@@ -1315,15 +1329,15 @@ tcpdump -ni eth1 -vv udp port 6081   <span># VNI 7 · option 0x0102/0x80 = in-po
 <h3>VPN as a Service</h3>
 <figure>
 <div class="flow">
-<div class="box ">Site A<span>10.10.1.0/24</span></div>
+<div class="box">Site A<span>10.10.1.0/24</span></div>
 <div class="arr">→</div>
-<div class="box purple">VPN gateway A<span>Match protected range</span></div>
+<div class="box">VPN gateway A<span>Match protected range</span></div>
 <div class="arr">→</div>
-<div class="box gold">Encrypted path<span>Outer peer addresses</span></div>
+<div class="box">Encrypted path<span>Outer peer addresses</span></div>
 <div class="arr">→</div>
-<div class="box purple">VPN gateway B<span>Authenticate and decrypt</span></div>
+<div class="box">VPN gateway B<span>Authenticate and decrypt</span></div>
 <div class="arr">→</div>
-<div class="box ">Site B<span>10.30.0.0/24</span></div>
+<div class="box">Site B<span>10.30.0.0/24</span></div>
 </div>
 <figcaption>A site-to-site IPsec example. Tunnel endpoints establish security associations, while traffic selectors determine which inner packets are protected.</figcaption></figure>
 <p>A VPN can show an established control relationship while its data counters remain idle. Check matching selectors on both sides, overlapping address space, route selection, translation order and effective MTU. An increase in encrypted packets at A without a corresponding receive count at B points toward the transport path. Successful decryption with no inner delivery shifts attention to the remote network.</p>
@@ -1332,26 +1346,26 @@ tcpdump -ni eth1 -vv udp port 6081   <span># VNI 7 · option 0x0102/0x80 = in-po
 <h3>Follow the configuration of port pA</h3>
 <figure class="arch">
 <div class="layer">
-<div class="box slate">Neutron · ML2/OVN<span>Port pA, fixed IP, security group and router R</span></div>
+<div class="box">Neutron · ML2/OVN<span>Port pA, fixed IP, security group and router R</span></div>
 </div>
-<div class="down">↕ &nbsp;Driver writes desired logical objects</div>
+<div class="down">Driver writes desired logical objects</div>
 <div class="layer">
-<div class="box ">Northbound database · NB<span>Logical_Switch, Logical_Switch_Port, Logical_Router, ACL, DHCP_Options and NAT</span></div>
+<div class="box">Northbound database · NB<span>Logical_Switch, Logical_Switch_Port, Logical_Router, ACL, DHCP_Options and NAT</span></div>
 </div>
-<div class="down">↕ &nbsp;ovn-northd compiles logical topology and policy</div>
+<div class="down">ovn-northd compiles logical topology and policy</div>
 <div class="layer">
-<div class="box purple">Southbound database · SB<span>Logical_Flow, Datapath_Binding, Port_Binding, Chassis and Encap</span></div>
+<div class="box">Southbound database · SB<span>Logical_Flow, Datapath_Binding, Port_Binding, Chassis and Encap</span></div>
 </div>
-<div class="down">↕ &nbsp;Controllers watch state and report local bindings</div>
+<div class="down">Controllers watch state and report local bindings</div>
 <div class="layer">
-<div class="box green">ovn-controller · 01<span>Local pA and remote B</span></div>
-<div class="box green">ovn-controller · 02<span>Local B and C</span></div>
-<div class="box green">Gateway controller<span>External gateway role</span></div>
+<div class="box">ovn-controller · 01<span>Local pA and remote B</span></div>
+<div class="box">ovn-controller · 02<span>Local B and C</span></div>
+<div class="box">Gateway controller<span>External gateway role</span></div>
 </div>
 <div class="layer">
-<div class="box slate">OVS br-int · 01<span>OpenFlow and TEP .11</span></div>
-<div class="box slate">OVS br-int · 02<span>OpenFlow and TEP .12</span></div>
-<div class="box slate">OVS and br-ex<span>TEP .20 and uplink</span></div>
+<div class="box">OVS br-int · 01<span>OpenFlow and TEP .11</span></div>
+<div class="box">OVS br-int · 02<span>OpenFlow and TEP .12</span></div>
+<div class="box">OVS and br-ex<span>TEP .20 and uplink</span></div>
 </div>
 <div class="bus">Tenant packets cross OVS datapaths and links below the control plane</div>
 <figcaption>Northbound and Southbound describe control interfaces. North-south describes traffic crossing the cloud boundary. The NB and SB databases are distinct from the local Open_vSwitch database on each host.</figcaption></figure>
@@ -2332,7 +2346,7 @@ const Flow=(()=>{
      Messages that can overlap run together, but never before the message that causes them.
      lanes: [id, name, note, column, row]. phases: [name, first message], null when the flow does not reach the phase.
      fail: 'drop' or 'gap', the last message rests at its receiver in the error state. run: {phase, keep}, from this phase on, other components fade. */
-  const KIND={api:'lan1',rpc:'ext',db:'lan2',local:'ctl',data:'tun'};
+  const KIND={api:'ext',rpc:'ctl',db:'ctl',local:'ctl',data:'tun'};
   function fromMsgs({lanes,frames,phases:names,msgs,work=WORK,fail=null,run=null,pitch=194,minCols=1}){
     const m={...FULL,chip:156,label:36},W=176,H=72,GO=1,WAIT=.6,cols=Math.max(...lanes.map(l=>l[3])),rows=Math.max(...lanes.map(l=>l[4])),TOP=r=>40+r*pitch,left=Math.min(...lanes.map(l=>l[3])),wide=Math.max(cols+1,minCols),X=c=>16+c*198+(minCols>1?(wide-cols-1-left)*99:0),comps={},ids=lanes.map(l=>l[0]);
     lanes.forEach(([id,label,sub,c,r])=>{comps[id]={x:X(c),y:TOP(r),w:W,h:H,label,sub,lane:[X(c)+W/2,TOP(r)+54],wide:false}});
@@ -2628,16 +2642,16 @@ const A='10.10.1.11',B='10.10.1.22',C='10.10.2.33',W='198.51.100.9',E='203.0.113
 let selection=1;
 function first(i){
  selection=i;let remote=i!==0,d=[B,C,W][i],who=['B','C','Web'][i],nh=remote?'R1':'B',w=Math.max(235,$('firstView').clientWidth),m=w<520,H=m?162:174;
- const text=(x,y,t,c='#dbeafa',size=13)=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'" fill="'+c+'" text-anchor="middle" font-weight="600">'+t+'</text>';
+ const text=(x,y,t,c='var(--color-on-ink)',size=13)=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'" fill="'+c+'" text-anchor="middle" font-weight="600">'+t+'</text>';
  const node=(x,y,name,ip,color,ico)=>{
  let bw=m?84:130;
- return '<g transform="translate('+x+' '+y+')"><rect x="'+(-bw/2)+'" y="-31" rx="10" width="'+bw+'" height="64" fill="#1e3d5e" stroke="'+color+'" stroke-width="1.5"/>'+text(0,-5,name,color,m?12:15)+text(0,16,ip,'#d3e2ee',m?10:13)+'</g>'
+ return '<g transform="translate('+x+' '+y+')"><rect x="'+(-bw/2)+'" y="-31" rx="2" width="'+bw+'" height="64" fill="var(--dg-node)" stroke="'+color+'" stroke-width="1.5"/>'+text(0,-5,name,'var(--color-ink)',m?12:15)+text(0,16,ip,'var(--color-muted)',m?10:13)+'</g>'
  };
  let x1=m?45:w*.13,x2=w/2,x3=m?w-45:w*.87,y=m?82:86,bw=m?43:66;
- let lt='#76efd1',gold='#ffcd82',line=(s,e,c)=>'<path d="M'+s+' '+y+' H'+(e-5)+'" stroke="'+c+'" stroke-width="2"/><path d="M'+(e-8)+' '+(y-4)+'l7 4-7 4Z" fill="'+c+'"/>';
- let svg='<svg viewBox="0 0 '+w+' '+H+'" role="img" aria-label="VM A sends to '+who+' via '+nh+'"><path d="M'+(w*.68)+' 12V'+(H-9)+'" stroke="#5b7f9e" stroke-dasharray="4 4"/>'+text(w*.32,18,'LAN 1 · 10.10.1.0/24','#97bddf',12)+text(w*.84,18,i===2?'EXTERNAL':'LAN 2','#97bddf',11);
+ let lt='var(--color-accent-on-ink)',gold='var(--color-on-ink-2)',line=(s,e,c)=>'<path d="M'+s+' '+y+' H'+(e-5)+'" stroke="'+c+'" stroke-width="2"/><path d="M'+(e-8)+' '+(y-4)+'l7 4-7 4Z" fill="'+c+'"/>';
+ let svg='<svg viewBox="0 0 '+w+' '+H+'" role="img" aria-label="VM A sends to '+who+' via '+nh+'"><path d="M'+(w*.68)+' 12V'+(H-9)+'" stroke="var(--color-on-ink-2)" stroke-dasharray="4 4"/>'+text(w*.32,18,'LAN 1 · 10.10.1.0/24','var(--color-on-ink-2)',12)+text(w*.84,18,i===2?'EXTERNAL':'LAN 2','var(--color-on-ink-2)',11);
  if(w<315){svg='<svg role="img" aria-label="First hop" viewBox="0 0 '+w+' 162">'+node(50,47,'VM A',A,lt)+node(w-50,47,remote?'Router R1':'VM B',remote?'10.10.1.1':B,lt)+text(w/2,52,'→',lt,22)+text(w/2,121,'IP destination · '+d,gold,13)}
- else {svg+=line(x1+bw,x2-bw,lt)+(remote?line(x2+bw,x3-bw,gold):'')+node(x1,y,'VM A',A,lt)+node(x2,y,remote?'Router R1':'VM B',remote?'10.10.1.1':B,lt)+node(x3,y,i===2?'Web':'VM C',i===2?W:C,remote?gold:'#7893b3')+text((x1+x2)/2,H-10,'First frame · A → '+nh,lt,12)+(remote?text((x2+x3)/2,H-10,'Routed hop',gold,12):'')}
+ else {svg+=line(x1+bw,x2-bw,lt)+(remote?line(x2+bw,x3-bw,gold):'')+node(x1,y,'VM A',A,lt)+node(x2,y,remote?'Router R1':'VM B',remote?'10.10.1.1':B,lt)+node(x3,y,i===2?'Web':'VM C',i===2?W:C,gold)+text((x1+x2)/2,H-10,'First frame · A → '+nh,lt,12)+(remote?text((x2+x3)/2,H-10,'Routed hop',gold,12):'')}
  $('firstView').innerHTML=svg+'</svg>'+fields([['IP packet',A+' → '+d],['ARP target',remote?'10.10.1.1 · gateway':B+' · on-link'],['First frame','MAC A → MAC '+nh]])+'<div class="summary">'+(remote?'A uses its default route. The frame goes to the router, while the IP destination stays '+d+'.':'A finds B on its connected /24. The frame goes directly to B, even if B runs on another physical host.')+'</div>'
 }
 choose('pick',1,first);
@@ -2646,20 +2660,20 @@ $('framefields').innerHTML=ff.map(([n,d])=>'<button>'+n+'<span>'+d+'</span></but
 choose('framefields',0,i=>$('fieldtext').textContent=ff[i][2]);
 choose('mask',0,i=>{
  let prefix=24+i,last=(1<<(8-i))-1,dr=i===0;
- $('maskView').innerHTML=flow([['A · .11','10.10.1.11/'+prefix],['Connected range','.0 to .'+last,'purple'],['D · .150',dr?'On-link':'Via .1',dr?'green':'gold']])+hint('For 10.10.1.150, A resolves '+(dr?'the destination MAC directly.':'the gateway MAC. With /'+prefix+', the destination belongs to another prefix.')+' The route depends on the prefix, even when the address text is unchanged.')
+ $('maskView').innerHTML=flow([['A · .11','10.10.1.11/'+prefix],['Connected range','.0 to .'+last],['D · .150',dr?'On-link':'Via .1']])+hint('For 10.10.1.150, A resolves '+(dr?'the destination MAC directly.':'the gateway MAC. With /'+prefix+', the destination belongs to another prefix.')+' The route depends on the prefix, even when the address text is unchanged.')
 });
 choose('learn',0,i=>{
- $('learnView').innerHTML=layer([['Port 1 · A',i===1?'Receives':'Sends',i===1?'green':''],['Port 2 · B',i===1?'Sends':'Receives',i===1?'':'green'],['Port 3 · D',i?'No copy':'Flooded copy',i?'slate':'gold']])+fields([['Learned entries',i?'A → 1, B → 2':'A → 1'],['Output ports',['2 and 3','1','2'][i]]])+hint(['B is unknown. D receives a copy but its NIC normally discards a frame addressed to B.','The source MAC in the reply teaches the switch where B lives. A is already known.','A refreshes its own entry. The switch can now send only to B.'][i])
+ $('learnView').innerHTML=layer([['Port 1 · A',i===1?'Receives':'Sends',i===1?'on':''],['Port 2 · B',i===1?'Sends':'Receives',i===1?'':'on'],['Port 3 · D',i?'No copy':'Flooded copy',i?'off':'on']])+fields([['Learned entries',i?'A → 1, B → 2':'A → 1'],['Output ports',['2 and 3','1','2'][i]]])+hint(['B is unknown. D receives a copy but its NIC normally discards a frame addressed to B.','The source MAC in the reply teaches the switch where B lives. A is already known.','A refreshes its own entry. The switch can now send only to B.'][i])
 });
 choose('enc',1,i=>{
- $('encView').innerHTML='<p class="letter">Outer transport · added by the host</p>'+packet([['Ethernet','14 B · next hop','slate'],['IPv4','20 B · .11 → .12','slate'],['UDP',i?'8 B · dst 6081':'8 B · dst 4789','gold'],[i?'Geneve':'VXLAN',i?'8 B · VNI 101':'8 B · VNI 5001','gold'],...(i?[['Option','8 B · logical ports','purple']]:[])])+'<p class="letter">Original frame · from VM A</p>'+packet([['Ethernet','14 B · A → B','green'],['IPv4',A+' → '+B],['TCP','51000 → 443'],['Payload','If present']])+hint(i?'This OVN example adds 58 bytes relative to guest IP, excluding outer Ethernet.':'Base VXLAN over IPv4 adds 50 bytes relative to guest IP, excluding outer Ethernet.')
+ $('encView').innerHTML='<p class="letter">Outer transport · added by the host</p>'+packet([['Ethernet','14 B · next hop','o'],['IPv4','20 B · .11 → .12','o'],['UDP',i?'8 B · dst 6081':'8 B · dst 4789','o'],[i?'Geneve':'VXLAN',i?'8 B · VNI 101':'8 B · VNI 5001','t'],...(i?[['Option','8 B · logical ports','t']]:[])])+'<p class="letter">Original frame · from VM A</p>'+packet([['Ethernet','14 B · A → B','i'],['IPv4',A+' → '+B,'i'],['TCP','51000 → 443','i'],['Payload','If present','i']])+hint(i?'This OVN example adds 58 bytes relative to guest IP, excluding outer Ethernet.':'Base VXLAN over IPv4 adds 50 bytes relative to guest IP, excluding outer Ethernet.')
 });
 choose('natPick',0,i=>{
  const before=[A+':51000 → '+W+':443',W+':51000 → '+F+':443',A+':51000 → '+W+':443',W+':51000 → '+F+':8443'][i],after=[E+':62001 → '+W+':443',W+':51000 → '+A+':443',F+':51000 → '+W+':443',W+':51000 → '+A+':443'][i],swap=t=>t.split(' → ').reverse().join(' → ');
  $('natView').innerHTML='<p class="letter">New connection</p>'+fields([['Before',before],['After',after]])+'<p class="letter">Reply</p>'+fields([['Before',swap(after)],['After',swap(before)]])+hint(['The public source port 62001 distinguishes the mapping. A reply to it must reach the right connection tracker.','The server still sees the original client IP in this example. Its reply source becomes the FIP.','A uses its own public mapping, so the peer sees .42 instead of the shared .2.','Public port 8443 maps to private port 443. The reply must restore the public address and port.'][i])
 });
 choose('trunk',1,i=>{
- $('trunkView').innerHTML=flow([['Guest',['Untagged','VID 30','VID 40','VID 99'][i]],['Trunk',['Parent','Subport S1','Subport S2','No matching port'][i],'purple'],['Result',['Management LAN','App · VNI 5001','Data · VLAN 120','Dropped in this model'][i],i===3?'gold':'green']])+hint(['The parent receives untagged frames.','The guest chooses S1 with VID 30. The host uses a different ID to transport that network.','The VLAN seen by the guest can differ from the one on the physical trunk.','There is no subport for 99 and this example does not enable VLAN transparency.'][i])
+ $('trunkView').innerHTML=flow([['Guest',['Untagged','VID 30','VID 40','VID 99'][i]],['Trunk',['Parent','Subport S1','Subport S2','No matching port'][i]],['Result',['Management LAN','App · VNI 5001','Data · VLAN 120','Dropped in this model'][i],i===3?'off':'']])+hint(['The parent receives untagged frames.','The guest chooses S1 with VID 30. The host uses a different ID to transport that network.','The VLAN seen by the guest can differ from the one on the physical trunk.','There is no subport for 99 and this example does not enable VLAN transparency.'][i])
 });
 function calc(){
  let u=$('mtuIn').valueAsNumber,ip=+$('ipver').value,opt=+$('proto').value,tag=$('innerTag').checked?4:0,extra=ip+8+8+opt+14+tag,m=u-extra;
@@ -2669,19 +2683,19 @@ function calc(){
 ['mtuIn','ipver','proto','innerTag'].forEach(k=>$(k).oninput=calc);calc();
 choose('bridge',1,i=>{
  const pp=[
- [['TAP A','from VM'],['br-int','Local L2 + SG','green'],['TAP B','to VM']],
- [['TAP A','Untagged'],['br-int','Local VLAN 17','green'],['Patch','patch-tun ↔ patch-int','slate'],['br-tun','VNI 5001','purple'],['TEP','UDP 4789','gold']],
- [['TAP P','Untagged'],['br-int','Local context','green'],['Patch','Provider pair','slate'],['br-provider','VID 120','purple'],['NIC','ToR trunk','gold']],
- [['TAP A','Guest frame'],['qbr','Linux bridge','purple'],['qvb ↔ qvo','veth pair','slate'],['br-int','Integration','green']]
+ [['TAP A','from VM'],['br-int','Local L2 + SG'],['TAP B','to VM']],
+ [['TAP A','Untagged'],['br-int','Local VLAN 17'],['Patch','patch-tun ↔ patch-int'],['br-tun','VNI 5001'],['TEP','UDP 4789']],
+ [['TAP P','Untagged'],['br-int','Local context'],['Patch','Provider pair'],['br-provider','VID 120'],['NIC','ToR trunk']],
+ [['TAP A','Guest frame'],['qbr','Linux bridge'],['qvb ↔ qvo','veth pair'],['br-int','Integration']]
  ];
  $('bridgeView').innerHTML=flow(pp[i])+hint(['No physical uplink or tunnel is needed. Both guest ports remain subject to policy.','The agent configures forwarding. The packet is handled by the switch.','An operator-defined bridge mapping links a physnet name to the provider bridge.','The hybrid arrangement filters with iptables at the Linux bridge. A native OVS firewall can attach the TAP directly.'][i])
 });
 choose('logical',1,i=>{
  const pp=[
- [['LS1','Port A · ingress'],['Tunnel','To compute 02','gold'],['LS1','Port B · egress','green']],
- [['LS1','A → R1'],['LR','TTL − 1','purple'],['LS2','Select C'],['Geneve','01 → 02','gold'],['LS2','Deliver C','green']],
- [['LS1','A → R1'],['LR','Gateway redirect','purple'],['Gateway','Shared SNAT','gold'],['Localnet','External bridge','green']],
- [['Localnet','Compute 01'],['LR','FIP → A','purple'],['LS1','to-lport ACL'],['VM A','TCP 443','green']]
+ [['LS1','Port A · ingress'],['Tunnel','To compute 02'],['LS1','Port B · egress']],
+ [['LS1','A → R1'],['LR','TTL − 1'],['LS2','Select C'],['Geneve','01 → 02'],['LS2','Deliver C']],
+ [['LS1','A → R1'],['LR','Gateway redirect'],['Gateway','Shared SNAT'],['Localnet','External bridge']],
+ [['Localnet','Compute 01'],['LR','FIP → A'],['LS1','to-lport ACL'],['VM A','TCP 443']]
  ];$('logicalView').innerHTML=flow(pp[i])+hint(['The datapath is the same logical switch at both ends.','The two switches and router are separate logical datapaths. The physical host can execute all three.','The external address belongs to the shared router mapping. Return traffic must reach that mapping.','A local provider connection permits translation and delivery without traversing a separate gateway.'][i])
 });
 
@@ -2916,7 +2930,7 @@ $('termSearch').oninput=()=>{
 
 /* ---- 01.8 where does a network exist? A containment picture: hosts contain br-int, br-int contains one local network per attached network ---- */
 function netWhereSVG(o={}){
-  const id=o.id||'nw',m=o.mode||'nets',INK='#1b2430',MUT='#56606c',ACC='#a0186a',
+  const id=o.id||'nw',m=o.mode||'nets',INK='#1b2430',LINE='#8e97a0',HOST='#f3f6f8',MUT='#56606c',ACC='#a0186a',
     C={lan1:'#2563eb',lan2:'#0d8a5a',vlan:'#d6336c',ext:'#7c3aed',tun:'#b06a00'},Y={lan1:224,lan2:252,vlan:280,ext:308},NM={lan1:'LAN 1',lan2:'LAN 2',vlan:'VLAN 120',ext:'external'};
   const H=[{k:'c1',x:20,name:'compute 01',tep:'192.0.2.11'},{k:'nn',x:345,name:'network node',tep:'192.0.2.20'},{k:'c2',x:670,name:'compute 02',tep:'192.0.2.12'}],W=310;
   const BANDS={c1:['lan1','vlan'].concat(m==='newport'?['lan2']:[]),nn:['lan1','lan2','ext'],c2:['lan1','lan2']};
@@ -2930,16 +2944,16 @@ function netWhereSVG(o={}){
   const t=(x,y,s,sz=15,fill=INK,a='')=>'<text x="'+x+'" y="'+y+'"'+a+' style="fill:'+fill+';font-size:'+sz+'px">'+s+'</text>';
   const B=' font-weight="600"',E=' text-anchor="end"',MID=' text-anchor="middle"';
   const g=(k,inner)=>'<g data-k="'+k+'"'+(HI&&!HI.includes(k)?' opacity="0.3"':'')+'>'+inner+'</g>',LBL=[];
-  const box=(k,x,y,w,h,title,lines,dash)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+(dash?'none':'#fbfcfd')+'" stroke="'+(hot(k)?ACC:INK)+'" stroke-width="'+(hot(k)?3:1.5)+'"'+(dash?' stroke-dasharray="6 4"':'')+'/>'
-    +'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="22" fill="'+(dash?'#c3cad2':INK)+'"/>'+t(x+8,y+16,title,15,dash?INK:'#eef1f4',B)+lines.map((l,i)=>t(x+8,y+40+i*18,l,13)).join('');
+  const box=(k,x,y,w,h,title,lines,dash)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+(dash?'none':'#fbfcfd')+'" stroke="'+(hot(k)?ACC:LINE)+'" stroke-width="'+(hot(k)?3:1.2)+'"'+(dash?' stroke-dasharray="6 4"':'')+'/>'
+    +t(x+8,y+16,title,15,INK,B)+lines.map((l,i)=>t(x+8,y+40+i*18,l,13)).join('');
   const port=(k,x,net,label)=>g(k,'<line x1="'+x+'" y1="135" x2="'+x+'" y2="'+Y[net]+'" stroke="'+C[net]+'" stroke-width="2"'+(k==='p-N'?' stroke-dasharray="5 3"':'')+'/><circle cx="'+x+'" cy="'+Y[net]+'" r="4" fill="'+C[net]+'"/><rect x="'+(x-5)+'" y="125" width="10" height="10" fill="'+C[net]+'"/>'+t(x+5,178,label,12,C[net],B));
   let s='<svg xmlns="http://www.w3.org/2000/svg" class="topo netwhere" viewBox="0 0 1000 580" role="img" aria-labelledby="'+id+'-t '+id+'-d"><title id="'+id+'-t">Where each network exists</title><desc id="'+id+'-d">ML2/OVS without DVR. Three hosts each contain br-int, br-tun and br-ex. compute 01 runs VM A on LAN 1 and VM P on VLAN 120, so its br-int holds LAN 1 and VLAN 120 only. compute 02 runs VM B on LAN 1 and VM C on LAN 2, so its br-int holds LAN 1 and LAN 2. The network node runs qrouter-R with ports qr-1 on LAN 1, qr-2 on LAN 2 and qg on the external network, and one qdhcp namespace for each LAN. VXLAN tunnels between the tunnel endpoints 192.0.2.11, 192.0.2.20 and 192.0.2.12 join the copies of LAN 1 and LAN 2. VLAN 120 and the external network leave through br-ex on physnet1.</desc>';
   for(const h of H){const x=h.x;
-    s+='<rect x="'+x+'" y="20" width="'+W+'" height="400" fill="none" stroke="'+INK+'" stroke-width="2"/>'+t(x+12,44,h.name,17,INK,B)+t(x+W-12,44,'TEP '+h.tep,13,MUT,E);
-    s+=g('i-'+h.k,'<rect x="'+(x+12)+'" y="196" width="'+(W-24)+'" height="128" fill="#eef1f4" stroke="'+(hot('i-'+h.k)?ACC:INK)+'" stroke-width="'+(hot('i-'+h.k)?2.5:1.5)+'"/>'+t(x+20,213,'br-int',14,INK,B));
+    s+='<rect x="'+x+'" y="20" width="'+W+'" height="400" fill="'+HOST+'" stroke="'+LINE+'" stroke-width="1.2"/>'+t(x+12,44,h.name,17,INK,B)+t(x+W-12,44,'TEP '+h.tep,13,MUT,E);
+    s+=g('i-'+h.k,'<rect x="'+(x+12)+'" y="196" width="'+(W-24)+'" height="128" fill="#eef1f4" stroke="'+(hot('i-'+h.k)?ACC:LINE)+'" stroke-width="'+(hot('i-'+h.k)?2.5:1.2)+'"/>'+t(x+20,213,'br-int',14,INK,B));
     for(const n of BANDS[h.k]){s+=g('b-'+h.k+'-'+n,'<line x1="'+(x+24)+'" y1="'+Y[n]+'" x2="'+(x+W-24)+'" y2="'+Y[n]+'" stroke="'+C[n]+'" stroke-width="5"'+(m==='newport'&&h.k==='c1'&&n==='lan2'?' stroke-dasharray="10 5"':'')+'/>');LBL.push(g('b-'+h.k+'-'+n,t(x+W-26,Y[n]-6,NM[n],12,C[n],E+B+' paint-order="stroke" stroke="#eef1f4" stroke-width="5"')))}
-    s+=g('t-'+h.k,'<line x1="'+(x+80)+'" y1="324" x2="'+(x+80)+'" y2="344" stroke="'+INK+'" stroke-width="1.5"/><rect x="'+(x+14)+'" y="344" width="132" height="32" fill="#fbfcfd" stroke="'+(hot('t-'+h.k)?ACC:INK)+'" stroke-width="'+(hot('t-'+h.k)?2.5:1.5)+'"/>'+t(x+80,365,'br-tun · VXLAN',14,INK,MID)+'<line x1="'+(x+80)+'" y1="376" x2="'+(x+80)+'" y2="470" stroke="'+C.tun+'" stroke-width="2"/><circle cx="'+(x+80)+'" cy="470" r="4" fill="'+C.tun+'"/>');
-    s+=g('x-'+h.k,'<line x1="'+(x+W-80)+'" y1="324" x2="'+(x+W-80)+'" y2="344" stroke="'+INK+'" stroke-width="1.5"/><rect x="'+(x+W-146)+'" y="344" width="132" height="32" fill="#fbfcfd" stroke="'+INK+'" stroke-width="1.5"/>'+t(x+W-80,365,'br-ex · physnet1',14,INK,MID)+'<line x1="'+(x+W-80)+'" y1="376" x2="'+(x+W-80)+'" y2="500" stroke="'+C.ext+'" stroke-width="2"/><circle cx="'+(x+W-80)+'" cy="500" r="4" fill="'+C.ext+'"/>');
+    s+=g('t-'+h.k,'<line x1="'+(x+80)+'" y1="324" x2="'+(x+80)+'" y2="344" stroke="'+LINE+'" stroke-width="1.2"/><rect x="'+(x+14)+'" y="344" width="132" height="32" fill="#fbfcfd" stroke="'+(hot('t-'+h.k)?ACC:LINE)+'" stroke-width="'+(hot('t-'+h.k)?2.5:1.2)+'"/>'+t(x+80,365,'br-tun · VXLAN',14,INK,MID)+'<line x1="'+(x+80)+'" y1="376" x2="'+(x+80)+'" y2="470" stroke="'+C.tun+'" stroke-width="2"/><circle cx="'+(x+80)+'" cy="470" r="4" fill="'+C.tun+'"/>');
+    s+=g('x-'+h.k,'<line x1="'+(x+W-80)+'" y1="324" x2="'+(x+W-80)+'" y2="344" stroke="'+LINE+'" stroke-width="1.2"/><rect x="'+(x+W-146)+'" y="344" width="132" height="32" fill="#fbfcfd" stroke="'+LINE+'" stroke-width="1.2"/>'+t(x+W-80,365,'br-ex · physnet1',14,INK,MID)+'<line x1="'+(x+W-80)+'" y1="376" x2="'+(x+W-80)+'" y2="500" stroke="'+C.ext+'" stroke-width="2"/><circle cx="'+(x+W-80)+'" cy="500" r="4" fill="'+C.ext+'"/>');
   }
   /* workloads: VMs, the router and the DHCP namespaces */
   s+=g('vmA',box('vmA',32,60,92,70,'VM A',['10.10.1.11']))+port('p-A',78,'lan1','tapA');

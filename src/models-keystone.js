@@ -94,11 +94,11 @@ const KS_SEQ={
    o.hl: ids that answer a request (users, groups, projects, targets, assignment tags); the rest is muted. o.bad: ids drawn as the failing target. */
 const KS_ROLE={reader:'#0d8a5a',member:'#2563eb',manager:'#b06a00',admin:'#7c3aed',service:'#475569'};
 function ksOwnSVG(o={}){
-  const id=o.id||'ko',INK='#1b2430',MUT='#56606c',ACC='#a0186a',WASH='#f4e2ec',ERR='#c0392b',ERRW='#fbe4e1',hl=o.hl?new Set(o.hl):null,bad=new Set(o.bad||[]);
+  const id=o.id||'ko',INK='#1b2430',LINE='#8e97a0',HOST='#f3f6f8',MUT='#56606c',ACC='#a0186a',WASH='#f4e2ec',ERR='#c0392b',ERRW='#fbe4e1',hl=o.hl?new Set(o.hl):null,bad=new Set(o.bad||[]);
   const T=(x,y,t,st,a='')=>'<text x="'+x+'" y="'+y+'"'+a+' style="'+st+'">'+t+'</text>';
   const H='fill:'+INK+';font-size:17px;font-weight:600',S='fill:'+MUT+';font-size:13px',B='fill:'+INK+';font-size:22px;font-weight:600';
   const op=(k,i)=>{if(hl)return hl.has(i)||bad.has(i)?'':' opacity="0.3"';return o.focus&&o.focus!==k?' opacity="0.28"':''};
-  const mark=i=>bad.has(i)?[ERR,ERRW,3]:hl&&hl.has(i)?[ACC,WASH,3]:[INK,'#fbfcfd',1.5];
+  const mark=i=>bad.has(i)?[ERR,ERRW,3]:hl&&hl.has(i)?[ACC,WASH,3]:[LINE,'#fbfcfd',1.2];
   const user=(i,x,y,name,sub,h=46,sub2)=>{const [c,f,w]=mark(i);return '<g data-id="'+i+'"'+op('user',i)+'><rect x="'+x+'" y="'+y+'" width="200" height="'+h+'" fill="'+f+'" stroke="'+c+'" stroke-width="'+w+'"/>'+
     '<rect x="'+(x+13)+'" y="'+(y+9)+'" width="11" height="11" fill="'+MUT+'"/><rect x="'+(x+9)+'" y="'+(y+23)+'" width="19" height="13" fill="'+MUT+'"/>'+T(x+38,y+20,name,H)+T(x+38,y+38,sub,S)+(sub2?T(x+38,y+54,sub2,S):'')+'</g>'};
   const tag=(i,x,y,who,role)=>{const c=KS_ROLE[role.split(',')[0]];return '<g data-id="'+i+'"'+op('assign',i)+'><rect x="'+x+'" y="'+y+'" width="9" height="24" fill="'+c+'"/>'+T(x+16,y+18,who+' · <tspan style="fill:'+c+';font-weight:600">'+role+'</tspan>','fill:'+INK+';font-size:15px')+'</g>'};
@@ -107,10 +107,10 @@ function ksOwnSVG(o={}){
     tags.forEach((t,k)=>{s+=tag(t[0],x+16,y+44+k*30,t[1],t[2])});return s};
   let s='<svg xmlns="http://www.w3.org/2000/svg" class="topo ksown" viewBox="0 0 1000 612" role="img" aria-labelledby="'+id+'-t '+id+'-d"><title id="'+id+'-t">Domains, projects, users and role assignments</title><desc id="'+id+'-d">The system box is the whole deployment. It contains two domains. Domain Default contains the users alice, bob, carol, dave and admin, the service users, the group demo-operators with bob, and the projects demo, admin and service. Domain corp reads its users from LDAP and contains another user named alice. Role assignments: alice has member on demo. bob has reader on demo. The group demo-operators has member on demo. carol has manager on domain Default. dave has member on domain Default, inherited to its projects. admin has admin on project admin and on the system. The service users have service on project service.</desc>';
   const [sc,,sw]=mark('system');
-  s+='<g'+op('domain','system')+'><rect x="10" y="10" width="980" height="552" fill="none" stroke="'+sc+'" stroke-width="'+(sw>2?3:2.5)+'"/>'+T(26,44,'System',B)+T(116,43,'the whole deployment: services, endpoints, hypervisors',S)+'</g>';
+  s+='<g'+op('domain','system')+'><rect x="10" y="10" width="980" height="552" fill="'+HOST+'" stroke="'+sc+'" stroke-width="'+(sw>2?3:1.2)+'"/>'+T(26,44,'System',B)+T(116,43,'the whole deployment: services, endpoints, hypervisors',S)+'</g>';
   s+=tag('a-sys',760,24,'admin','admin');
   const [dc,,dw]=mark('dDefault');
-  s+='<g'+op('domain','dDefault')+'><rect x="30" y="62" width="676" height="486" fill="none" stroke="'+dc+'" stroke-width="'+(dw>2?3:2)+'"/>'+T(44,92,'Domain Default',B)+T(46,112,'SQL identity backend',S)+'</g>';
+  s+='<g'+op('domain','dDefault')+'><rect x="30" y="62" width="676" height="486" fill="'+HOST+'" stroke="'+dc+'" stroke-width="'+(dw>2?3:1.2)+'"/>'+T(44,92,'Domain Default',B)+T(46,112,'SQL identity backend',S)+'</g>';
   s+=tag('a-carol',290,76,'carol','manager')+tag('a-dave',466,76,'dave','member, inherited');
   s+='<g'+op('user','')+'>'+T(46,140,'Users and groups',H)+'</g><g'+op('project','')+'>'+T(290,140,'Projects',H)+'</g>';
   s+=user('alice',46,150,'alice','member of no group');
@@ -123,7 +123,7 @@ function ksOwnSVG(o={}){
   s+=proj('psvc',290,398,80,'service',[['a-svc','service users','service']]);
   s+='<g'+op('domain','dDefault')+'>'+T(290,504,'dave’s inherited member applies to demo, admin',S)+T(290,522,'and service, not to the domain itself.',S)+'</g>';
   const [cc,,cw]=mark('dcorp');
-  s+='<g'+op('domain','dcorp')+'><rect x="722" y="62" width="252" height="486" fill="none" stroke="'+cc+'" stroke-width="'+(cw>2?3:2)+'"/>'+T(736,92,'Domain corp',B)+T(738,112,'LDAP identity backend',S)+'</g>';
+  s+='<g'+op('domain','dcorp')+'><rect x="722" y="62" width="252" height="486" fill="'+HOST+'" stroke="'+cc+'" stroke-width="'+(cw>2?3:1.2)+'"/>'+T(736,92,'Domain corp',B)+T(738,112,'LDAP identity backend',S)+'</g>';
   s+=user('alicecorp',738,150,'alice','another user: alice@corp');
   s+='<g'+op('user','alicecorp')+'>'+T(738,222,'Same name, different user ID.',S)+T(738,240,'No assignment in this figure.',S)+'</g>';
   s+='<g>';Object.keys(KS_ROLE).forEach((r,i)=>{const x=20+i*140;s+='<rect x="'+x+'" y="580" width="9" height="22" fill="'+KS_ROLE[r]+'"/>'+T(x+16,597,r,'fill:'+INK+';font-size:15px;font-weight:600')});

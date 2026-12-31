@@ -64,11 +64,8 @@
   --dg-cur: oklch(77% 0.16 70); --dg-cur-line: oklch(40% 0.1 45);
   --dg-par: oklch(95% 0.06 90); --dg-note-fill: oklch(96% 0.03 165); --dg-note-line: oklch(68% 0.13 165);
   /* Tints for the guide's flow boxes and packet headers */
-  --tint-blue-fill: oklch(92% 0.03 255); --tint-blue-ink: oklch(36% 0.12 260);
   --tint-green-fill: oklch(92% 0.035 165); --tint-green-ink: oklch(35% 0.08 165);
-  --tint-violet-fill: oklch(92% 0.03 295); --tint-violet-ink: oklch(38% 0.12 295);
   --tint-gold-fill: oklch(92% 0.05 80); --tint-gold-ink: oklch(40% 0.09 65);
-  --tint-slate-fill: oklch(89% 0.01 245);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -148,7 +145,8 @@ figure.diagram figcaption { margin-top: var(--space-md); max-width: 75ch; }
 .legend3 { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-md); font: 500 var(--text-sm)/1.4 var(--font-body); color: var(--color-ink-2); margin: var(--space-sm) 0 var(--space-2xs); }
 .legend3 span { display: inline-flex; align-items: center; gap: var(--space-xs); }
 .legend3 i { display: inline-block; width: 22px; height: 0; border-top: 3.5px solid var(--c); }
-.legend3 i.dash { border-top: 2px dashed var(--color-muted); }
+.legend3 i.dash { border-top: 2px dashed var(--c, var(--color-muted)); }
+.legend3 i.dot { border-top: 2px dotted var(--c); }
 .legend3 i.plan { border-top: 2px dotted var(--dg-plan); }
 .bdg { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--color-ink-2); color: var(--color-sheet); font: 600 10px/1 var(--font-display); }
 .bdg.cur { background: var(--dg-cur); color: var(--color-ink); }
@@ -207,14 +205,14 @@ svg.seq .lane { fill: var(--dg-host); stroke: var(--dg-line); }
 svg.seq .lanet { font-size: 12px; font-weight: 600; text-anchor: middle; fill: var(--color-ink); }
 svg.seq .life { stroke: var(--color-rule); stroke-dasharray: 3 4; }
 svg.seq .sm { fill: none; stroke-width: 1.8; }
-svg.seq .sm.api { stroke: var(--net-lan1); }
-svg.seq .sm.rpc { stroke: var(--net-ext); stroke-dasharray: 6 3; }
-svg.seq .sm.db { stroke: var(--net-lan2); stroke-dasharray: 2 3; }
+svg.seq .sm.api { stroke: var(--net-ext); }
+svg.seq .sm.rpc { stroke: var(--net-ctl); stroke-dasharray: 6 3; }
+svg.seq .sm.db { stroke: var(--net-ctl); stroke-dasharray: 2 3; }
 svg.seq .sm.local { stroke: var(--net-ctl); }
 svg.seq .sm.pkt { stroke: var(--net-tun); stroke-width: 2.4; }
-svg.seq .sm-api { fill: var(--net-lan1); }
-svg.seq .sm-rpc { fill: var(--net-ext); }
-svg.seq .sm-db { fill: var(--net-lan2); }
+svg.seq .sm-api { fill: var(--net-ext); }
+svg.seq .sm-rpc { fill: var(--net-ctl); }
+svg.seq .sm-db { fill: var(--net-ctl); }
 svg.seq .sm-local { fill: var(--net-ctl); }
 svg.seq .sm-pkt { fill: var(--net-tun); }
 svg.seq .sl { font-size: 11.5px; text-anchor: middle; fill: var(--color-ink-2); paint-order: stroke; stroke: var(--color-sheet); stroke-width: 3px; }
@@ -437,23 +435,34 @@ tr:last-child td { border-bottom: var(--rule-hair) solid var(--color-rule); }
 
 /* Flows, boxes and packet headers */
 .flow { display: flex; align-items: stretch; gap: 0; margin: var(--space-md) 0; }
-.box, .packet > div { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: var(--space-sm) var(--space-xs); font: 500 var(--text-md)/1.35 var(--font-display); overflow-wrap: anywhere; background: var(--tint-blue-fill); color: var(--tint-blue-ink); }
-.box span, .packet span { display: block; margin-top: var(--space-2xs); font: 400 var(--text-sm)/1.3 var(--font-body); }
-.arr { display: grid; place-content: center; padding: var(--space-2xs) var(--space-xs); font: 400 var(--text-lg)/1 var(--font-display); color: var(--color-muted); }
-.green, .packet .green { background: var(--tint-green-fill); color: var(--tint-green-ink); }
-.purple, .packet .purple { background: var(--tint-violet-fill); color: var(--tint-violet-ink); }
-.gold, .packet .gold { background: var(--tint-gold-fill); color: var(--tint-gold-ink); }
-.slate, .packet .slate { background: var(--tint-slate-fill); color: var(--color-ink-2); }
+.box, .packet > div { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: var(--space-sm) var(--space-xs); font: 600 var(--text-md)/1.35 var(--font-display); overflow-wrap: anywhere; background: var(--dg-node); border: var(--rule-hair) solid var(--dg-line); border-radius: 2px; color: var(--color-ink); }
+.box span, .packet span { display: block; margin-top: var(--space-2xs); font: 400 var(--text-sm)/1.3 var(--font-body); color: var(--color-muted); }
+.box.on { outline: 2px solid var(--color-accent); outline-offset: -1px; }
+.box.off { border-style: dashed; background: transparent; }
+.first .box.off { color: var(--color-on-ink); }
+.first .box.off span { color: var(--color-on-ink-2); }
+/* A connector is a thin line with a head. The glyph stays in the markup for screen readers. */
+.arr { position: relative; flex: 0 0 28px; height: 28px; align-self: center; font-size: 0; color: var(--color-muted); }
+.arr::before { content: ""; position: absolute; top: 13px; left: 2px; right: 2px; border-top: 1.5px solid currentColor; }
+.arr::after { content: ""; position: absolute; top: 10px; right: 2px; width: 6px; height: 6px; border: solid currentColor; border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); }
+.arr.rev { transform: scaleX(-1); }
+.arr.both { background: linear-gradient(currentColor, currentColor) center / 24px 1.5px no-repeat; }
+.arr.both::before { top: 10px; right: auto; width: 6px; height: 6px; border: solid currentColor; border-width: 0 0 1.5px 1.5px; transform: rotate(45deg); }
+.arr.plus { font: 500 var(--text-lg)/28px var(--font-display); text-align: center; }
+.arr.plus::before, .arr.plus::after { content: none; }
+.first .arr { color: var(--color-on-ink-2); }
+/* Five or more boxes in a row: smaller names and shorter connectors, so that names stay on one line. */
+.flow:has(> .box:nth-child(9)) .box { font-size: var(--text-sm); padding-inline: var(--space-3xs); }
+.flow:has(> .box:nth-child(9)) .arr { flex-basis: 20px; }
 .packet { display: flex; flex-wrap: wrap; gap: var(--space-3xs); margin: var(--space-sm) 0; }
-.packet > div { flex: 1 1 74px; min-height: 68px; font: 500 var(--text-sm)/1.35 var(--font-display); }
+.packet > div { flex: 1 1 74px; min-height: 68px; font: 600 var(--text-sm)/1.35 var(--font-display); }
 .packet span { font: 400 var(--text-xs)/1.3 var(--font-outlier); }
-.packet.hdr > div { flex: 1 1 90px; padding: var(--space-xs); font: 500 var(--text-sm)/1.3 var(--font-display); align-items: flex-start; text-align: left; }
+.packet.hdr > div { flex: 1 1 90px; padding: var(--space-xs); font: 600 var(--text-sm)/1.3 var(--font-display); }
 .packet.hdr span { margin-top: var(--space-2xs); font: 400 var(--text-xs)/1.35 var(--font-outlier); }
-.packet.hdr .o { background: var(--tint-slate-fill); color: var(--color-ink-2); }
-.packet.hdr .t { background: var(--tint-gold-fill); color: var(--tint-gold-ink); }
-.packet.hdr .i { background: var(--tint-blue-fill); color: var(--tint-blue-ink); }
+.packet .o { border-top: 3px solid var(--net-ctl); }
+.packet .t { border-top: 3px solid var(--net-tun); }
+.packet .i { border-top: 3px solid var(--net-lan1); }
 .flow.tight .box { font-size: var(--text-sm); }
-.flow.tight .arr { padding: var(--space-2xs); }
 .stack { background: var(--color-sheet); border-top: var(--rule-bar) solid var(--color-rule-2); padding: var(--space-md); }
 .stack .box { background: var(--dg-node); border: var(--rule-hair) solid var(--color-rule); color: var(--color-ink); }
 .stack .arr { padding: 0; }
@@ -462,19 +471,22 @@ tr:last-child td { border-bottom: var(--rule-hair) solid var(--color-rule); }
 .stack .box.driver { background: var(--color-ink); color: var(--color-sheet); border-color: var(--color-ink); }
 .stack .box.dp { background: var(--tint-green-fill); color: var(--tint-green-ink); }
 .stack p { margin: var(--space-sm) 0 0; font-size: var(--text-md); }
-#learnView .box { border: var(--rule-hair) solid var(--color-rule); }
 
 /* Layered architecture boxes */
 .layer { display: flex; gap: var(--space-sm); margin: var(--space-xs) 0; position: relative; }
 .arch { background: var(--color-sheet); }
 .arch:has(#physical) { background: var(--color-sheet); }
 .arch .box { font-size: var(--text-md); padding: var(--space-sm); min-height: 67px; }
-.bus, .down { font: 500 var(--text-sm)/1.45 var(--font-display); text-align: center; }
-.bus { padding: var(--space-xs) var(--space-sm); background: var(--color-ink); color: var(--color-on-ink); }
-.down { color: var(--color-muted); padding: var(--space-3xs) 0; }
-.arch .layer + .layer::before { content: ""; position: absolute; top: calc(var(--space-xs) * -1); height: var(--space-xs); width: 2px; left: 50%; background: var(--dg-line); }
-.arch .layer:has(.box:nth-child(2):last-child) + .layer:has(.box:nth-child(2):last-child)::before { width: 100%; left: 0; background: linear-gradient(to right, transparent 24.5%, var(--dg-line) 24.5% 24.8%, transparent 24.8% 75.2%, var(--dg-line) 75.2% 75.5%, transparent 75.5%); }
-.arch .layer:has(.box:nth-child(3)) + .layer:has(.box:nth-child(3))::before { width: 100%; left: 0; background: linear-gradient(to right, transparent 16%, var(--dg-line) 16% 16.3%, transparent 16.3% 49.85%, var(--dg-line) 49.85% 50.15%, transparent 50.15% 83.7%, var(--dg-line) 83.7% 84%, transparent 84%); }
+.bus, .down { font: 500 var(--text-sm)/1.45 var(--font-display); text-align: center; margin: 14px 0; }
+.arch .bus { padding: var(--space-3xs) var(--space-sm); background: var(--color-sheet-2); border: var(--rule-hair) solid var(--dg-line); border-radius: 999px; color: var(--color-ink); }
+.down { color: var(--color-muted); }
+.arch .layer { margin: 14px 0; }
+/* Connectors between layers: each box has a short line to the layer, label or bus above and below it. .alone has no line below it. */
+.arch .layer ~ .layer > .box::before, .arch .layer:has(+ .down, + .bus) > .box::after { content: ""; position: absolute; left: 50%; height: 14px; border-left: 1.5px solid var(--dg-line); }
+.arch .layer ~ .layer > .box::before { bottom: 100%; }
+.arch .layer:has(+ .down, + .bus) > .box::after { top: 100%; }
+.arch .layer:has(.box + .box) + .layer > .box:only-child::before, .arch .layer > .box.alone::after { content: none; }
+.arch .layer:has(.box + .box):has(+ .layer > .box:only-child) > .box::after { content: ""; position: absolute; left: 50%; top: 100%; height: 14px; border-left: 1.5px solid var(--dg-line); }
 
 /* Frame fields, calculators, bars */
 #framefields button { flex: 1; min-width: 100px; min-height: 56px; text-align: center; }
@@ -560,8 +572,8 @@ button[data-case] { margin: var(--space-xs) var(--space-2xs) 0 0; background: va
   .scene { padding: var(--space-sm) var(--space-xs); }
   .inspector, .opts { padding: var(--space-md); }
   .flow { flex-direction: column; }
-  .arr { padding: 0; line-height: 1.35; }
-  .flow .arr { transform: rotate(90deg); align-self: center; }
+  .flow .arr { flex-basis: 28px; width: 28px; transform: rotate(90deg); }
+  .flow .arr.rev { transform: rotate(-90deg); }
   .box { padding: var(--space-sm); }
   .calc { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .calc label:first-child { grid-column: 1 / -1; }
@@ -571,9 +583,11 @@ button[data-case] { margin: var(--space-xs) var(--space-2xs) 0 0; background: va
   .tbl table { min-width: 520px; }
   .packet > div { flex-basis: 82px; }
   .layer { gap: var(--space-2xs); }
+  .layer:has(> .box:nth-child(4)) { flex-wrap: wrap; }
+  .layer:has(> .box:nth-child(4)) > .box { flex-basis: 45%; }
   .arch .box { font-size: var(--text-sm); padding: var(--space-sm) var(--space-2xs); }
   .arch .layer:has(.box:nth-child(3)) { flex-direction: column; }
-  .arch .layer:has(.box:nth-child(3))::before { display: none; }
+  .arch .layer:has(.box:nth-child(3)) > .box:not(:first-child)::before, .arch .layer:has(.box:nth-child(3)) > .box:not(:last-child)::after { content: none; }
   .answers button { min-height: 44px; }
   .viewbar .seg { width: 100%; overflow: auto; flex-wrap: nowrap; }
   .viewbar .seg button { flex: 1 0 auto; }
@@ -652,13 +666,13 @@ button[data-case] { margin: var(--space-xs) var(--space-2xs) 0 0; background: va
 <h3>A volume, a LUN and an image</h3>
 <p>A <strong>volume</strong> is the Cinder resource: an ID, a size, a type, a status and a host. Its data lives on a <strong>back end</strong>. On LVM, the data is a logical volume. On Ceph, it is an RBD image. On NFS, it is a file. A storage array exposes the data to a host as a <strong>LUN</strong> (logical unit number) behind a target. A Glance <strong>image</strong> is a template. Cinder can create a volume from an image and can upload a volume as an image.</p>
 <figure><div class="flow">
-<div class="box purple">Volume vol-a<span>Cinder database row</span></div>
+<div class="box">Volume vol-a<span>Cinder database row</span></div>
 <div class="arr">→</div>
-<div class="box ">Volume type standard<span>extra specs</span></div>
+<div class="box">Volume type standard<span>extra specs</span></div>
 <div class="arr">→</div>
-<div class="box green">Pool<span>storage01<wbr>@ceph<wbr>#ceph</span></div>
+<div class="box">Pool<span>storage01<wbr>@ceph<wbr>#ceph</span></div>
 <div class="arr">→</div>
-<div class="box gold">Back-end object<span>volumes/volume-&lt;id&gt;</span></div>
+<div class="box">Back-end object<span>volumes/volume-&lt;id&gt;</span></div>
 </div><figcaption>The volume ID does not change when Cinder moves the data. The back-end name can change. The field name_id records which back-end volume holds the data after a migration.</figcaption></figure>
 <h3>Thin provisioning and copy-on-write</h3>
 <p>A <strong>thick</strong> volume reserves all its space at create time. A <strong>thin</strong> volume allocates space at the first write to each region. Thin provisioning lets the provisioned capacity exceed the physical capacity. The ratio is the <strong>oversubscription ratio</strong>. A full thin pool fails writes from every volume in it, not only from the largest one.</p>
@@ -866,7 +880,7 @@ openstack volume qos associate gold-iops standard</pre>
 <figure class="diagram"><div class="letter">The attachment API, by back end</div>
 <div class="chips" id="attPick"><button aria-pressed="true">LVM + iSCSI</button><button aria-pressed="false">Ceph RBD</button><button aria-pressed="false">NFS</button></div>
 <div class="scroll" id="attachView"></div>
-<div class="legend3"><span><i style="--c:var(--net-lan1)"></i>REST call</span><span><i style="--c:var(--net-ext)"></i>RPC</span><span><i style="--c:var(--net-lan2)"></i>Database write</span><span><i style="--c:var(--net-ctl)"></i>Local call</span><span><i style="--c:var(--net-tun)"></i>Storage protocol</span></div>
+<div class="legend3"><span><i style="--c:var(--net-ext)"></i>REST call</span><span><i class="dash" style="--c:var(--net-ctl)"></i>RPC</span><span><i class="dot" style="--c:var(--net-ctl)"></i>Database write</span><span><i style="--c:var(--net-ctl)"></i>Local call</span><span><i style="--c:var(--net-tun)"></i>Storage protocol</span></div>
 <figcaption id="attCap">Original sequence. Nova uses the attachment API (microversion 3.27 and later). The first call reserves the volume without a connector. The update with the connector creates the export. os-complete marks the volume in-use.</figcaption></figure>
 <h3>Volume and attachment statuses</h3>
 <div class="tbl"><table>
@@ -910,8 +924,8 @@ compute01  virsh domblklist instance-0000002a  →  vdb  /dev/sdb</pre>
 <figure><div class="flow">
 <div class="box">VM A<span>compute01 · read/write</span></div>
 <div class="arr">→</div>
-<div class="box gold">vol-shared<span>type multiattach</span></div>
-<div class="arr">←</div>
+<div class="box">vol-shared<span>type multiattach</span></div>
+<div class="arr rev">←</div>
 <div class="box">VM C<span>compute02 · read/write</span></div>
 </div><figcaption>Both attachments are read/write by default. Two guests that mount an ext4 or XFS file system from the same volume will corrupt it.</figcaption></figure>
 <p>A multiattach volume must have a volume type with the extra spec <code>multiattach="&lt;is&gt; True"</code>. That is the only way to create one. The feature needs microversion 3.50 or later and a back end that reports the capability. Retype to or from a multiattach type is allowed only when the volume is available.</p>
@@ -1012,9 +1026,9 @@ cinder backup-import METADATA       # on the same or another cloud, then restore
 
 <section id="replication"><h2 data-no="04.4">What changes when a back end fails over?</h2><p class="lead">Replication keeps a copy of each volume on a second back end. Failover moves the whole back end, not one volume.</p>
 <figure><div class="flow">
-<div class="box green">Site A cluster<span>pool volumes · primary</span></div>
+<div class="box">Site A cluster<span>pool volumes · primary</span></div>
 <div class="arr">→</div>
-<div class="box gold">rbd-mirror<span>journal-based image mirroring</span></div>
+<div class="box">rbd-mirror<span>journal-based image mirroring</span></div>
 <div class="arr">→</div>
 <div class="box">Site B cluster<span>pool volumes · replica</span></div>
 </div><figcaption>The upstream reference uses RBD mirroring between two Ceph clusters with a pool of the same name on both sides.</figcaption></figure>
@@ -1937,7 +1951,7 @@ const Flow=(()=>{
      Messages that can overlap run together, but never before the message that causes them.
      lanes: [id, name, note, column, row]. phases: [name, first message], null when the flow does not reach the phase.
      fail: 'drop' or 'gap', the last message rests at its receiver in the error state. run: {phase, keep}, from this phase on, other components fade. */
-  const KIND={api:'lan1',rpc:'ext',db:'lan2',local:'ctl',data:'tun'};
+  const KIND={api:'ext',rpc:'ctl',db:'ctl',local:'ctl',data:'tun'};
   function fromMsgs({lanes,frames,phases:names,msgs,work=WORK,fail=null,run=null,pitch=194,minCols=1}){
     const m={...FULL,chip:156,label:36},W=176,H=72,GO=1,WAIT=.6,cols=Math.max(...lanes.map(l=>l[3])),rows=Math.max(...lanes.map(l=>l[4])),TOP=r=>40+r*pitch,left=Math.min(...lanes.map(l=>l[3])),wide=Math.max(cols+1,minCols),X=c=>16+c*198+(minCols>1?(wide-cols-1-left)*99:0),comps={},ids=lanes.map(l=>l[0]);
     lanes.forEach(([id,label,sub,c,r])=>{comps[id]={x:X(c),y:TOP(r),w:W,h:H,label,sub,lane:[X(c)+W/2,TOP(r)+54],wide:false}});
@@ -2427,16 +2441,16 @@ const CSEQ={
    o.focus: 'type' | 'be' | 'data' highlights one kind of object. o.on: keys that answer a request (others are muted).
    o.add: 'new' (vol-d in the ceph pool) | 'retype' (vol-a moved to the lvm pool) | 'snap' (a snapshot of vol-a) */
 function cinderMapSVG(o={}){
-  const id=o.id||'cm',INK='#1b2430',MUT='#56606c',ACC='#a0186a',WASH='#f4e2ec',PAPER='#fbfcfd',DATA='#b06a00',on=o.on?new Set(o.on):null;
+  const id=o.id||'cm',INK='#1b2430',LINE='#8e97a0',HOST='#f3f6f8',MUT='#56606c',ACC='#a0186a',WASH='#f4e2ec',PAPER='#fbfcfd',DATA='#b06a00',on=o.on?new Set(o.on):null;
   const grp=k=>k.startsWith('t-')?'type':k.startsWith('d-')?'data':'be';
   const dim=k=>on?(on.has(k)?'':' opacity="0.3"'):(o.focus&&grp(k)!==o.focus?' opacity="0.28"':'');
   const hl=k=>!!(on&&on.has(k));
   const TB=(x,y,t,sz,fill,anchor)=>'<text x="'+x+'" y="'+y+'"'+(anchor?' text-anchor="'+anchor+'"':'')+' style="fill:'+fill+';font-size:'+sz+'px;font-weight:600">'+t+'</text>';
   const TS=(x,y,t,sz,fill,anchor,mono)=>'<text x="'+x+'" y="'+y+'"'+(anchor?' text-anchor="'+anchor+'"':'')+' style="fill:'+fill+';font-size:'+sz+'px'+(mono?';font-family:var(--font-outlier,monospace)':'')+'">'+t+'</text>';
-  const cyl=(x,y,label,st)=>{const w=70,h=54,f=st==='on'?WASH:st==='ghost'?'none':PAPER,c=st==='on'?ACC:INK,sw=st==='on'?2.5:1.5,da=st==='ghost'?' stroke-dasharray="5 4"':'';
+  const cyl=(x,y,label,st)=>{const w=70,h=54,f=st==='on'?WASH:st==='ghost'?'none':PAPER,c=st==='on'?ACC:LINE,sw=st==='on'?2.5:1.2,da=st==='ghost'?' stroke-dasharray="5 4"':'';
     return '<path d="M'+x+' '+(y+7)+' v'+(h-14)+' a'+(w/2)+' 7 0 0 0 '+w+' 0 v'+(-(h-14))+'" fill="'+f+'" stroke="'+c+'" stroke-width="'+sw+'"'+da+'/><ellipse cx="'+(x+w/2)+'" cy="'+(y+7)+'" rx="'+(w/2)+'" ry="7" fill="'+f+'" stroke="'+c+'" stroke-width="'+sw+'"'+da+'/>'+TB(x+w/2,y+38,label,13,st==='ghost'?MUT:INK,'middle')};
-  const obj=(x,y,w,label,st,sub)=>{const c=st==='on'?ACC:INK,f=st==='on'?WASH:st==='ghost'?'none':PAPER,da=st==='ghost'?' stroke-dasharray="5 4"':'';
-    let s='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="30" fill="'+f+'" stroke="'+c+'" stroke-width="'+(st==='on'?2.5:1.5)+'"'+da+'/>';
+  const obj=(x,y,w,label,st,sub)=>{const c=st==='on'?ACC:LINE,f=st==='on'?WASH:st==='ghost'?'none':PAPER,da=st==='ghost'?' stroke-dasharray="5 4"':'';
+    let s='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="30" fill="'+f+'" stroke="'+c+'" stroke-width="'+(st==='on'?2.5:1.2)+'"'+da+'/>';
     for(let i=0;i<3;i++)s+='<rect x="'+(x+8+i*9)+'" y="'+(y+8)+'" width="5" height="14" fill="'+(st==='ghost'?'#b9c0c8':MUT)+'"/>';
     s+=TS(x+36,y+20,label,12,st==='ghost'?MUT:INK,null,true);if(sub)s+=TS(x,y+48,sub,12,st==='on'?ACC:MUT);return s};
   const arrow=(x1,y,x2,c,dash)=>'<line x1="'+x1+'" y1="'+y+'" x2="'+(x2-9)+'" y2="'+y+'" stroke="'+c+'" stroke-width="2"'+(dash?' stroke-dasharray="6 4"':'')+'/><path d="M'+(x2-10)+' '+(y-6)+' L'+x2+' '+y+' L'+(x2-10)+' '+(y+6)+' Z" fill="'+c+'"/>';
@@ -2448,15 +2462,15 @@ function cinderMapSVG(o={}){
   /* column heads */
   s+=TB(20,62,'Volume types',16,INK)+TB(730,62,'Where the bytes are',16,INK);
   /* host */
-  s+='<g'+dim('host')+'><rect x="230" y="78" width="470" height="545" fill="none" stroke="'+INK+'" stroke-width="2.5"/>';
+  s+='<g'+dim('host')+'><rect x="230" y="78" width="470" height="545" fill="'+HOST+'" stroke="'+LINE+'" stroke-width="1.2"/>';
   for(const dy of [0,8,16])s+='<rect x="246" y="'+(90+dy)+'" width="30" height="5" fill="'+MUT+'"/>';
-  s+=TB(286,107,'storage01',20,INK)+TS(686,106,'10.30.0.50 · cinder-volume host',13,MUT,'end')+'<rect x="245" y="120" width="440" height="30" fill="'+INK+'"/>'+TB(465,141,'cinder-volume · enabled_backends = lvm-1,ceph,nfs-1',14,'#eef1f4','middle')+'</g>';
+  s+=TB(286,107,'storage01',20,INK)+TS(686,106,'10.30.0.50 · cinder-volume host',13,MUT,'end')+'<rect x="245" y="120" width="440" height="30" fill="#fbfcfd" stroke="'+LINE+'" stroke-width="1.2"/>'+TB(465,141,'cinder-volume · enabled_backends = lvm-1,ceph,nfs-1',14,INK,'middle')+'</g>';
   BE.forEach((b,i)=>{const r=R[i],bk='be-'+b.k,tk='t-'+b.k;
     /* type tag and its arrow */
-    s+='<g'+dim(tk)+'><rect x="20" y="'+(r+46)+'" width="185" height="48" fill="'+(hl(tk)?WASH:'#e3e7ec')+'" stroke="'+(hl(tk)?ACC:INK)+'" stroke-width="'+(hl(tk)?2.5:1.5)+'"/>'+TB(30,r+66,b.type[0],15,INK)+TS(30,r+84,b.type[1],12,MUT)+arrow(205,r+70,245,hl(tk)?ACC:INK)+'</g>';
+    s+='<g'+dim(tk)+'><rect x="20" y="'+(r+46)+'" width="185" height="48" fill="'+(hl(tk)?WASH:'#e3e7ec')+'" stroke="'+(hl(tk)?ACC:LINE)+'" stroke-width="'+(hl(tk)?2.5:1.2)+'"/>'+TB(30,r+66,b.type[0],15,INK)+TS(30,r+84,b.type[1],12,MUT)+arrow(205,r+70,245,hl(tk)?ACC:INK)+'</g>';
     /* back end, pool and volume records */
-    s+='<g'+dim(bk)+'><rect x="245" y="'+r+'" width="260" height="140" fill="none" stroke="'+(hl(bk)?ACC:INK)+'" stroke-width="'+(hl(bk)?2.5:1.75)+'"/>'+TB(257,r+22,b.name,16,INK)+TS(495,r+21,b.drv,12,MUT,'end');
-    s+='<rect x="257" y="'+(r+32)+'" width="236" height="98" fill="none" stroke="'+INK+'" stroke-width="1.25"/>'+TS(267,r+50,'pool '+b.pool,13,INK,null,true);
+    s+='<g'+dim(bk)+'><rect x="245" y="'+r+'" width="260" height="140" fill="none" stroke="'+(hl(bk)?ACC:LINE)+'" stroke-width="'+(hl(bk)?2.5:1.2)+'"/>'+TB(257,r+22,b.name,16,INK)+TS(495,r+21,b.drv,12,MUT,'end');
+    s+='<rect x="257" y="'+(r+32)+'" width="236" height="98" fill="'+HOST+'" stroke="'+LINE+'" stroke-width="1.2"/>'+TS(267,r+50,'pool '+b.pool,13,INK,null,true);
     let vx=269;const vs=b.vols.slice();
     if(b.k==='ceph'&&o.add==='new')vs.push('vol-d');
     if(b.k==='lvm'&&o.add==='retype')vs.push('vol-a');
@@ -2470,7 +2484,7 @@ function cinderMapSVG(o={}){
     {k:'nfs',x:730,w:250,head:'nfs01 · /srv/cinder',sub:'10.30.0.70 · NFS export',line:'NFS mount'}];
   D.forEach((d,i)=>{const r=R[i],dk='d-'+d.k;
     s+='<g'+dim(dk)+'><line x1="505" y1="'+(r+70)+'" x2="'+d.x+'" y2="'+(r+70)+'" stroke="'+DATA+'" stroke-width="2.5"/>'+(d.line?TS(612,r+62,d.line,12,DATA,'middle'):'');
-    s+='<rect x="'+d.x+'" y="'+r+'" width="'+d.w+'" height="140" fill="none" stroke="'+(hl(dk)?ACC:INK)+'" stroke-width="'+(hl(dk)?2.5:1.75)+'"/>'+TB(d.x+10,r+22,d.head,15,INK)+TS(d.x+10,r+40,d.sub,12,MUT);
+    s+='<rect x="'+d.x+'" y="'+r+'" width="'+d.w+'" height="140" fill="none" stroke="'+(hl(dk)?ACC:LINE)+'" stroke-width="'+(hl(dk)?2.5:1.2)+'"/>'+TB(d.x+10,r+22,d.head,15,INK)+TS(d.x+10,r+40,d.sub,12,MUT);
     const w=d.w-20;
     if(d.k==='lvm'){const st=o.add==='retype'?'on':'';s+=obj(d.x+10,r+56,w,o.add==='retype'?'volume-&lt;name_id&gt;':'volume-&lt;id&gt;',st,o.add==='retype'?'vol-a after the retype':'vol-c')}
     if(d.k==='ceph'){const st=o.add==='retype'?'ghost':(hl('v-vol-a')||hl('v-vol-d'))?'on':'';
@@ -2479,9 +2493,9 @@ function cinderMapSVG(o={}){
     s+='</g>';
   });
   /* a type that matches no back end */
-  s+='<g'+dim('t-ssd')+'><rect x="20" y="640" width="185" height="48" fill="'+(hl('t-ssd')?WASH:'#e3e7ec')+'" stroke="'+(hl('t-ssd')?ACC:INK)+'" stroke-width="'+(hl('t-ssd')?2.5:1.5)+'" stroke-dasharray="6 4"/>'+TB(30,660,'fast-ssd',15,INK)+TS(30,678,'volume_backend_name=ssd',12,MUT)+arrow(205,664,262,hl('t-ssd')?ACC:MUT,true)+TB(270,669,'×',20,hl('t-ssd')?ACC:MUT)+TS(290,669,'no pool reports volume_backend_name=ssd',14,hl('t-ssd')?ACC:MUT)+'</g>';
+  s+='<g'+dim('t-ssd')+'><rect x="20" y="640" width="185" height="48" fill="'+(hl('t-ssd')?WASH:'#e3e7ec')+'" stroke="'+(hl('t-ssd')?ACC:LINE)+'" stroke-width="'+(hl('t-ssd')?2.5:1.2)+'" stroke-dasharray="6 4"/>'+TB(30,660,'fast-ssd',15,INK)+TS(30,678,'volume_backend_name=ssd',12,MUT)+arrow(205,664,262,hl('t-ssd')?ACC:MUT,true)+TB(270,669,'×',20,hl('t-ssd')?ACC:MUT)+TS(290,669,'no pool reports volume_backend_name=ssd',14,hl('t-ssd')?ACC:MUT)+'</g>';
   /* legend */
-  s+='<g><rect x="20" y="718" width="30" height="18" fill="none" stroke="'+INK+'" stroke-width="1.5"/>'+TS(58,732,'contains',14,INK)+arrow(200,727,240,INK)+TS(248,732,'the type selects a back end',14,INK)+'<line x1="520" y1="727" x2="560" y2="727" stroke="'+DATA+'" stroke-width="2.5"/>'+TS(568,732,'where the pool keeps the bytes',14,INK)+'</g>';
+  s+='<g><rect x="20" y="718" width="30" height="18" fill="'+HOST+'" stroke="'+LINE+'" stroke-width="1.2"/>'+TS(58,732,'contains',14,INK)+arrow(200,727,240,INK)+TS(248,732,'the type selects a back end',14,INK)+'<line x1="520" y1="727" x2="560" y2="727" stroke="'+DATA+'" stroke-width="2.5"/>'+TS(568,732,'where the pool keeps the bytes',14,INK)+'</g>';
   return s+'</svg>';
 }
 
@@ -2651,11 +2665,11 @@ function initGuide(o={}){
 const BE=['lvm','ceph','nfs'];
 /* 01.1 the first write */
 const FIRST={
-  lvm:{flow:[['VM A','writes to /dev/vdb'],['QEMU','host block device','purple'],['/dev/sdb','SCSI disk on compute01','gold'],['iSCSI','TCP .11 → .50:3260','gold'],['LIO target','storage01','green'],['Logical volume','VG cinder-volumes','green']],
+  lvm:{flow:[['VM A','writes to /dev/vdb'],['QEMU','host block device'],['/dev/sdb','SCSI disk on compute01'],['iSCSI','TCP .11 → .50:3260'],['LIO target','storage01'],['Logical volume','VG cinder-volumes']],
     rows:[['Holds the connection','The iSCSI session of the kernel on compute01 (iscsid). QEMU opens /dev/sdb.'],['Network','10.30.0.11 → 10.30.0.50 TCP 3260, storage network'],['Storage server on the path','storage01: LIO serves the LUN. cinder-volume runs there too, but the write does not pass through it.'],['Cinder services on the path','None'],['If every Cinder service stops','The session and the writes continue. Creates, attaches and snapshots wait.']]},
-  ceph:{flow:[['VM A','writes to /dev/vdb'],['QEMU','librbd in the same process','purple'],['CRUSH','object → placement group → OSDs','gold'],['RBD protocol','.11 → OSD addresses','gold'],['OSDs','primary, then replicas','green'],['Pool volumes','volume-<id> objects','green']],
+  ceph:{flow:[['VM A','writes to /dev/vdb'],['QEMU','librbd in the same process'],['CRUSH','object → placement group → OSDs'],['RBD protocol','.11 → OSD addresses'],['OSDs','primary, then replicas'],['Pool volumes','volume-&lt;id&gt; objects']],
     rows:[['Holds the connection','QEMU itself, through librbd, authenticated as client.cinder with the libvirt secret.'],['Network','10.30.0.11 → MONs .61–.63 for maps, then directly to the OSDs'],['Storage server on the path','Many OSD hosts. No single target host.'],['Cinder services on the path','None'],['If every Cinder service stops','QEMU keeps writing. Ceph must stay healthy.']]},
-  nfs:{flow:[['VM A','writes to /dev/vdb'],['QEMU','opens a file','purple'],['NFS mount','kernel NFS client, compute01','gold'],['NFS','TCP .11 → .70:2049','gold'],['nfs01','export /srv/cinder','green'],['File volume-<id>','sparse file','green']],
+  nfs:{flow:[['VM A','writes to /dev/vdb'],['QEMU','opens a file'],['NFS mount','kernel NFS client, compute01'],['NFS','TCP .11 → .70:2049'],['nfs01','export /srv/cinder'],['File volume-&lt;id&gt;','sparse file']],
     rows:[['Holds the connection','The NFS client in the kernel of compute01. os-brick made the mount.'],['Network','10.30.0.11 → 10.30.0.70, NFS'],['Storage server on the path','nfs01'],['Cinder services on the path','None'],['If every Cinder service stops','The mount and the writes continue. Creates, attaches and snapshots wait.']]}};
 choose('pick',0,i=>{const F=FIRST[BE[i]];$('firstView').innerHTML=flow(F.flow.map(x=>[x[0],xesc(x[1]),x[2]||'']))+'<p class="summary">'+(i===1?'The guest write leaves QEMU directly for the OSDs. No host block device exists.':i===0?'The guest write becomes a SCSI command on /dev/sdb, then an iSCSI PDU to storage01.':'The guest write becomes a write to a file, then an NFS request to nfs01.')+'</p>'+fields(F.rows)});
 /* 01.2 protocols */
@@ -2708,22 +2722,22 @@ function qos(){const size=+$('qSize').value,per=Math.max(0,+$('qPer').value||0),
 const ATTCAP=['os-brick logs in to LIO and waits for /dev/sdb. With multipath, it waits for the multipath device.','The RBD connection_info names the pool, the image, the MONs, the user and the secret UUID. libvirt and librbd do the rest. os-brick creates no host device in this configuration.','os-brick mounts the share under the mount point base of Nova. QEMU opens the file of the volume.'];
 choose('attPick',0,i=>{$('attachView').innerHTML=seqSVG(CSEQ.attach[BE[i]],'at');$('attCap').textContent='Original sequence. Nova uses the attachment API (microversion 3.27 and later). The first call reserves the volume without a connector. The update with the connector creates the export. os-complete marks the volume in-use. '+ATTCAP[i]});
 /* 03.2 images */
-const IMG=[[['cinder-volume','asks Glance'],['Glance','reads pool images','gold'],['image_conversion_dir','file on storage01'],['qemu-img','converts if needed'],['New volume','writes all blocks','green']],
- [['cinder-volume','finds a cached image-volume'],['Back end','clones the cached volume','green'],['New volume','shares unchanged blocks','green']],
- [['RBD driver','reads the image location'],['pool images','image@snap (protected)','gold'],['pool volumes','copy-on-write clone','green']]];
+const IMG=[[['cinder-volume','asks Glance'],['Glance','reads pool images'],['image_<wbr>conversion_<wbr>dir','file on storage01'],['qemu-img','converts if needed'],['New volume','writes all blocks']],
+ [['cinder-volume','finds a cached image-volume'],['Back end','clones the cached volume'],['New volume','shares unchanged blocks']],
+ [['RBD driver','reads the image location'],['pool images','image@snap (protected)'],['pool volumes','copy-on-write clone']]];
 const IMGT=['The generic path. The image data crosses the network twice and fills the volume. It is the slowest path, and the first request with the cache enabled uses it too.','A cache hit. The internal tenant owns the cached image-volume. The back end clones it. Notifications report image_volume_cache.hit.','The Ceph path. Glance and Cinder use the same cluster, and the image is raw. The driver creates a clone. No image data moves.'];
 choose('imgPick',0,i=>$('imgView').innerHTML=flow(IMG[i])+hint(IMGT[i]));
 /* 04.1 snapshots */
-const SNAP=[[['volume-<id>','thin LV'],['snapshot-<id>','LVM snapshot in cinder-volumes','gold'],['New writes','go to the origin; the snapshot keeps old data','green']],
- [['volumes/volume-<id>','RBD image'],['@snapshot-<id>','RBD snapshot','gold'],['New writes','new object versions; the snapshot keeps the old ones','green']],
- [['volume-<id>','frozen file = snapshot'],['volume-<id>.<snap-id>','qcow2 overlay file','gold'],['New writes','go to the overlay','green']]];
+const SNAP=[[['volume-&lt;id&gt;','thin LV'],['snapshot-&lt;id&gt;','LVM snapshot in cinder-volumes'],['New writes','go to the origin; the snapshot keeps old data']],
+ [['volumes/volume-&lt;id&gt;','RBD image'],['@snapshot-&lt;id&gt;','RBD snapshot'],['New writes','new object versions; the snapshot keeps the old ones']],
+ [['volume-&lt;id&gt;','frozen file = snapshot'],['volume-&lt;id&gt;.&lt;snap-id&gt;','qcow2 overlay file'],['New writes','go to the overlay']]];
 const SNAPT=['The LVM driver creates a snapshot volume in the same volume group. A thin snapshot shares the thin pool with its origin. A full thin pool affects both.','RBD snapshots are metadata on the image. A volume created from the snapshot can be a clone that depends on it.','Only with nfs_snapshot_support = True. The snapshot becomes a backing file. The guest writes to the new overlay file.'];
 choose('snapPick',0,i=>$('snapView').innerHTML=flow(SNAP[i])+hint(SNAPT[i]));
 /* 04.2 backups */
-const BAK=[[[['vol-a','10 GB'],['bak-1 · full','pool backups','green']],'bak-1 holds all the data. It has no parent.'],
- [[['bak-1 · full','parent'],['bak-2 · incremental','changes since bak-1','gold'],['bak-3 · incremental','changes since bak-2','gold']],'Each incremental backup uses the latest backup as its parent. bak-1 and bak-2 now have dependent backups, so their delete fails.'],
- [[['Restore bak-1','full'],['apply bak-2','in order','gold'],['apply bak-3','in order','gold'],['Target volume','complete','green']],'A restore of bak-3 builds the list of parents and restores them in order, starting with the full backup.'],
- [[['pool backups','objects still exist'],['cinder database','rows lost','slate'],['backup-import','exported metadata','gold'],['Restore','possible again','green']],'The objects alone are not enough. Import the exported metadata of each backup, or restore the database, before you restore.']];
+const BAK=[[[['vol-a','10 GB'],['bak-1 · full','pool backups']],'bak-1 holds all the data. It has no parent.'],
+ [[['bak-1 · full','parent'],['bak-2 · incremental','changes since bak-1'],['bak-3 · incremental','changes since bak-2']],'Each incremental backup uses the latest backup as its parent. bak-1 and bak-2 now have dependent backups, so their delete fails.'],
+ [[['Restore bak-1','full'],['apply bak-2','in order'],['apply bak-3','in order'],['Target volume','complete']],'A restore of bak-3 builds the list of parents and restores them in order, starting with the full backup.'],
+ [[['pool backups','objects still exist'],['cinder database','rows lost','off'],['backup-import','exported metadata'],['Restore','possible again']],'The objects alone are not enough. Import the exported metadata of each backup, or restore the database, before you restore.']];
 choose('bakPick',0,i=>$('bakView').innerHTML=flow(BAK[i][0])+hint(BAK[i][1]));
 /* 05.1 migration */
 const MIGCAP=['The driver moves the data inside the storage. It returns True, and Cinder updates the host. This is the fastest flow, when the driver supports the destination.','The driver returns False. cinder-volume creates the destination volume, attaches both volumes on its own host and copies the blocks. volume_copy_bps_limit applies. The volume must be available.','The volume is attached. Cinder creates the destination and asks Nova to swap the volume. libvirt copies the disk while the guest runs. Only the libvirt driver supports this.'];
